@@ -8,7 +8,7 @@ import type {
   ParcelZoneGroup,
 } from '@taekbae/types';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
 import { useAdminAuthStore } from '@/features/auth';
 
@@ -270,8 +270,11 @@ describe('관리자 HomePage', () => {
     await fireEvent.press(await screen.findByRole('button', { name: '교재 세트 구역 배정' }));
     await fireEvent.press(screen.getByRole('radio', { name: 'C구역' }));
 
-    expect(mockAssignParcelZone).toHaveBeenCalledWith({ parcelId: 21, zone: 'C' });
-    expect(screen.getByText('C구역으로 배정하는 중…')).toBeOnTheScreen();
+    // react-query 는 상태 변경을 다음 타이머에 알린다 — 느린 환경에서도 통과하게 기다린다.
+    expect(await screen.findByText('C구역으로 배정하는 중…')).toBeOnTheScreen();
+    await waitFor(() =>
+      expect(mockAssignParcelZone).toHaveBeenCalledWith({ parcelId: 21, zone: 'C' }),
+    );
     expect(screen.getByRole('radio', { name: 'A구역' })).toBeDisabled();
 
     // 배정 후 다시 불러오면 미배정 목록에서 빠진다.
@@ -394,7 +397,9 @@ describe('관리자 HomePage', () => {
     await fireEvent.press(await screen.findByRole('button', { name: '교재 세트 구역 배정' }));
     await fireEvent.press(screen.getByRole('radio', { name: 'B구역' }));
 
-    expect(screen.getByRole('button', { name: '책상 조명 구역 배정' })).toBeDisabled();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '책상 조명 구역 배정' })).toBeDisabled(),
+    );
   });
 
   it('이미 받은 현황이 있는데 새로고침이 실패하면 이전 값을 유지하고 실패를 알린다', async () => {

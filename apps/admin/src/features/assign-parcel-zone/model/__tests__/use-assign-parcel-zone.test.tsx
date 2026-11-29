@@ -86,7 +86,10 @@ describe('useAssignParcelZone', () => {
     await act(async () => {
       pending = result.current.assign(7, 'B');
     });
-    expect(result.current.pendingParcelId).toBe(7);
+    // react-query 는 상태 변경을 다음 타이머에 알린다 — 느린 환경에서도 통과하게 기다린다.
+    await waitFor(() => expect(result.current.pendingParcelId).toBe(7));
+    // 요청이 adapter 까지 가야 release 가 채워진다.
+    await waitFor(() => expect(adapter).toHaveBeenCalledTimes(1));
 
     await act(async () => {
       release();
