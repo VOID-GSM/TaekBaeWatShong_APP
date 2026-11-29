@@ -31,24 +31,9 @@ describe('findChatReport', () => {
     expect(findChatReport(reports, room)?.id).toBe(2);
   });
 
-  it('그것도 없으면 같은 학번의 처리 완료가 아닌 가장 최근 신고', () => {
-    const reports = [
-      report({ id: 1, createdAt: '2026-07-05T10:00:00' }),
-      report({ id: 2, createdAt: '2026-07-07T10:00:00', progress: 'DONE' }),
-      report({ id: 3, createdAt: '2026-07-06T10:00:00' }),
-      report({ id: 4, createdAt: '2026-07-08T10:00:00', studentNumber: '10101' }),
-    ];
-    expect(findChatReport(reports, room)?.id).toBe(3);
-  });
-
-  it('학번이 없는 상대(선생님)거나 방을 아직 모르면 undefined', () => {
-    const reports = [report({ id: 1, studentNumber: null })];
-    expect(
-      findChatReport(reports, {
-        ...room,
-        partner: { ...room.partner, role: 'TEACHER', studentNumber: null },
-      }),
-    ).toBeUndefined();
+  it('연결된 신고가 없으면 같은 학번의 신고가 있어도 undefined', () => {
+    const reports = [report({ id: 1 }), report({ id: 2, chatRoomId: 8 })];
+    expect(findChatReport(reports, room)).toBeUndefined();
     expect(findChatReport(reports, undefined)).toBeUndefined();
   });
 });

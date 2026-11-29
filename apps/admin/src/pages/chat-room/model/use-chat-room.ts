@@ -21,14 +21,14 @@ function isNotFound(error: unknown): boolean {
 }
 
 /**
- * 채팅방에 연결할 분실 신고를 고른다.
+ * 채팅방에 연결할 분실 신고를 고른다. 찾지 못하면 배너를 숨긴다.
  * 1. `reportId` 가 있으면 그 신고(신고 목록에서 채팅을 시작한 경우)
  * 2. 채팅방이 `chatRoomId` 로 연결된 신고
- * 3. 상대 학번과 같은 학번의 처리 완료가 아닌 신고 중 가장 최근 것
+ * 학번으로 추측하지 않는다 — 신고가 여러 건이거나 신고와 무관한 문의 방이면 엉뚱한 신고가 붙는다.
  */
 export function findChatReport(
   reports: readonly LostReport[],
-  room: Pick<ChatRoom, 'id' | 'partner'> | undefined,
+  room: Pick<ChatRoom, 'id'> | undefined,
   reportId?: number,
 ): LostReport | undefined {
   if (reportId !== undefined) {
@@ -36,18 +36,7 @@ export function findChatReport(
     if (byId) return byId;
   }
   if (!room) return undefined;
-
-  const byRoom = reports.find((report) => report.chatRoomId === room.id);
-  if (byRoom) return byRoom;
-
-  const studentNumber = room.partner.studentNumber;
-  if (!studentNumber) return undefined;
-  return reports
-    .filter((report) => report.studentNumber === studentNumber && report.progress !== 'DONE')
-    .reduce<LostReport | undefined>(
-      (latest, report) => (latest && latest.createdAt >= report.createdAt ? latest : report),
-      undefined,
-    );
+  return reports.find((report) => report.chatRoomId === room.id);
 }
 
 export interface UseChatRoomResult {
