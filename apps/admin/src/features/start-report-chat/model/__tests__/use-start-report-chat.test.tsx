@@ -5,11 +5,7 @@ import { act, renderHook } from '@testing-library/react-native';
 import axios, { type AxiosAdapter, AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import type { PropsWithChildren } from 'react';
 
-import {
-  findReporterPartner,
-  REPORTER_NOT_FOUND_MESSAGE,
-  useStartReportChat,
-} from '../use-start-report-chat';
+import { useStartReportChat } from '../use-start-report-chat';
 
 type Route = (config: InternalAxiosRequestConfig) => { status?: number; data: unknown };
 
@@ -74,34 +70,6 @@ beforeEach(() => {
   configureApi({ baseURL: 'https://api.test', getAccessToken: async () => 'token' });
 });
 
-describe('findReporterPartner', () => {
-  const teacher = { id: 3, name: '김민준', role: 'TEACHER' as const, studentNumber: null };
-  const admin = { id: 9, name: '김민준', role: 'ADMIN' as const, studentNumber: null };
-  const sameName = { id: 4, name: '김민준', role: 'STUDENT' as const, studentNumber: '10101' };
-
-  it('학번이 같은 상대를 우선한다', () => {
-    expect(findReporterPartner([sameName, student], report)?.id).toBe(1);
-  });
-
-  it('학번으로 못 찾으면 이름이 같은 상대가 한 명일 때만 고른다(관리자 제외)', () => {
-    const noNumber = { ...report, studentNumber: null };
-    expect(findReporterPartner([teacher, admin], noNumber)?.id).toBe(3);
-    expect(findReporterPartner([teacher, sameName], noNumber)).toBeNull();
-    expect(findReporterPartner([], noNumber)).toBeNull();
-  });
-
-  it('신고에 학번이 있으면 학번이 다른 동명이인은 고르지 않는다', () => {
-    expect(findReporterPartner([sameName], report)).toBeNull();
-    expect(findReporterPartner([teacher], report)?.id).toBe(3);
-  });
-
-  it('검색 결과가 더 있으면 이름만으로 고르지 않는다', () => {
-    const noNumber = { ...report, studentNumber: null };
-    expect(findReporterPartner([teacher], noNumber, true)).toBeNull();
-    expect(findReporterPartner([student], report, true)?.id).toBe(1);
-  });
-});
-
 describe('useStartReportChat', () => {
   it('chatRoomId 가 있으면 요청 없이 그 방을 돌려준다', async () => {
     const { result } = await setup();
@@ -111,58 +79,25 @@ describe('useStartReportChat', () => {
     expect(adapter).not.toHaveBeenCalled();
   });
 
-  it('reporterId 가 있으면 검색 없이 그 사용자와 방을 만든다', async () => {
-    serve({ 'POST /chat/rooms': () => ({ data: room(student) }) });
-    const { result } = await setup();
-    await act(async () => {
-      await expect(result.current.start({ ...report, reporterId: 1 })).resolves.toBe(7);
-    });
-    expect(adapter).toHaveBeenCalledTimes(1);
-    expect(JSON.parse(String(adapter.mock.calls[0]?.[0].data))).toEqual({ partnerId: 1 });
-  });
-
-  it('없으면 학번으로 신고자를 찾아 방을 만들고 채팅·신고 목록을 무효화한다', async () => {
-    const searched: unknown[] = [];
-    serve({
-      'GET /chat/partners': (config) => {
-        searched.push(config.params);
-        return { data: { partners: [student], hasNext: false } };
-      },
-      'POST /chat/rooms': () => ({ data: room(student) }),
-    });
+  it('없으면 신고 채팅 API 로 방을 열고 채팅·신고 목록을 무효화한다', async () => {
+    serve({ 'POST /report/3/chat': () => ({ status: 201, data: room(student) }) });
     const { result, invalidate } = await setup();
     await act(async () => {
       await expect(result.current.start(report)).resolves.toBe(7);
     });
-    expect(searched).toEqual([{ keyword: '20614', size: 20 }]);
+    expect(adapter).toHaveBeenCalledTimes(1);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: chatKeys.rooms(), exact: true });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: reportKeys.all });
   });
 
-  it('학번으로 못 찾으면 이름으로 다시 찾는다', async () => {
-    const searched: string[] = [];
-    const found = { ...student, studentNumber: null };
-    serve({
-      'GET /chat/partners': (config) => {
-        searched.push((config.params as { keyword: string }).keyword);
-        return { data: { partners: searched.length === 1 ? [] : [found], hasNext: false } };
-      },
-      'POST /chat/rooms': () => ({ data: room(found) }),
-    });
+  it('다른 관리자가 먼저 시작한 신고(409)는 서버 문구로 실패하고 error 에 남긴다', async () => {
+    const message = '다른 관리자가 이미 채팅을 시작한 분실 신고입니다.';
+    serve({ 'POST /report/3/chat': () => ({ status: 409, data: { message } }) });
     const { result } = await setup();
     await act(async () => {
-      await expect(result.current.start(report)).resolves.toBe(7);
+      await expect(result.current.start(report)).rejects.toThrow(message);
     });
-    expect(searched).toEqual(['20614', '김민준']);
-  });
-
-  it('찾지 못하면 안내 문구로 실패하고 error 에 남긴다', async () => {
-    serve({ 'GET /chat/partners': () => ({ data: { partners: [], hasNext: false } }) });
-    const { result } = await setup();
-    await act(async () => {
-      await expect(result.current.start(report)).rejects.toThrow(REPORTER_NOT_FOUND_MESSAGE);
-    });
-    expect(result.current.error?.message).toBe(REPORTER_NOT_FOUND_MESSAGE);
+    expect(result.current.error?.message).toBe(message);
     expect(result.current.isPending).toBe(false);
   });
 });

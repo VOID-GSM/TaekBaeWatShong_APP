@@ -12,7 +12,7 @@ import {
   useMarkChatRoomReadMutation,
   useSendChatMessageMutation,
 } from '@taekbae/api';
-import { adminReportSchema, chatRoomSchema } from '@taekbae/types';
+import { chatRoomSchema } from '@taekbae/types';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react-native';
 import axios, { type AxiosAdapter, type InternalAxiosRequestConfig } from 'axios';
@@ -88,20 +88,6 @@ describe('chat 스키마', () => {
         lastMessageAt: null,
       }).success,
     ).toBe(true);
-  });
-
-  it('adminReportSchema 는 reporterId 가 없어도, 있어도 받는다', () => {
-    const report = {
-      id: 3,
-      reporterName: '김민준',
-      alias: '겨울 패딩',
-      invoiceNumber: '604122378890',
-      lostEstimatedAt: '2026-07-06T15:30:00',
-      progress: 'RECEIVED',
-      createdAt: '2026-07-06T16:00:00',
-    };
-    expect(adminReportSchema.parse(report).reporterId).toBeUndefined();
-    expect(adminReportSchema.parse({ ...report, reporterId: 1 }).reporterId).toBe(1);
   });
 });
 
