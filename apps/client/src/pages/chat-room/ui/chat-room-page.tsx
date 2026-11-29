@@ -63,16 +63,11 @@ export function ChatRoomPage({ roomId, onBack }: ChatRoomPageProps) {
     [send],
   );
 
+  // scrollToLocation 은 아직 렌더되지 않은 항목(getItemLayout 없음)으로는 실패하므로,
+  // 스크롤 뷰를 직접 끝까지 내린다.
   const scrollToEnd = () => {
-    const lastSection = listSections.length - 1;
-    const lastItem = listSections[lastSection]?.data.length;
-    if (lastSection < 0 || !lastItem) return;
-    listRef.current?.scrollToLocation({
-      sectionIndex: lastSection,
-      itemIndex: lastItem - 1,
-      viewPosition: 1,
-      animated: true,
-    });
+    if (listSections.length === 0) return;
+    listRef.current?.getScrollResponder()?.scrollToEnd({ animated: true });
   };
 
   const renderBody = () => {
@@ -119,8 +114,6 @@ export function ChatRoomPage({ roomId, onBack }: ChatRoomPageProps) {
         }
         // 새 메시지가 붙으면 맨 아래로 내린다.
         onContentSizeChange={scrollToEnd}
-        // 레이아웃 전 scrollToLocation 이 실패하면 무시한다(다음 콘텐츠 변경 때 다시 내린다).
-        onScrollToIndexFailed={() => {}}
       />
     );
   };
