@@ -38,6 +38,8 @@ export const lightColors = {
   bgBrandStart: palette.indigo500,
   bgBrandEnd: palette.indigo700,
   borderDefault: palette.grey200,
+  /** 선택된 칸(홈 구역 타일) 테두리. 시안에 없어 브랜드 글자색과 같은 값으로 정했다 — 디자이너 확인 필요. */
+  borderSelected: palette.indigo600,
   textPrimary: palette.navy900,
   textSecondary: palette.slate500,
   textTertiary: palette.slate400,

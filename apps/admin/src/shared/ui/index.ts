@@ -1,6 +1,7 @@
 export * from './badge';
 export * from './brand-surface';
 export * from './button';
+export * from './card';
 export * from './google-icon';
 export * from './logo-mark';
 export * from './segmented-control';

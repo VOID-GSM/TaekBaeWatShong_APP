@@ -56,12 +56,19 @@ export const size = {
   scanViewfinder: 300,
   /** 뷰파인더 안 모서리 프레임 */
   scanFrame: 220,
+  /** 홈 구역별 보관 현황 칸 최소 높이. 시안 없음 — 임의 값, 디자이너 확인 필요. */
+  zoneTile: 84,
+  /** 목록·상태 카드(로딩·에러·빈 상태)의 최소 높이. 시안 없음 — 임의 값. */
+  statusCard: 120,
   logoMark: 130,
   logoRing: 160,
   logoHalo: 220,
 } as const;
 
 export const opacity = { pressed: 0.85, disabled: 0.6 } as const;
+
+/** 테두리 두께 */
+export const borderWidth = { thin: 1, selected: 2 } as const;
 
 export const motion = { fast: 150, normal: 250, slow: 400 } as const;
 
