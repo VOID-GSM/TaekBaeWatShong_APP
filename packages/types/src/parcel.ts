@@ -86,3 +86,54 @@ export const parcelClaimResponseSchema = z.object({
 });
 
 export type ParcelClaimResponse = z.infer<typeof parcelClaimResponseSchema>;
+
+/** 보관 구역. A~C 는 1번 선반 상·중·하단, D~F 는 2번 선반 상·중·하단 (서버 `Zone`). */
+export const zoneSchema = z.enum(['A', 'B', 'C', 'D', 'E', 'F']);
+export type Zone = z.infer<typeof zoneSchema>;
+
+/** `GET /parcel` (관리자) 쿼리. 생략하면 PENDING·ARRIVED 전체 + 3일 이내 CLAIMED. */
+export type AdminParcelListParams = { status?: ParcelStatus };
+
+/**
+ * `GET /parcel/zone` (관리자) 응답 — 보관 중(ARRIVED) 택배를 구역별로 묶은 것.
+ * 구역을 생략하고 부르면 A~F 다음에 미배정(`zone: null`) 그룹이 오고, 택배가 없는 구역도 `count: 0` 으로 온다.
+ * 서버에 구역이 새로 생겨도 목록 전체가 깨지지 않도록 `zone` 은 enum 이 아닌 문자열로 받는다.
+ */
+export const parcelZoneGroupResponseSchema = z.object({
+  zones: z.array(
+    z.object({
+      zone: z.string().nullable(),
+      count: z.number(),
+      parcels: z.array(
+        z.object({
+          id: z.number(),
+          invoiceNumber: z.string(),
+          alias: z.string(),
+          ownerName: z.string(),
+          arrivedAt: z.string().nullish(),
+          unclaimedDays: z.number().nullish(),
+        }),
+      ),
+    }),
+  ),
+});
+
+export type ParcelZoneGroup = z.infer<typeof parcelZoneGroupResponseSchema>['zones'][number];
+export type ParcelZoneGroupParcel = ParcelZoneGroup['parcels'][number];
+
+/** `PATCH /parcel/{parcelId}/zone` 요청. `parcelId` 는 경로, `zone` 만 바디로 간다. */
+export interface ParcelZoneAssignRequest {
+  parcelId: number;
+  zone: Zone;
+}
+
+/** `PATCH /parcel/{parcelId}/zone` 응답. */
+export const parcelZoneAssignResponseSchema = z.object({
+  id: z.number(),
+  invoiceNumber: z.string(),
+  zone: z.string().nullish(),
+  status: z.string(),
+  arrivedAt: z.string().nullish(),
+});
+
+export type ParcelZoneAssignResponse = z.infer<typeof parcelZoneAssignResponseSchema>;

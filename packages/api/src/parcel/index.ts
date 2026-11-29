@@ -1,6 +1,9 @@
 export {
+  assignParcelZone,
   claimParcel,
+  fetchAllParcels,
   fetchMyParcels,
+  fetchParcelsByZone,
   fetchUnclaimedRanking,
   fetchZoneSummary,
   registerParcel,
