@@ -7,7 +7,6 @@ import {
 } from '@tanstack/react-query';
 
 import type { ApiError } from '../client';
-import { reportKeys } from '../report/report.keys';
 import {
   createChatRoom,
   fetchChatMessages,
@@ -19,7 +18,10 @@ import {
 } from './chat.api';
 import { chatKeys } from './chat.keys';
 
-/** 서버에 실시간 연결(웹소켓)이 없어 화면이 열려 있는 동안 주기적으로 다시 받는다(ms). */
+/**
+ * 서버의 STOMP 웹소켓(`/user/queue`) 연동 전까지 화면이 열려 있는 동안 주기적으로 다시 받는다(ms).
+ * 웹소켓 연동은 후속 작업으로 남겨 둔다.
+ */
 export const CHAT_POLL_INTERVAL = { rooms: 10_000, messages: 5_000 } as const;
 
 /** 한 번에 받는 메시지 수(서버 최대값). 더 오래된 메시지 불러오기는 아직 없다. */
@@ -51,10 +53,9 @@ export function useCreateChatRoomMutation(): UseMutationResult<ChatRoom, ApiErro
   const queryClient = useQueryClient();
   return useMutation<ChatRoom, ApiError, number>({
     mutationFn: createChatRoom,
-    // 신고 카드의 채팅 상태(chatRoomId)도 바뀌므로 신고 목록도 다시 받는다. 재조회를 기다리지 않는다.
+    // 재조회를 기다리지 않는다. 신고와 연결된 방은 `useStartReportChatMutation` 으로 만든다.
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: chatKeys.rooms(), exact: true });
-      void queryClient.invalidateQueries({ queryKey: reportKeys.all });
     },
   });
 }
