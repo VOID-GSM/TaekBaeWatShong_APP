@@ -50,11 +50,28 @@ describe('toParcelCards', () => {
     expect(cards[1]?.claimedAt).toBe('07.06 18:20');
   });
 
-  it('unclaimedDays 가 있으면 서버 기준으로 방치를 판단한다', () => {
-    const arrivedAt = '2026-07-07T11:00:00';
+  it('도착 후 24시간이 지났는지로 방치를 판단한다', () => {
     const cards = toParcelCards(
       [
-        serverParcel({ id: 1, status: 'ARRIVED', arrivedAt, unclaimedDays: 1 }),
+        serverParcel({ id: 1, status: 'ARRIVED', arrivedAt: '2026-07-06T12:00:00' }),
+        serverParcel({ id: 2, status: 'ARRIVED', arrivedAt: '2026-07-06T12:01:00' }),
+      ],
+      now,
+    );
+
+    expect(cards.map((c) => c.status)).toEqual(['overdue', 'arrived']);
+  });
+
+  it('서버 unclaimedDays 는 방치 판단에 쓰지 않는다 (자정이 지나 1 이어도 24시간 전이면 보관 중)', () => {
+    const cards = toParcelCards(
+      [
+        // 어제 23시 도착 → 서버는 날짜 차이로 1 을 주지만 아직 13시간째
+        serverParcel({
+          id: 1,
+          status: 'ARRIVED',
+          arrivedAt: '2026-07-06T23:00:00',
+          unclaimedDays: 1,
+        }),
         serverParcel({
           id: 2,
           status: 'ARRIVED',
@@ -65,19 +82,7 @@ describe('toParcelCards', () => {
       now,
     );
 
-    expect(cards.map((c) => c.status)).toEqual(['overdue', 'arrived']);
-  });
-
-  it('unclaimedDays 가 없으면 도착 후 24시간이 지났는지로 판단한다', () => {
-    const cards = toParcelCards(
-      [
-        serverParcel({ id: 1, status: 'ARRIVED', arrivedAt: '2026-07-06T12:00:00' }),
-        serverParcel({ id: 2, status: 'ARRIVED', arrivedAt: '2026-07-06T12:01:00' }),
-      ],
-      now,
-    );
-
-    expect(cards.map((c) => c.status)).toEqual(['overdue', 'arrived']);
+    expect(cards.map((c) => c.status)).toEqual(['arrived', 'overdue']);
   });
 
   it('모르는 상태의 택배는 뺀다', () => {

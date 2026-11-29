@@ -9,11 +9,10 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const toDate = (value: string | null | undefined) => (value ? localDateTimeToDate(value) : null);
 
 /**
- * 방치 여부. 서버가 `unclaimedDays` 를 주면 그대로 따르고(기기 시계가 어긋나도 서버와 같게),
- * 없을 때만 도착 후 24시간이 지났는지 앱에서 본다 — 방치 순위(`GET /parcel/unclaimed/ranking`)와 같은 기준.
+ * 방치 여부 — 도착 후 24시간이 지났는지. 방치 순위(`GET /parcel/unclaimed/ranking`)와 같은 기준이다.
+ * 서버 `unclaimedDays` 는 날짜 차이라 도착한 날 자정이 지나면 바로 1 이 되어 이 기준과 어긋나므로 쓰지 않는다.
  */
-function isOverdue(parcel: ServerParcel, arrivedAt: Date | null, now: Date): boolean {
-  if (parcel.unclaimedDays != null) return parcel.unclaimedDays >= 1;
+function isOverdue(arrivedAt: Date | null, now: Date): boolean {
   return arrivedAt !== null && now.getTime() - arrivedAt.getTime() >= DAY_MS;
 }
 
@@ -22,7 +21,7 @@ function toStatus(parcel: ServerParcel, arrivedAt: Date | null, now: Date): Parc
     case 'PENDING':
       return 'inTransit';
     case 'ARRIVED':
-      return isOverdue(parcel, arrivedAt, now) ? 'overdue' : 'arrived';
+      return isOverdue(arrivedAt, now) ? 'overdue' : 'arrived';
     case 'CLAIMED':
       return 'claimed';
     default:
