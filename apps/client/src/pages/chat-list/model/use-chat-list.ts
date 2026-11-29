@@ -1,10 +1,15 @@
 import { ApiError, CHAT_POLL_INTERVAL, chatQueries, useCreateChatRoomMutation } from '@taekbae/api';
+import type { ChatPartner } from '@taekbae/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { type ChatRoomSummary, toChatRoomSummary } from '@/entities/chat';
 
 export const NO_STAFF_MESSAGE = '지금은 채팅할 수 있는 담당자가 없어요.';
+
+/** 담당자(관리자)를 찾을 때 한 번에 받는 상대 수와 최대 페이지 수(무한 반복 방지). */
+const PARTNER_PAGE_SIZE = 50;
+const MAX_PARTNER_PAGES = 20;
 
 export interface UseChatListResult {
   rooms: ChatRoomSummary[];
@@ -39,8 +44,16 @@ export function useChatList(): UseChatListResult {
   const start = useMutation<number, ApiError>({
     mutationFn: async () => {
       if (staffRoomId !== undefined) return staffRoomId;
-      const { partners } = await queryClient.fetchQuery(chatQueries.partners());
-      const staff = partners.find((partner) => partner.role === 'ADMIN');
+      // 상대 목록은 이름순이라 선생님이 많으면 관리자가 첫 페이지에 없을 수 있다 — 찾을 때까지 넘긴다.
+      // 관리자 계정이 여럿이면 이름순 첫 번째와 연결한다(학생생활안전부 공용 창구).
+      let staff: ChatPartner | undefined;
+      for (let page = 0; page < MAX_PARTNER_PAGES && !staff; page += 1) {
+        const { partners, hasNext } = await queryClient.fetchQuery(
+          chatQueries.partners({ page, size: PARTNER_PAGE_SIZE }),
+        );
+        staff = partners.find((partner) => partner.role === 'ADMIN');
+        if (!hasNext) break;
+      }
       if (!staff) throw new ApiError(NO_STAFF_MESSAGE);
       // 이미 방이 있으면 서버가 기존 방을 돌려준다.
       return (await createRoom(staff.id)).id;

@@ -111,6 +111,29 @@ describe('useChatList', () => {
     await unmount();
   });
 
+  it('첫 페이지에 관리자가 없으면 다음 페이지를 넘겨 찾는다', async () => {
+    const pages: unknown[] = [];
+    serve({
+      'GET /chat/rooms': () => ({ data: { totalUnreadCount: 0, rooms: [] } }),
+      'GET /chat/partners': (config) => {
+        const { page } = config.params as { page: number };
+        pages.push(page);
+        return page === 0
+          ? { data: { partners: [teacher], hasNext: true } }
+          : { data: { partners: [admin], hasNext: false } };
+      },
+      'POST /chat/rooms': () => ({ data: room() }),
+    });
+    const { result, unmount } = await setup();
+
+    await waitFor(() => expect(result.current.isPending).toBe(false));
+    await act(async () => {
+      await expect(result.current.startStaffChat()).resolves.toBe(7);
+    });
+    expect(pages).toEqual([0, 1]);
+    await unmount();
+  });
+
   it('채팅할 관리자가 없으면 안내 문구로 실패한다', async () => {
     serve({
       'GET /chat/rooms': () => ({ data: { totalUnreadCount: 0, rooms: [] } }),
