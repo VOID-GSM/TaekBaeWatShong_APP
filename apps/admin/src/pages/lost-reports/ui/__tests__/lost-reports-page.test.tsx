@@ -43,7 +43,9 @@ const chatReport: AdminReport = {
   createdAt: '2026-07-07T10:30:00',
 };
 
-const queryClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
+// 기본 gcTime(5분) 타이머가 남으면 테스트가 끝나도 jest 가 종료되지 않는다.
+const queryClient = () =>
+  new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
 
 async function renderPage(
   onOpenChat?: (report: AdminReport) => void,
