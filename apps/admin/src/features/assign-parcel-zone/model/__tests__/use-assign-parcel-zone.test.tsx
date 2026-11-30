@@ -82,7 +82,7 @@ describe('useAssignParcelZone', () => {
     const { wrapper } = setup();
     const { result } = await renderHook(() => useAssignParcelZone(), { wrapper });
 
-    let pending: Promise<boolean> = Promise.resolve(false);
+    let pending: Promise<boolean> | null = null;
     await act(async () => {
       pending = result.current.assign(7, 'B');
     });
@@ -108,6 +108,27 @@ describe('useAssignParcelZone', () => {
     });
 
     await waitFor(() => expect(result.current.error).toBe('택배를 찾을 수 없습니다.'));
-    expect(invalidate).not.toHaveBeenCalled();
+    // 응답 유실이면 서버에는 배정됐을 수 있어 실패해도 다시 불러온다.
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: parcelKeys.all });
+  });
+
+  it('리렌더 전에 연달아 호출하면 첫 요청만 보내고, 끝난 뒤에는 다시 배정할 수 있다', async () => {
+    respond(404, { message: '택배를 찾을 수 없습니다.' });
+    const { wrapper } = setup();
+    const { result } = await renderHook(() => useAssignParcelZone(), { wrapper });
+
+    await act(async () => {
+      const { assign } = result.current;
+      const first = assign(7, 'B');
+      expect(assign(7, 'C')).toBeNull();
+      await expect(first).resolves.toBe(false);
+    });
+    expect(adapter).toHaveBeenCalledTimes(1);
+
+    respond(200, assigned);
+    await act(async () => {
+      await expect(result.current.assign(7, 'B')).resolves.toBe(true);
+    });
+    expect(adapter).toHaveBeenCalledTimes(2);
   });
 });

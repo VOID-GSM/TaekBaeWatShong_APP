@@ -13,6 +13,8 @@ const NOW_INTERVAL_MS = 60_000;
 export interface UseAdminParcelOverviewResult {
   /** 아직 데이터가 없으면 undefined (요청 중이거나 첫 요청이 실패한 상태). */
   overview: AdminParcelOverview | undefined;
+  /** 현황을 마지막으로 받은 시각(ms). 아직 받지 못했으면 0. */
+  dataUpdatedAt: number;
   isPending: boolean;
   isRefetching: boolean;
   error: ApiError | null;
@@ -30,6 +32,7 @@ export function useAdminParcelOverview(): UseAdminParcelOverviewResult {
 
   return {
     overview: query.data,
+    dataUpdatedAt: query.dataUpdatedAt,
     isPending: query.isPending,
     isRefetching: query.isRefetching,
     // @taekbae/api 의 요청 함수는 실패를 모두 ApiError 로 정규화한다.

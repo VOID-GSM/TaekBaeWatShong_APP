@@ -50,7 +50,7 @@ jest.mock('@taekbae/api', () => {
       const queryClient = useQueryClient();
       return useMutation({
         mutationFn: (request: ParcelZoneAssignRequest) => mockAssignParcelZone(request),
-        onSuccess: () => {
+        onSettled: () => {
           void queryClient.invalidateQueries({ queryKey: ['parcel'] });
         },
       });
@@ -309,7 +309,7 @@ describe('관리자 HomePage', () => {
     expect(screen.getByText('네트워크 오류가 발생했습니다.')).toBeOnTheScreen();
     // 다른 영역(도착 예정 수·신고 배너)은 그대로 보인다.
     expect(await screen.findByLabelText('도착 예정 1개')).toBeOnTheScreen();
-    expect(screen.getByLabelText('보관 중, 불러오지 못함')).toBeOnTheScreen();
+    expect(screen.getByLabelText('보관 중, 값 없음')).toBeOnTheScreen();
     expect(
       screen.getByRole('link', { name: '처리 전 분실 신고 1건, 신고 목록 열기' }),
     ).toBeOnTheScreen();
@@ -318,6 +318,49 @@ describe('관리자 HomePage', () => {
 
     expect(await screen.findByLabelText('보관 중 3개')).toBeOnTheScreen();
     expect(screen.queryByText('보관 현황을 불러오지 못했어요.')).toBeNull();
+  });
+
+  it('보관 현황을 다시 시도하는 동안에는 에러 대신 로딩을 보여준다', async () => {
+    mockFetchParcelsByZone.mockReset();
+    mockFetchParcelsByZone.mockRejectedValueOnce(new ApiError('네트워크 오류가 발생했습니다.'));
+    mockFetchParcelsByZone.mockImplementationOnce(() => new Promise(() => {}));
+    await renderPage();
+    await screen.findByText('보관 현황을 불러오지 못했어요.');
+
+    await fireEvent.press(screen.getByRole('button', { name: '보관 현황 다시 시도' }));
+
+    expect(await screen.findByLabelText('보관 현황을 불러오는 중')).toBeOnTheScreen();
+    expect(screen.queryByText('보관 현황을 불러오지 못했어요.')).toBeNull();
+  });
+
+  it('처리 전 분실 신고 수를 불러오지 못하면 안내와 다시 시도를 보여준다', async () => {
+    mockFetchAllReports.mockReset();
+    mockFetchAllReports.mockRejectedValueOnce(new ApiError('네트워크 오류가 발생했습니다.'));
+    mockFetchAllReports.mockResolvedValueOnce([openReport]);
+    await renderPage();
+
+    expect(await screen.findByText('처리 전 분실 신고 수를 불러오지 못했어요.')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: '처리 전 분실 신고 수 다시 시도' }));
+
+    expect(
+      await screen.findByRole('link', { name: '처리 전 분실 신고 1건, 신고 목록 열기' }),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText('처리 전 분실 신고 수를 불러오지 못했어요.')).toBeNull();
+  });
+
+  it('이미 받은 신고 수의 새로고침이 실패하면 배너를 유지하고 실패를 알린다', async () => {
+    await renderPage();
+    const banner = { name: '처리 전 분실 신고 1건, 신고 목록 열기' };
+    await screen.findByRole('link', banner);
+
+    mockFetchAllReports.mockRejectedValueOnce(new ApiError('네트워크 오류가 발생했습니다.'));
+    await act(async () => {
+      refreshControl().onRefresh();
+    });
+
+    expect(await screen.findByText(/최신 현황을 불러오지 못해/)).toBeOnTheScreen();
+    expect(screen.getByRole('link', banner)).toBeOnTheScreen();
   });
 
   it('도착 예정 수를 불러오지 못하면 안내와 다시 시도를 보여준다', async () => {
@@ -385,6 +428,46 @@ describe('관리자 HomePage', () => {
     expect(await screen.findByText('구역을 배정할 택배가 없어요.')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: '교재 세트 구역 배정' })).toBeNull();
     expect(screen.getByLabelText('구역 미배정 0개')).toBeOnTheScreen();
+    expect(mockAssignParcelZone).toHaveBeenCalledTimes(1);
+  });
+
+  it('배정한 뒤 다시 받은 목록에서 그 택배가 미배정이면 다시 보여준다', async () => {
+    mockAssignParcelZone.mockResolvedValueOnce({
+      id: 21,
+      invoiceNumber: '772099450031',
+      zone: 'C',
+      status: 'ARRIVED',
+    });
+    const client = queryClient();
+    await renderPage(client);
+    await fireEvent.press(await screen.findByRole('button', { name: '교재 세트 구역 배정' }));
+    mockFetchParcelsByZone.mockResolvedValueOnce(zoneGroups([]));
+    await fireEvent.press(screen.getByRole('radio', { name: 'C구역' }));
+    await screen.findByText('구역을 배정할 택배가 없어요.');
+
+    // 배정한 시각과 같은 ms 에 받은 목록은 배정 전 것일 수 있어 무시하므로 시각을 넘긴다.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      await client.invalidateQueries({ queryKey: ['parcel', 'admin-zones'] });
+    });
+
+    expect(await screen.findByRole('button', { name: '교재 세트 구역 배정' })).toBeOnTheScreen();
+    expect(screen.getByLabelText('구역 미배정 1개')).toBeOnTheScreen();
+  });
+
+  it('구역을 리렌더 전에 연달아 눌러도 배정은 한 번만 요청한다', async () => {
+    mockAssignParcelZone.mockImplementation(() => new Promise(() => {}));
+    await renderPage();
+    await fireEvent.press(await screen.findByRole('button', { name: '교재 세트 구역 배정' }));
+
+    const zoneC = screen.getByRole('radio', { name: 'C구역' });
+    const zoneD = screen.getByRole('radio', { name: 'D구역' });
+    await act(async () => {
+      void fireEvent.press(zoneC);
+      void fireEvent.press(zoneD);
+    });
+
+    expect(await screen.findByText('C구역으로 배정하는 중…')).toBeOnTheScreen();
     expect(mockAssignParcelZone).toHaveBeenCalledTimes(1);
   });
 

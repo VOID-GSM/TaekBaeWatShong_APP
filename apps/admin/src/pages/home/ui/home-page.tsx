@@ -78,6 +78,41 @@ function SectionStatus({ subject, errorMessage, onRetry }: SectionStatusProps) {
   );
 }
 
+interface InlineErrorProps {
+  /** 무엇을 불러오는지 — `도착 예정 수`. */
+  subject: string;
+  onRetry: () => void;
+}
+
+/** 값 하나를 처음부터 불러오지 못했을 때의 한 줄 안내와 다시 시도. */
+function InlineError({ subject, onRetry }: InlineErrorProps) {
+  const styles = useStyles();
+
+  return (
+    <View style={styles.inlineError}>
+      <Typography
+        variant="caption"
+        color="textDanger"
+        accessibilityRole="alert"
+        style={styles.shrink}
+      >
+        {subject}를 불러오지 못했어요.
+      </Typography>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${subject} 다시 시도`}
+        onPress={onRetry}
+        hitSlop={{ left: 8, right: 8 }}
+        style={({ pressed }) => [styles.link, pressed && styles.pressed]}
+      >
+        <Typography variant="caption" color="textBrand">
+          다시 시도
+        </Typography>
+      </Pressable>
+    </View>
+  );
+}
+
 export function HomePage() {
   const styles = useStyles();
   const { colors, size } = useTheme();
@@ -97,9 +132,11 @@ export function HomePage() {
   const [pickingParcelId, setPickingParcelId] = useState<number | null>(null);
   const [pickedZone, setPickedZone] = useState<Zone | undefined>(undefined);
   const [failedParcelId, setFailedParcelId] = useState<number | null>(null);
-  // 배정에 성공한 택배. 무효화한 목록이 다시 올 때까지 미배정 목록에서 숨겨, 같은 택배를 또 배정하지 못하게 한다
-  // (다시 배정하면 서버가 주인에게 구역 배정 알림을 한 번 더 보낸다).
-  const [assignedIds, setAssignedIds] = useState<ReadonlySet<number>>(() => new Set());
+  // 배정에 성공한 택배와 그 시각(ms). 무효화한 목록이 다시 올 때까지 미배정 목록에서 숨겨, 같은 택배를 또 배정하지 못하게 한다
+  // (다시 배정하면 서버가 주인에게 구역 배정 알림을 한 번 더 보낸다). 그 뒤에 받은 목록은 서버 값을 그대로 따른다.
+  const [assignedAtById, setAssignedAtById] = useState<ReadonlyMap<number, number>>(
+    () => new Map(),
+  );
 
   // isRefetching 은 백그라운드 재조회(구역 배정 후 무효화, 탭 점 쿼리)에도 true 가 된다.
   // 사용자가 당겼을 때만 스피너를 보여 주려고 따로 둔다 (분실 신고 목록과 같은 방식).
@@ -135,12 +172,16 @@ export function HomePage() {
   };
 
   const handleAssign = async (parcel: StoredParcel, zone: Zone) => {
+    const request = assign(parcel.id, zone);
+    // 이미 배정 중이라 막힌 호출 — 실패가 아니므로 진행 중인 배정의 표시를 건드리지 않는다.
+    if (request === null) return;
+
     setPickedZone(zone);
     setFailedParcelId(null);
-    const ok = await assign(parcel.id, zone);
+    const ok = await request;
     if (ok) {
       // 무효화된 목록이 다시 오면 서버 기준으로도 빠지지만, 그 전에 바로 숨긴다.
-      setAssignedIds((current) => new Set(current).add(parcel.id));
+      setAssignedAtById((current) => new Map(current).set(parcel.id, Date.now()));
       setPickingParcelId(null);
       setPickedZone(undefined);
     } else {
@@ -150,7 +191,9 @@ export function HomePage() {
 
   const selectedStock = overview?.zones.find((stock) => stock.zone === selectedZone);
   const unassignedParcels =
-    overview?.unassigned.parcels.filter((parcel) => !assignedIds.has(parcel.id)) ?? [];
+    overview?.unassigned.parcels.filter(
+      (parcel) => (assignedAtById.get(parcel.id) ?? -1) < overviewQuery.dataUpdatedAt,
+    ) ?? [];
   // 숨긴 행 수만큼 빼서 제목·요약 수가 목록과 맞게 한다. 재조회가 오면 서버 수와 같아진다.
   const hiddenAssignedCount = (overview?.unassigned.parcels.length ?? 0) - unassignedParcels.length;
   const unassignedCount =
@@ -269,36 +312,21 @@ export function HomePage() {
           />
           {/* 이미 받은 값이 있는데 새로고침이 실패하면 화면은 그대로라 실패한 줄 모른다 — 한 줄로 알린다. */}
           {((overview !== undefined && overviewQuery.error !== null) ||
-            (pendingQuery.count !== undefined && pendingQuery.error !== null)) && (
+            (pendingQuery.count !== undefined && pendingQuery.error !== null) ||
+            (openReportCount !== undefined && openReports.error !== null)) && (
             <Typography variant="caption" color="textDanger" accessibilityRole="alert">
               최신 현황을 불러오지 못해 이전 값을 보여 주고 있어요. 당겨서 다시 시도해 주세요.
             </Typography>
           )}
           {pendingQuery.count === undefined && pendingQuery.error !== null && (
-            <View style={styles.inlineError}>
-              <Typography
-                variant="caption"
-                color="textDanger"
-                accessibilityRole="alert"
-                style={styles.shrink}
-              >
-                도착 예정 수를 불러오지 못했어요.
-              </Typography>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="도착 예정 수 다시 시도"
-                onPress={() => void pendingQuery.refetch()}
-                hitSlop={{ left: 8, right: 8 }}
-                style={({ pressed }) => [styles.link, pressed && styles.pressed]}
-              >
-                <Typography variant="caption" color="textBrand">
-                  다시 시도
-                </Typography>
-              </Pressable>
-            </View>
+            <InlineError subject="도착 예정 수" onRetry={() => void pendingQuery.refetch()} />
           )}
         </View>
 
+        {/* 배너가 없는 것이 '처리 전 신고 없음'으로 읽히지 않게 실패를 따로 알린다. */}
+        {openReportCount === undefined && openReports.error !== null && (
+          <InlineError subject="처리 전 분실 신고 수" onRetry={() => void openReports.refetch()} />
+        )}
         {openReportCount !== undefined && openReportCount > 0 && (
           <Pressable
             accessibilityRole="link"
