@@ -9,16 +9,17 @@ export interface TopBarProps {
   title: string;
   /** center: 뒤로가기 + 가운데 제목, title: 탭 첫 화면의 왼쪽 큰 제목 (Figma `TopBar/Title`). */
   variant?: 'center' | 'title';
+  /** 있으면 왼쪽에 뒤로가기 버튼을 그린다. */
   onBack?: () => void;
 }
 
 export function TopBar({ title, variant = 'center', onBack }: TopBarProps) {
   const styles = useStyles();
-  const { size } = useTheme();
 
   if (variant === 'title') {
     return (
-      <View style={[styles.container, styles.titleContainer]}>
+      <View style={[styles.container, onBack ? styles.titleWithBack : styles.titleContainer]}>
+        {onBack && <BackButton onPress={onBack} />}
         <Typography
           variant="titlePage"
           numberOfLines={1}
@@ -33,20 +34,7 @@ export function TopBar({ title, variant = 'center', onBack }: TopBarProps) {
 
   return (
     <View style={styles.container}>
-      {onBack ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="뒤로가기"
-          onPress={onBack}
-          // 시안 크기(40pt)를 유지하면서 터치 영역을 최소 44pt로 넓힌다.
-          hitSlop={4}
-          style={({ pressed }) => [styles.side, pressed && styles.pressed]}
-        >
-          <SvgXml xml={chevronLeftXml} width={size.iconL} height={size.iconL} />
-        </Pressable>
-      ) : (
-        <View style={styles.side} />
-      )}
+      {onBack ? <BackButton onPress={onBack} /> : <View style={styles.side} />}
       <Typography
         variant="headingH2"
         align="center"
@@ -62,6 +50,24 @@ export function TopBar({ title, variant = 'center', onBack }: TopBarProps) {
   );
 }
 
+function BackButton({ onPress }: { onPress: () => void }) {
+  const styles = useStyles();
+  const { size } = useTheme();
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="뒤로가기"
+      onPress={onPress}
+      // 시안 크기(40pt)를 유지하면서 터치 영역을 최소 44pt로 넓힌다.
+      hitSlop={4}
+      style={({ pressed }) => [styles.side, pressed && styles.pressed]}
+    >
+      <SvgXml xml={chevronLeftXml} width={size.iconL} height={size.iconL} />
+    </Pressable>
+  );
+}
+
 const useStyles = makeStyles(({ opacity, size, spacing }) => ({
   container: {
     flexDirection: 'row',
@@ -70,6 +76,8 @@ const useStyles = makeStyles(({ opacity, size, spacing }) => ({
     paddingHorizontal: spacing.sm,
   },
   titleContainer: { paddingHorizontal: spacing.xl },
+  // 뒤로가기 화살표가 본문 왼쪽 끝과 맞도록 버튼 안쪽 여백만큼 당긴다.
+  titleWithBack: { gap: spacing.xs, paddingRight: spacing.xl },
   side: {
     width: size.iconButton,
     height: size.iconButton,
