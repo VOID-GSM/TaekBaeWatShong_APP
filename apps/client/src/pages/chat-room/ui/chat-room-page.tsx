@@ -16,6 +16,7 @@ import {
   toPartnerDisplay,
 } from '@/entities/chat';
 import { ChatInputBar } from '@/features/send-chat-message';
+import { useScreenFocused, useStickToBottom } from '@/shared/hooks';
 import { Button, makeStyles, Typography, useTheme } from '@/shared/ui';
 
 import { useChatRoom } from '../model/use-chat-room';
@@ -40,7 +41,8 @@ export function ChatRoomPage({ roomId, onBack }: ChatRoomPageProps) {
   const styles = useStyles();
   const { colors } = useTheme();
   const listRef = useRef<SectionList<ChatBubbleMessage, DateSection>>(null);
-  const { room, sections, isPending, error, send, isSending, refetch } = useChatRoom(roomId);
+  const isFocused = useScreenFocused();
+  const { room, sections, isPending, error, send, refetch } = useChatRoom(roomId, isFocused);
   const partner = useMemo(() => (room ? toPartnerDisplay(room.partner) : undefined), [room]);
   const [sendError, setSendError] = useState<string | null>(null);
 
@@ -49,26 +51,30 @@ export function ChatRoomPage({ roomId, onBack }: ChatRoomPageProps) {
     [sections],
   );
 
-  const handleSend = useCallback(
-    async (content: string) => {
-      setSendError(null);
-      try {
-        await send(content);
-      } catch (cause) {
-        setSendError(cause instanceof Error ? cause.message : '');
-        // 입력창이 내용을 지우지 않도록 실패를 그대로 넘긴다.
-        throw cause;
-      }
-    },
-    [send],
-  );
-
   // scrollToLocation 은 아직 렌더되지 않은 항목(getItemLayout 없음)으로는 실패하므로,
   // 스크롤 뷰를 직접 끝까지 내린다.
   const scrollToEnd = () => {
     if (listSections.length === 0) return;
     listRef.current?.getScrollResponder()?.scrollToEnd({ animated: true });
   };
+  const stickToBottom = useStickToBottom(scrollToEnd);
+
+  const handleSend = useCallback(
+    async (content: string) => {
+      setSendError(null);
+      // 본인이 보낸 메시지는 이전 대화를 보던 중이어도 맨 아래로 내려 보여 준다.
+      stickToBottom.scrollOnNextChange();
+      try {
+        await send(content);
+      } catch (cause) {
+        stickToBottom.scrollOnNextChange(false);
+        setSendError(cause instanceof Error ? cause.message : '');
+        // 입력창이 내용을 지우지 않도록 실패를 그대로 넘긴다.
+        throw cause;
+      }
+    },
+    [send, stickToBottom],
+  );
 
   const renderBody = () => {
     if (isPending) {
@@ -112,8 +118,10 @@ export function ChatRoomPage({ roomId, onBack }: ChatRoomPageProps) {
             {partner?.isStaff ? '궁금한 점을 남겨 주세요' : '아직 주고받은 메시지가 없어요'}
           </Typography>
         }
-        // 새 메시지가 붙으면 맨 아래로 내린다.
-        onContentSizeChange={scrollToEnd}
+        // 새 메시지가 붙으면 바닥 근처에 있을 때(또는 본인이 보낸 직후)만 맨 아래로 내린다.
+        onContentSizeChange={stickToBottom.onContentSizeChange}
+        onScrollEndDrag={stickToBottom.onScrollEnd}
+        onMomentumScrollEnd={stickToBottom.onScrollEnd}
       />
     );
   };
@@ -139,7 +147,7 @@ export function ChatRoomPage({ roomId, onBack }: ChatRoomPageProps) {
             {`메시지를 보내지 못했어요. ${sendError}`}
           </Typography>
         )}
-        <ChatInputBar onSend={handleSend} disabled={!canSend || isSending} />
+        <ChatInputBar onSend={handleSend} disabled={!canSend} />
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

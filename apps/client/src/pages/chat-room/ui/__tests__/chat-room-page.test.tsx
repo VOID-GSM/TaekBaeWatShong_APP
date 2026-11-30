@@ -1,11 +1,18 @@
 import { ApiError } from '@taekbae/api';
 import type { ChatRoom } from '@taekbae/types';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import type { useEffect as ReactUseEffect } from 'react';
 
 import type { UseChatRoomResult } from '../../model/use-chat-room';
 import { ChatRoomPage } from '../chat-room-page';
 
 const mockUseChatRoom = jest.fn<UseChatRoomResult, [number]>();
+
+// 화면 포커스는 항상 켜진 것으로 본다.
+jest.mock('expo-router', () => {
+  const { useEffect } = jest.requireActual<{ useEffect: typeof ReactUseEffect }>('react');
+  return { useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]) };
+});
 
 jest.mock('../../model/use-chat-room', () => ({
   useChatRoom: (roomId: number) => mockUseChatRoom(roomId),
