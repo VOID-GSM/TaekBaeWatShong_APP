@@ -25,7 +25,7 @@ function Stat({ label, value, alertColor }: StatProps) {
     <View
       style={styles.stat}
       accessible
-      accessibilityLabel={value === undefined ? `${label}, 불러오지 못함` : `${label} ${value}개`}
+      accessibilityLabel={value === undefined ? `${label}, 값 없음` : `${label} ${value}개`}
     >
       <Typography variant="caption" color="textSecondary">
         {label}
