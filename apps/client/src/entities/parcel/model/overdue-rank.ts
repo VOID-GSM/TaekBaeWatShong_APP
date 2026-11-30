@@ -1,5 +1,5 @@
 import type { UnclaimedRank } from '@taekbae/types';
-import { localDateTimeToDate } from '@taekbae/utils';
+import { getElapsedMs, toDeviceArrivedAt } from '@taekbae/utils';
 
 import type { OverdueRank } from './parcel';
 
@@ -19,12 +19,18 @@ export function formatOverdueFor(ms: number): string {
 
 /**
  * 서버 방치 순위를 화면 모델로 바꾼다. 포함 여부·순위는 서버(도착 후 24시간, 오래된 순 TOP3)를 그대로 따르고,
- * 앱은 표시용 경과 시간만 계산한다. 기기 시계나 시간대가 서버와 어긋나도 항목이 빠지지 않게 하기 위함이다.
+ * 앱은 표시용 경과 시간만 서버가 준 경과 초로 계산한다.
+ *
+ * @param receivedAt 응답을 받은 기기 시각(ms)
  */
-export function toOverdueRanks(ranks: readonly UnclaimedRank[], now: Date): OverdueRank[] {
+export function toOverdueRanks(
+  ranks: readonly UnclaimedRank[],
+  now: Date,
+  receivedAt: number,
+): OverdueRank[] {
   return ranks.map((item) => {
-    const arrivedAt = localDateTimeToDate(item.arrivedAt);
-    const elapsed = arrivedAt ? now.getTime() - arrivedAt.getTime() : 0;
+    const deviceArrivedAt = toDeviceArrivedAt(item, receivedAt);
+    const elapsed = deviceArrivedAt ? getElapsedMs(deviceArrivedAt, now.getTime(), receivedAt) : 0;
     return {
       rank: item.rank,
       ownerName: item.ownerName,

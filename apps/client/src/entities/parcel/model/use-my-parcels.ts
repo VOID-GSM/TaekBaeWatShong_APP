@@ -1,7 +1,6 @@
 import { type ApiError, parcelQueries } from '@taekbae/api';
-import type { Parcel as ServerParcel } from '@taekbae/types';
 import { useQuery } from '@tanstack/react-query';
-import { useCallback } from 'react';
+import { useMemo } from 'react';
 
 import { useNow } from '@/shared/hooks';
 
@@ -24,12 +23,18 @@ export interface UseMyParcelsResult {
 /** 홈 '내 택배' — `GET /parcel/me` 전체 목록을 카드 모델과 요약으로 바꿔 돌려준다. */
 export function useMyParcels(): UseMyParcelsResult {
   const now = useNow(NOW_INTERVAL_MS);
-  const select = useCallback((parcels: ServerParcel[]) => toParcelCards(parcels, now), [now]);
-  const query = useQuery({ ...parcelQueries.mine(), select });
+  // 켜 둔 채로 기기 시계를 바꿔도 앱에 돌아오면 서버 경과 시간으로 다시 맞춘다.
+  const query = useQuery({ ...parcelQueries.mine(), refetchOnWindowFocus: 'always' });
+  const { data, dataUpdatedAt } = query;
+  // 경과 시간은 응답을 받은 시각부터 세야 해서 select 대신 여기서 바꾼다 (select 는 받은 시각을 모른다).
+  const parcels = useMemo(
+    () => data && toParcelCards(data, now, dataUpdatedAt),
+    [data, dataUpdatedAt, now],
+  );
 
   return {
-    parcels: query.data,
-    summary: query.data ? summarizeParcels(query.data) : undefined,
+    parcels,
+    summary: parcels && summarizeParcels(parcels),
     isPending: query.isPending,
     isRefetching: query.isRefetching,
     // @taekbae/api 의 요청 함수는 실패를 모두 ApiError 로 정규화한다.
