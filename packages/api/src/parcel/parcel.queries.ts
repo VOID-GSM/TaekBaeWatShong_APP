@@ -72,7 +72,8 @@ export function useCompleteParcelMutation(): UseMutationResult<
   return useMutation<Parcel, ApiError, ParcelCompleteRequest>({
     mutationFn: completeParcel,
     // 도착 처리한 택배가 목록·구역 요약에 반영되게 한다. 연속 스캔을 막지 않도록 기다리지 않는다.
-    onSuccess: () => {
+    // 타임아웃·응답 유실로 실패해도 서버에서는 처리됐을 수 있어 성공 여부와 관계없이 서버 상태로 맞춘다.
+    onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: parcelKeys.all });
     },
   });
