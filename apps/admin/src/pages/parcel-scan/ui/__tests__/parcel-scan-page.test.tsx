@@ -54,7 +54,7 @@ async function scan(value: string) {
   const input = screen.getByTestId('scan-input');
   await fireEvent.changeText(input, value);
   await act(async () => {
-    fireEvent(input, 'submitEditing');
+    fireEvent(input, 'submitEditing', { nativeEvent: { text: value } });
   });
 }
 
@@ -127,6 +127,20 @@ describe('ParcelScanPage', () => {
     });
     expect(input().props.showSoftInputOnFocus).toBe(false);
     expect(screen.getByRole('button', { name: '운송장 번호 직접 입력' })).toBeOnTheScreen();
+  });
+
+  it('입력칸 state 가 갱신되기 전에 Enter 가 와도 이벤트의 값으로 요청한다', async () => {
+    mockCompleteParcel.mockResolvedValue(parcel);
+    await renderPage();
+
+    // 스캐너가 마지막 글자와 Enter 를 거의 동시에 보낸 경우 — onChangeText 반영 전
+    await act(async () => {
+      fireEvent(screen.getByTestId('scan-input'), 'submitEditing', {
+        nativeEvent: { text: '123456789012' },
+      });
+    });
+
+    expect(mockCompleteParcel.mock.calls[0]?.[0]).toEqual({ invoiceNumber: '123456789012' });
   });
 
   it('빈 Enter 는 요청하지 않는다', async () => {

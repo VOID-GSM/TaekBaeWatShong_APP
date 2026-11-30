@@ -5,6 +5,7 @@ import {
   Pressable,
   TextInput,
   type TextInputInstance,
+  type TextInputSubmitEditingEvent,
   View,
 } from 'react-native';
 import { SvgXml } from 'react-native-svg';
@@ -124,8 +125,9 @@ export function ScanInput({ active, onSubmit }: ScanInputProps) {
     }, 0);
   };
 
-  const handleSubmit = () => {
-    onSubmit(value);
+  // 스캐너는 마지막 글자와 Enter 를 거의 동시에 보내 `value` state 가 아직 갱신 전일 수 있다 — 이벤트의 값을 쓴다.
+  const handleSubmit = (event: TextInputSubmitEditingEvent) => {
+    onSubmit(event.nativeEvent.text);
     // 연속 스캔을 막지 않도록 요청을 기다리지 않고 비운다. 요청 중인 같은 값은 model 이 무시한다.
     setValue('');
   };
@@ -170,7 +172,6 @@ export function ScanInput({ active, onSubmit }: ScanInputProps) {
           onChangeText={setValue}
           onSubmitEditing={handleSubmit}
           onBlur={handleBlur}
-          autoFocus={active}
           // 스캐너는 하드웨어 키보드라 화면 키보드가 필요 없다. 직접 입력할 때만 띄운다.
           showSoftInputOnFocus={manual}
           // 스캐너 모드는 연속 스캔을 위해 포커스를 유지, 직접 입력은 완료 시 키보드를 닫는다.
