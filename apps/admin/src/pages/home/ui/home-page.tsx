@@ -3,7 +3,6 @@
  * 시안 없음 — 디자인 미대조. 기존 토큰·컴포넌트(Card·Button·Badge·Typography)로 구성했고,
  * 배치·문구·상태 표시는 임의로 정했다 — 디자이너 확인 필요.
  */
-import type { Zone } from '@taekbae/types';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
@@ -12,18 +11,18 @@ import { SvgXml } from 'react-native-svg';
 
 import { useOpenLostReportCount } from '@/entities/lost-report';
 import {
-  type StoredParcel,
   StoredParcelRow,
   useAdminParcelOverview,
   usePendingParcelCount,
   ZoneStockTile,
 } from '@/entities/parcel';
-import { useAssignParcelZone, ZonePicker } from '@/features/assign-parcel-zone';
+import { useUnassignedParcels } from '@/features/assign-parcel-zone';
 import { logoutAdmin, useAdminAuthStore } from '@/features/auth';
 import { flagXml } from '@/shared/assets/flag';
 import { confirmAsync } from '@/shared/lib';
 import { Button, Card, makeStyles, Typography, useTheme } from '@/shared/ui';
 import { ParcelOverviewSummary } from '@/widgets/parcel-overview-summary';
+import { UnassignedParcelList } from '@/widgets/unassigned-parcel-list';
 
 /** 그리드 한 줄에 놓는 구역 칸 수 (A~C / D~F 선반에 맞춤). */
 const ZONE_COLUMNS = 3;
@@ -125,18 +124,10 @@ export function HomePage() {
   const pendingQuery = usePendingParcelCount();
   const openReports = useOpenLostReportCount();
   const openReportCount = openReports.count;
-  const { assign, pendingParcelId, error: assignError } = useAssignParcelZone();
   const overview = overviewQuery.overview;
+  const unassigned = useUnassignedParcels(overview, overviewQuery.dataUpdatedAt);
 
   const [selectedZone, setSelectedZone] = useState<string | null>(null);
-  const [pickingParcelId, setPickingParcelId] = useState<number | null>(null);
-  const [pickedZone, setPickedZone] = useState<Zone | undefined>(undefined);
-  const [failedParcelId, setFailedParcelId] = useState<number | null>(null);
-  // 배정에 성공한 택배와 그 시각(ms). 무효화한 목록이 다시 올 때까지 미배정 목록에서 숨겨, 같은 택배를 또 배정하지 못하게 한다
-  // (다시 배정하면 서버가 주인에게 구역 배정 알림을 한 번 더 보낸다). 그 뒤에 받은 목록은 서버 값을 그대로 따른다.
-  const [assignedAtById, setAssignedAtById] = useState<ReadonlyMap<number, number>>(
-    () => new Map(),
-  );
 
   // isRefetching 은 백그라운드 재조회(구역 배정 후 무효화, 탭 점 쿼리)에도 true 가 된다.
   // 사용자가 당겼을 때만 스피너를 보여 주려고 따로 둔다 (분실 신고 목록과 같은 방식).
@@ -165,95 +156,7 @@ export function HomePage() {
     setIsLoggingOut(false);
   };
 
-  const togglePicker = (parcelId: number) => {
-    setPickedZone(undefined);
-    setFailedParcelId(null);
-    setPickingParcelId((current) => (current === parcelId ? null : parcelId));
-  };
-
-  const handleAssign = async (parcel: StoredParcel, zone: Zone) => {
-    const request = assign(parcel.id, zone);
-    // 이미 배정 중이라 막힌 호출 — 실패가 아니므로 진행 중인 배정의 표시를 건드리지 않는다.
-    if (request === null) return;
-
-    setPickedZone(zone);
-    setFailedParcelId(null);
-    const ok = await request;
-    if (ok) {
-      // 무효화된 목록이 다시 오면 서버 기준으로도 빠지지만, 그 전에 바로 숨긴다.
-      setAssignedAtById((current) => new Map(current).set(parcel.id, Date.now()));
-      setPickingParcelId(null);
-      setPickedZone(undefined);
-    } else {
-      setFailedParcelId(parcel.id);
-    }
-  };
-
   const selectedStock = overview?.zones.find((stock) => stock.zone === selectedZone);
-  const unassignedParcels =
-    overview?.unassigned.parcels.filter(
-      (parcel) => (assignedAtById.get(parcel.id) ?? -1) < overviewQuery.dataUpdatedAt,
-    ) ?? [];
-  // 숨긴 행 수만큼 빼서 제목·요약 수가 목록과 맞게 한다. 재조회가 오면 서버 수와 같아진다.
-  const hiddenAssignedCount = (overview?.unassigned.parcels.length ?? 0) - unassignedParcels.length;
-  const unassignedCount =
-    overview === undefined
-      ? undefined
-      : Math.max(0, overview.unassignedCount - hiddenAssignedCount);
-  // 배정은 한 번에 하나만 — 겹치면 mutation 상태(처리 중·실패 문구)가 마지막 요청 것만 남아 다른 행에 잘못 붙는다.
-  const isAnyAssigning = pendingParcelId !== null;
-
-  const renderUnassignedRow = (parcel: StoredParcel) => {
-    const isOpen = pickingParcelId === parcel.id;
-    const isAssigning = pendingParcelId === parcel.id;
-    const isBlocked = isAnyAssigning && !isAssigning;
-
-    return (
-      <Card key={parcel.id} rounded="lg" style={styles.unassignedCard}>
-        <StoredParcelRow
-          parcel={parcel}
-          right={
-            <Button
-              variant="soft"
-              size="small"
-              label={isOpen ? '닫기' : '구역 배정'}
-              accessibilityLabel={`${parcel.alias} ${isOpen ? '구역 선택 닫기' : '구역 배정'}`}
-              accessibilityState={{
-                expanded: isOpen,
-                disabled: isAssigning || isBlocked,
-                busy: isAssigning,
-              }}
-              loading={isAssigning}
-              disabled={isBlocked}
-              onPress={() => togglePicker(parcel.id)}
-              hitSlop={2}
-              style={styles.rowButton}
-            />
-          }
-        />
-        {isOpen && (
-          <View style={styles.picker}>
-            <ZonePicker
-              value={pickedZone}
-              disabled={isAnyAssigning}
-              accessibilityLabel={`${parcel.alias} 보관 구역`}
-              onSelect={(zone) => void handleAssign(parcel, zone)}
-            />
-            {isAssigning && pickedZone !== undefined && (
-              <Typography variant="caption" color="textSecondary" accessibilityLiveRegion="polite">
-                {pickedZone}구역으로 배정하는 중…
-              </Typography>
-            )}
-            {!isAssigning && failedParcelId === parcel.id && assignError !== null && (
-              <Typography variant="caption" color="textDanger" accessibilityRole="alert">
-                {assignError}
-              </Typography>
-            )}
-          </View>
-        )}
-      </Card>
-    );
-  };
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
@@ -290,6 +193,7 @@ export function HomePage() {
         )}
       </View>
 
+      {/* TODO: 보관 택배가 많아지면 FlatList/SectionList 로 바꾼다 (요약·배너는 ListHeaderComponent 로). */}
       <ScrollView
         testID="admin-home-scroll"
         contentContainerStyle={styles.content}
@@ -308,7 +212,7 @@ export function HomePage() {
             pendingCount={pendingQuery.count}
             storedCount={overview?.storedCount}
             overdueCount={overview?.overdueCount}
-            unassignedCount={unassignedCount}
+            unassignedCount={unassigned.count}
           />
           {/* 이미 받은 값이 있는데 새로고침이 실패하면 화면은 그대로라 실패한 줄 모른다 — 한 줄로 알린다. */}
           {((overview !== undefined && overviewQuery.error !== null) ||
@@ -405,25 +309,11 @@ export function HomePage() {
           )}
         </View>
 
-        <View style={styles.section}>
-          <Typography variant="bodyMStrong" accessibilityRole="header">
-            {unassignedCount === undefined
-              ? '구역 미배정 택배'
-              : `구역 미배정 택배 ${unassignedCount}개`}
-          </Typography>
-          {overview === undefined ? (
-            // 같은 쿼리라 보관 현황 자리에서 로딩·에러를 보여 준다. 여기서는 한 줄 안내만.
-            <Typography color="textTertiary">보관 현황을 불러오면 함께 보여 줘요.</Typography>
-          ) : unassignedParcels.length === 0 ? (
-            <Card style={styles.status}>
-              <Typography color="textSecondary" align="center">
-                구역을 배정할 택배가 없어요.
-              </Typography>
-            </Card>
-          ) : (
-            unassignedParcels.map(renderUnassignedRow)
-          )}
-        </View>
+        <UnassignedParcelList
+          parcels={unassigned.parcels}
+          count={unassigned.count}
+          onAssigned={unassigned.markAssigned}
+        />
       </ScrollView>
     </SafeAreaView>
   );
@@ -464,9 +354,6 @@ const useStyles = makeStyles(({ borderWidth, colors, opacity, radius, size, spac
     borderTopWidth: borderWidth.thin,
     borderTopColor: colors.borderDefault,
   },
-  unassignedCard: { gap: spacing.md },
-  rowButton: { alignSelf: 'center', paddingHorizontal: spacing.lg },
-  picker: { gap: spacing.sm },
   status: { alignItems: 'center', justifyContent: 'center', minHeight: size.statusCard },
   statusMessage: { alignItems: 'center', gap: spacing.sm },
   retry: { alignSelf: 'center', paddingHorizontal: spacing['2xl'] },

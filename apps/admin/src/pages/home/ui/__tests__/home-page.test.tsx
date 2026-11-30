@@ -288,17 +288,6 @@ describe('관리자 HomePage', () => {
     expect(mockFetchParcelsByZone).toHaveBeenCalledTimes(2);
   });
 
-  it('구역 배정에 실패하면 실패 문구를 보여주고 선택지를 그대로 둔다', async () => {
-    mockAssignParcelZone.mockRejectedValueOnce(new ApiError('택배를 찾을 수 없습니다.'));
-    await renderPage();
-
-    await fireEvent.press(await screen.findByRole('button', { name: '교재 세트 구역 배정' }));
-    await fireEvent.press(screen.getByRole('radio', { name: 'D구역' }));
-
-    expect(await screen.findByText('택배를 찾을 수 없습니다.')).toBeOnTheScreen();
-    expect(screen.getByRole('radio', { name: 'D구역' })).toBeEnabled();
-  });
-
   it('보관 현황을 불러오지 못하면 그 영역만 에러와 다시 시도를 보여주고, 다시 시도하면 현황을 보여준다', async () => {
     mockFetchParcelsByZone.mockReset();
     mockFetchParcelsByZone.mockRejectedValueOnce(new ApiError('네트워크 오류가 발생했습니다.'));
@@ -453,36 +442,6 @@ describe('관리자 HomePage', () => {
 
     expect(await screen.findByRole('button', { name: '교재 세트 구역 배정' })).toBeOnTheScreen();
     expect(screen.getByLabelText('구역 미배정 1개')).toBeOnTheScreen();
-  });
-
-  it('구역을 리렌더 전에 연달아 눌러도 배정은 한 번만 요청한다', async () => {
-    mockAssignParcelZone.mockImplementation(() => new Promise(() => {}));
-    await renderPage();
-    await fireEvent.press(await screen.findByRole('button', { name: '교재 세트 구역 배정' }));
-
-    const zoneC = screen.getByRole('radio', { name: 'C구역' });
-    const zoneD = screen.getByRole('radio', { name: 'D구역' });
-    await act(async () => {
-      void fireEvent.press(zoneC);
-      void fireEvent.press(zoneD);
-    });
-
-    expect(await screen.findByText('C구역으로 배정하는 중…')).toBeOnTheScreen();
-    expect(mockAssignParcelZone).toHaveBeenCalledTimes(1);
-  });
-
-  it('한 택배를 배정하는 동안 다른 택배의 "구역 배정" 버튼은 누를 수 없다', async () => {
-    const other = { ...unassignedParcel, id: 22, alias: '책상 조명' };
-    mockFetchParcelsByZone.mockResolvedValue(zoneGroups([unassignedParcel, other]));
-    mockAssignParcelZone.mockImplementationOnce(() => new Promise(() => {}));
-    await renderPage();
-
-    await fireEvent.press(await screen.findByRole('button', { name: '교재 세트 구역 배정' }));
-    await fireEvent.press(screen.getByRole('radio', { name: 'B구역' }));
-
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: '책상 조명 구역 배정' })).toBeDisabled(),
-    );
   });
 
   it('이미 받은 현황이 있는데 새로고침이 실패하면 이전 값을 유지하고 실패를 알린다', async () => {
