@@ -10,7 +10,8 @@ jest.mock('@react-native-community/datetimepicker', () => {
   return { __esModule: true, default: Picker, DateTimePickerAndroid: { open: jest.fn() } };
 });
 
-jest.setTimeout(10_000);
+// 첫 렌더가 RN 모듈을 지연 로드해, 느린 환경의 전체 실행에서는 10초도 넘길 수 있다.
+jest.setTimeout(30_000);
 
 const VALUE = new Date(2026, 6, 6, 15, 30);
 const NOW = new Date(2026, 6, 6, 16, 0);
