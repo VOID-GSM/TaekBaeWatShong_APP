@@ -1,12 +1,13 @@
 import { formatInvoiceNumber } from '@taekbae/utils';
 import { View } from 'react-native';
 
-import { makeStyles, Typography } from '@/shared/ui';
+import { Badge, makeStyles, Typography } from '@/shared/ui';
 
-import type { ProcessedParcel } from '../model/arrival-scan';
+import type { ScanRecord } from '../model/arrival-scan';
+import { HEADLINE_COLOR, toResultView } from './arrival-result-view';
 
-export interface ProcessedParcelListProps {
-  items: readonly ProcessedParcel[];
+export interface ScanRecordListProps {
+  items: readonly ScanRecord[];
 }
 
 const pad = (value: number) => String(value).padStart(2, '0');
@@ -17,43 +18,56 @@ function formatTime(timestamp: number): string {
 }
 
 /**
- * 이번 화면에서 도착 처리한 택배 (최신순, 최대 RECENT_LIMIT 건).
+ * 이번 화면의 스캔 기록 (최신순, 최대 RECENT_LIMIT 건). 실패도 배지를 달아 남긴다.
  * 건수가 작아 ScrollView 안에서 바로 그린다 — 가상화 리스트를 겹치지 않으려는 것.
  */
-export function ProcessedParcelList({ items }: ProcessedParcelListProps) {
+export function ScanRecordList({ items }: ScanRecordListProps) {
   const styles = useStyles();
+  const successCount = items.filter((item) => item.type === 'success').length;
 
   return (
     <View style={styles.container}>
       <Typography variant="headingH1" accessibilityRole="header">
-        {`이번에 처리한 택배 ${items.length}건`}
+        {`이번에 처리한 택배 ${successCount}건`}
       </Typography>
       {items.length === 0 ? (
         <Typography color="textSecondary" style={styles.empty}>
-          아직 도착 처리한 택배가 없어요.
+          아직 스캔한 택배가 없어요.
         </Typography>
       ) : (
         <View style={styles.list}>
-          {items.map(({ id, parcel, processedAt }, index) => {
-            const zone = parcel.zone ? `${parcel.zone} 구역` : '구역 미지정';
-            const time = formatTime(processedAt);
-            const invoice = formatInvoiceNumber(parcel.invoiceNumber);
+          {items.map((item, index) => {
+            const view = toResultView(item);
+            const time = formatTime(item.scannedAt);
+            const invoice = formatInvoiceNumber(view.invoiceNumber);
+            const failed = view.zone === undefined;
+            const label = failed
+              ? `${view.badge}, ${view.headline}, 운송장 ${invoice}, ${time}`
+              : `${view.headline}, 운송장 ${invoice}, ${view.zone}, ${time} 처리`;
             return (
               <View
-                key={id}
+                key={item.id}
                 style={[styles.row, index > 0 && styles.divider]}
                 accessible
-                accessibilityLabel={`${parcel.alias}, 운송장 ${invoice}, ${zone}, ${time} 처리`}
+                accessibilityLabel={label}
               >
                 <View style={styles.main}>
-                  <Typography variant="bodyMStrong" numberOfLines={1}>
-                    {parcel.alias}
+                  <Typography
+                    variant="bodyMStrong"
+                    color={HEADLINE_COLOR[view.tone]}
+                    numberOfLines={1}
+                  >
+                    {view.headline}
                   </Typography>
                   <Typography variant="caption" color="textSecondary" numberOfLines={1}>
                     {invoice}
                   </Typography>
                 </View>
-                <Typography color="textBrand">{zone}</Typography>
+                {failed ? (
+                  <Badge tone={view.tone} label={view.badge} />
+                ) : (
+                  <Typography color="textBrand">{view.zone}</Typography>
+                )}
                 <Typography variant="caption" color="textSecondary" style={styles.time}>
                   {time}
                 </Typography>

@@ -6,8 +6,8 @@ import { makeStyles, Typography, useTheme } from '@/shared/ui';
 
 import { useCompleteParcelScan } from '../model/use-complete-parcel-scan';
 import { ArrivalResultCard } from './arrival-result-card';
-import { ProcessedParcelList } from './processed-parcel-list';
 import { ScanInput } from './scan-input';
+import { ScanRecordList } from './scan-record-list';
 import { ZonePicker } from './zone-picker';
 
 export interface ArrivalScanPanelProps {
@@ -24,7 +24,7 @@ export function ArrivalScanPanel({ active }: ArrivalScanPanelProps) {
   const { colors, size } = useTheme();
   const { width } = useWindowDimensions();
   const wide = width >= size.wideLayout;
-  const { submit, zone, setZone, isPending, result, processed } = useCompleteParcelScan();
+  const { submit, zone, setZone, isPending, result, records } = useCompleteParcelScan();
 
   return (
     <View style={[styles.container, wide && styles.containerWide]}>
@@ -43,7 +43,7 @@ export function ArrivalScanPanel({ active }: ArrivalScanPanelProps) {
         <View style={styles.card}>
           <ZonePicker value={zone} onChange={setZone} />
         </View>
-        <ProcessedParcelList items={processed} />
+        <ScanRecordList items={records} />
       </View>
     </View>
   );

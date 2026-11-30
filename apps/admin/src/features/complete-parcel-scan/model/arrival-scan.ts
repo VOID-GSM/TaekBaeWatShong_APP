@@ -13,12 +13,11 @@ export type ArrivalScanResult =
   /** 숫자가 하나도 없어 운송장으로 볼 수 없는 입력 — 요청하지 않는다. `invoiceNumber` 는 입력 원문. */
   | { id: number; type: 'invalid'; invoiceNumber: string };
 
-/** 이번 화면에서 도착 처리한 택배. `processedAt` 은 `Date.now()`. */
-export interface ProcessedParcel {
-  id: number;
-  parcel: Parcel;
-  processedAt: number;
-}
+/**
+ * 이번 화면의 스캔 기록 한 건. 성공뿐 아니라 실패도 남긴다 — 연속 스캔하면 결과 카드는 다음 결과로 바로 바뀌므로,
+ * 화면을 보지 않던 사이 지나간 실패를 기록에서 다시 확인할 수 있게 한다. `scannedAt` 은 `Date.now()`.
+ */
+export type ScanRecord = ArrivalScanResult & { scannedAt: number };
 
-/** 처리 기록을 최신순으로 이만큼만 남긴다. */
+/** 스캔 기록을 최신순으로 이만큼만 남긴다. */
 export const RECENT_LIMIT = 50;

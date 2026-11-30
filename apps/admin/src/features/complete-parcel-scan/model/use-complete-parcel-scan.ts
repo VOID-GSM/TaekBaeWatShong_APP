@@ -6,8 +6,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   type ArrivalScanResult,
   type ParcelZone,
-  type ProcessedParcel,
   RECENT_LIMIT,
+  type ScanRecord,
 } from './arrival-scan';
 
 const FALLBACK_ERROR_MESSAGE = '도착 처리에 실패했어요.';
@@ -22,7 +22,7 @@ export function useCompleteParcelScan() {
   const [zone, setZone] = useState<ParcelZone | null>(null);
   const [pendingCount, setPendingCount] = useState(0);
   const [result, setResult] = useState<ArrivalScanResult | null>(null);
-  const [processed, setProcessed] = useState<readonly ProcessedParcel[]>([]);
+  const [records, setRecords] = useState<readonly ScanRecord[]>([]);
   const inFlightRef = useRef(new Set<string>());
   const resultIdRef = useRef(0);
   // 요청 중에 다른 탭으로 가도 요청은 끝까지 간다 — 사라진 화면의 상태를 바꾸지 않게 한다.
@@ -35,35 +35,39 @@ export function useCompleteParcelScan() {
     };
   }, []);
 
+  /** 결과 카드를 바꾸고 스캔 기록 맨 앞에 쌓는다. */
+  const record = useCallback((result: ArrivalScanResult) => {
+    setResult(result);
+    setRecords((current) =>
+      [{ ...result, scannedAt: Date.now() }, ...current].slice(0, RECENT_LIMIT),
+    );
+  }, []);
+
   const complete = useCallback(
     async (request: ParcelCompleteRequest) => {
       const { invoiceNumber } = request;
       try {
         const parcel = await mutateAsync(request);
         if (!isMountedRef.current) return;
-        const id = ++resultIdRef.current;
-        setResult({ id, type: 'success', parcel });
-        setProcessed((current) =>
-          [{ id, parcel, processedAt: Date.now() }, ...current].slice(0, RECENT_LIMIT),
-        );
+        record({ id: ++resultIdRef.current, type: 'success', parcel });
       } catch (error) {
         if (!isMountedRef.current) return;
         const id = ++resultIdRef.current;
         if (error instanceof ApiError && error.status === 404) {
-          setResult({ id, type: 'notFound', invoiceNumber });
+          record({ id, type: 'notFound', invoiceNumber });
         } else if (error instanceof ApiError && error.status === 409) {
-          setResult({ id, type: 'alreadyDone', invoiceNumber });
+          record({ id, type: 'alreadyDone', invoiceNumber });
         } else {
           const message =
             error instanceof Error && error.message ? error.message : FALLBACK_ERROR_MESSAGE;
-          setResult({ id, type: 'error', invoiceNumber, message });
+          record({ id, type: 'error', invoiceNumber, message });
         }
       } finally {
         inFlightRef.current.delete(invoiceNumber);
         if (isMountedRef.current) setPendingCount((count) => count - 1);
       }
     },
-    [mutateAsync],
+    [mutateAsync, record],
   );
 
   /**
@@ -76,7 +80,7 @@ export function useCompleteParcelScan() {
       if (!input) return;
       const invoiceNumber = normalizeInvoiceNumber(input);
       if (!invoiceNumber) {
-        setResult({ id: ++resultIdRef.current, type: 'invalid', invoiceNumber: input });
+        record({ id: ++resultIdRef.current, type: 'invalid', invoiceNumber: input });
         return;
       }
       if (inFlightRef.current.has(invoiceNumber)) return;
@@ -85,7 +89,7 @@ export function useCompleteParcelScan() {
       setPendingCount((count) => count + 1);
       void complete(zone ? { invoiceNumber, zone } : { invoiceNumber });
     },
-    [complete, zone],
+    [complete, record, zone],
   );
 
   return {
@@ -97,7 +101,7 @@ export function useCompleteParcelScan() {
     isPending: pendingCount > 0,
     /** 마지막으로 끝난 요청의 결과. 다음 결과가 올 때까지 유지된다. */
     result,
-    /** 이번 화면에서 처리한 택배, 최신순 최대 RECENT_LIMIT 건. */
-    processed,
+    /** 이번 화면의 스캔 기록(성공·실패), 최신순 최대 RECENT_LIMIT 건. */
+    records,
   };
 }

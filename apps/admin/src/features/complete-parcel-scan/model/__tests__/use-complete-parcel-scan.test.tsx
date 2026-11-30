@@ -145,7 +145,7 @@ describe('useCompleteParcelScan', () => {
     expect(mockCompleteParcel).toHaveBeenCalledTimes(3);
   });
 
-  it('성공하면 결과를 보여 주고 처리 기록 맨 앞에 쌓는다', async () => {
+  it('성공하면 결과를 보여 주고 스캔 기록 맨 앞에 쌓는다', async () => {
     const now = jest.spyOn(Date, 'now');
     mockCompleteParcel
       .mockResolvedValueOnce(parcelOf('111', 1))
@@ -154,22 +154,22 @@ describe('useCompleteParcelScan', () => {
 
     now.mockReturnValue(1_000);
     await submit(rendered, '111');
-    await waitFor(() => expect(rendered.result.current.processed).toHaveLength(1));
+    await waitFor(() => expect(rendered.result.current.records).toHaveLength(1));
     now.mockReturnValue(2_000);
     await submit(rendered, '222');
-    await waitFor(() => expect(rendered.result.current.processed).toHaveLength(2));
+    await waitFor(() => expect(rendered.result.current.records).toHaveLength(2));
 
-    const { result, processed } = rendered.result.current;
+    const { result, records } = rendered.result.current;
     expect(result).toMatchObject({ type: 'success', parcel: { invoiceNumber: '222' } });
-    expect(processed.map((item) => [item.parcel.invoiceNumber, item.processedAt])).toEqual([
-      ['222', 2_000],
-      ['111', 1_000],
+    expect(records).toMatchObject([
+      { type: 'success', parcel: { invoiceNumber: '222' }, scannedAt: 2_000 },
+      { type: 'success', parcel: { invoiceNumber: '111' }, scannedAt: 1_000 },
     ]);
-    expect(processed[0]?.id).toBe(result?.id);
+    expect(records[0]?.id).toBe(result?.id);
     now.mockRestore();
   });
 
-  it(`처리 기록은 최신 ${RECENT_LIMIT}건만 남긴다`, async () => {
+  it(`스캔 기록은 최신 ${RECENT_LIMIT}건만 남긴다`, async () => {
     mockCompleteParcel.mockImplementation(async ({ invoiceNumber }) =>
       parcelOf(invoiceNumber, Number(invoiceNumber)),
     );
@@ -180,10 +180,10 @@ describe('useCompleteParcelScan', () => {
     }
     await waitFor(() => expect(rendered.result.current.isPending).toBe(false));
 
-    const { processed } = rendered.result.current;
-    expect(processed).toHaveLength(RECENT_LIMIT);
-    expect(processed[0]?.parcel.invoiceNumber).toBe(String(RECENT_LIMIT + 1));
-    expect(processed.at(-1)?.parcel.invoiceNumber).toBe('2');
+    const { records } = rendered.result.current;
+    expect(records).toHaveLength(RECENT_LIMIT);
+    expect(records[0]).toMatchObject({ parcel: { invoiceNumber: String(RECENT_LIMIT + 1) } });
+    expect(records.at(-1)).toMatchObject({ parcel: { invoiceNumber: '2' } });
   });
 
   it('404 는 등록되지 않은 택배로 알린다', async () => {
@@ -198,7 +198,9 @@ describe('useCompleteParcelScan', () => {
         invoiceNumber: '999',
       }),
     );
-    expect(rendered.result.current.processed).toHaveLength(0);
+    expect(rendered.result.current.records).toMatchObject([
+      { type: 'notFound', invoiceNumber: '999' },
+    ]);
   });
 
   it('409 는 이미 처리된 택배로 알린다', async () => {
@@ -246,6 +248,23 @@ describe('useCompleteParcelScan', () => {
         message: '도착 처리에 실패했어요.',
       }),
     );
+  });
+
+  it('연속 스캔으로 결과 카드가 바뀌어도 앞선 실패는 스캔 기록에 남는다', async () => {
+    mockCompleteParcel
+      .mockRejectedValueOnce(new ApiError('존재하지 않는 택배입니다.', 404))
+      .mockResolvedValueOnce(parcelOf('222', 2));
+    const rendered = await setup();
+
+    await submit(rendered, '111');
+    await submit(rendered, '222');
+    await waitFor(() => expect(rendered.result.current.records).toHaveLength(2));
+
+    expect(rendered.result.current.result?.type).toBe('success');
+    expect(rendered.result.current.records).toMatchObject([
+      { type: 'success', parcel: { invoiceNumber: '222' } },
+      { type: 'notFound', invoiceNumber: '111' },
+    ]);
   });
 
   it('결과는 마지막으로 끝난 요청의 것을 보여 준다', async () => {

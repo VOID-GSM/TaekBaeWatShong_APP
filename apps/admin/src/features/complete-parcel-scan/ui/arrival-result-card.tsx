@@ -2,71 +2,14 @@ import { formatInvoiceNumber } from '@taekbae/utils';
 import { useEffect } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Platform, View } from 'react-native';
 
-import { Badge, type ColorToken, makeStyles, Typography, useTheme } from '@/shared/ui';
+import { Badge, makeStyles, Typography, useTheme } from '@/shared/ui';
 
 import type { ArrivalScanResult } from '../model/arrival-scan';
+import { HEADLINE_COLOR, type ResultView, toResultView } from './arrival-result-view';
 
 export interface ArrivalResultCardProps {
   result: ArrivalScanResult | null;
   isPending: boolean;
-}
-
-type Tone = 'success' | 'warning' | 'danger';
-
-interface ResultView {
-  tone: Tone;
-  badge: string;
-  headline: string;
-  invoiceNumber: string;
-  /** 성공일 때만: 구역 문구 */
-  zone?: string;
-}
-
-const HEADLINE_COLOR: Record<Tone, ColorToken> = {
-  success: 'textPrimary',
-  warning: 'textWarning',
-  danger: 'textDanger',
-};
-
-function toView(result: ArrivalScanResult): ResultView {
-  switch (result.type) {
-    case 'success':
-      return {
-        tone: 'success',
-        badge: '도착 처리 완료',
-        headline: result.parcel.alias,
-        invoiceNumber: result.parcel.invoiceNumber,
-        zone: result.parcel.zone ? `${result.parcel.zone} 구역` : '구역 미지정',
-      };
-    case 'notFound':
-      return {
-        tone: 'danger',
-        badge: '처리 실패',
-        headline: '등록되지 않은 택배',
-        invoiceNumber: result.invoiceNumber,
-      };
-    case 'alreadyDone':
-      return {
-        tone: 'warning',
-        badge: '확인 필요',
-        headline: '이미 처리된 택배',
-        invoiceNumber: result.invoiceNumber,
-      };
-    case 'error':
-      return {
-        tone: 'danger',
-        badge: '처리 실패',
-        headline: result.message,
-        invoiceNumber: result.invoiceNumber,
-      };
-    case 'invalid':
-      return {
-        tone: 'danger',
-        badge: '처리 실패',
-        headline: '운송장 번호가 아니에요',
-        invoiceNumber: result.invoiceNumber,
-      };
-  }
 }
 
 function announcement(view: ResultView): string {
@@ -80,13 +23,13 @@ function announcement(view: ResultView): string {
 export function ArrivalResultCard({ result, isPending }: ArrivalResultCardProps) {
   const styles = useStyles();
   const { colors } = useTheme();
-  const view = result ? toView(result) : null;
+  const view = result ? toResultView(result) : null;
 
   // Android 는 accessibilityLiveRegion 으로 읽지만 iOS 는 지원하지 않아 직접 알린다.
   // 결과는 매번 새 객체라 같은 문구가 연달아 와도 다시 읽는다.
   useEffect(() => {
     if (Platform.OS === 'ios' && result) {
-      AccessibilityInfo.announceForAccessibility(announcement(toView(result)));
+      AccessibilityInfo.announceForAccessibility(announcement(toResultView(result)));
     }
   }, [result]);
 

@@ -3,7 +3,7 @@ import { ApiError } from '@taekbae/api';
 import type { Parcel, ParcelCompleteRequest } from '@taekbae/types';
 import type * as ReactQuery from '@tanstack/react-query';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import type { useEffect as ReactUseEffect } from 'react';
 
 import { ParcelScanPage } from '../parcel-scan-page';
@@ -157,8 +157,9 @@ describe('ParcelScanPage', () => {
     await scan('abc');
 
     expect(mockCompleteParcel).not.toHaveBeenCalled();
-    expect(screen.getByText('운송장 번호가 아니에요')).toBeOnTheScreen();
-    expect(screen.getByText('처리 실패')).toBeOnTheScreen();
+    const card = within(screen.getByTestId('arrival-result'));
+    expect(card.getByText('운송장 번호가 아니에요')).toBeOnTheScreen();
+    expect(card.getByText('처리 실패')).toBeOnTheScreen();
   });
 
   it('등록되지 않은 운송장(404)이면 고정 문구를 보여준다', async () => {
@@ -167,8 +168,10 @@ describe('ParcelScanPage', () => {
 
     await scan('999999999999');
 
-    expect(await screen.findByText('등록되지 않은 택배')).toBeOnTheScreen();
+    // 결과 카드와 스캔 기록에 한 번씩 보인다.
+    expect(await screen.findAllByText('등록되지 않은 택배')).toHaveLength(2);
     expect(screen.queryByText('존재하지 않는 택배입니다.')).toBeNull();
+    expect(screen.getByText('이번에 처리한 택배 0건')).toBeOnTheScreen();
   });
 
   it('이미 처리된 택배(409)는 오류가 아닌 안내로 보여준다', async () => {
@@ -177,8 +180,9 @@ describe('ParcelScanPage', () => {
 
     await scan('123456789012');
 
-    expect(await screen.findByText('이미 처리된 택배')).toBeOnTheScreen();
-    expect(screen.getByText('확인 필요')).toBeOnTheScreen();
+    const card = within(await screen.findByTestId('arrival-result'));
+    expect(card.getByText('이미 처리된 택배')).toBeOnTheScreen();
+    expect(card.getByText('확인 필요')).toBeOnTheScreen();
     expect(screen.queryByText('처리 실패')).toBeNull();
   });
 
@@ -188,7 +192,8 @@ describe('ParcelScanPage', () => {
 
     await scan('123456789012');
 
-    expect(await screen.findByText('관리자만 처리할 수 있어요.')).toBeOnTheScreen();
-    expect(screen.getByText('처리 실패')).toBeOnTheScreen();
+    const card = within(await screen.findByTestId('arrival-result'));
+    expect(card.getByText('관리자만 처리할 수 있어요.')).toBeOnTheScreen();
+    expect(card.getByText('처리 실패')).toBeOnTheScreen();
   });
 });
