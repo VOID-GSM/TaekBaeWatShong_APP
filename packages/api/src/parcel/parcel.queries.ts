@@ -85,7 +85,8 @@ export function useAssignParcelZoneMutation(): UseMutationResult<
   return useMutation<ParcelZoneAssignResponse, ApiError, ParcelZoneAssignRequest>({
     mutationFn: assignParcelZone,
     // 구역별 현황·미배정 목록이 함께 바뀐다. 다음 택배 배정을 막지 않도록 재조회를 기다리지 않는다.
-    onSuccess: () => {
+    // 응답 유실·타임아웃이면 서버에는 배정됐을 수 있어, 실패해도 다시 불러와 서버 상태에 맞춘다.
+    onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: parcelKeys.all });
     },
   });

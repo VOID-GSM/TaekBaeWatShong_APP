@@ -421,7 +421,7 @@ describe('assignParcelZone', () => {
       expect(invalidate).toHaveBeenCalledWith({ queryKey: parcelKeys.all });
     });
 
-    it('실패하면 서버 문구를 ApiError 로 넘기고 invalidate 하지 않는다', async () => {
+    it('실패하면 서버 문구를 ApiError 로 넘기고, 서버에는 배정됐을 수 있어 parcel 쿼리를 invalidate 한다', async () => {
       respond(404, { message: '택배를 찾을 수 없습니다.' });
       const { invalidate, wrapper } = setup();
       const { result } = await renderHook(() => useAssignParcelZoneMutation(), { wrapper });
@@ -433,7 +433,7 @@ describe('assignParcelZone', () => {
         });
       });
 
-      expect(invalidate).not.toHaveBeenCalled();
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: parcelKeys.all });
     });
   });
 });
