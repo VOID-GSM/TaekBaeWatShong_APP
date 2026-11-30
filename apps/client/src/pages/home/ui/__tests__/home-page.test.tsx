@@ -29,7 +29,7 @@ jest.mock('@/shared/lib', () => ({
 }));
 
 jest.mock('expo-router', () => {
-  const router = { push: jest.fn() };
+  const router = { push: jest.fn(), navigate: jest.fn() };
   return { useRouter: () => router, router };
 });
 
@@ -41,7 +41,9 @@ jest.mock('react-native-safe-area-context', () => {
   };
 });
 
-const { router } = jest.requireMock<{ router: { push: jest.Mock } }>('expo-router');
+const { router } = jest.requireMock<{
+  router: { push: jest.Mock; navigate: jest.Mock };
+}>('expo-router');
 
 // 캐시가 없는 첫 실행에서는 첫 렌더가 RN 모듈을 지연 로드하느라 기본 5초를 넘길 수 있다.
 jest.setTimeout(10_000);
@@ -84,6 +86,7 @@ const parcelsResult = (overrides: Partial<UseMyParcelsResult> = {}): UseMyParcel
 describe('HomePage', () => {
   beforeEach(() => {
     router.push.mockClear();
+    router.navigate.mockClear();
     jest.mocked(logout).mockClear();
     jest.mocked(confirmAsync).mockClear();
     useAuthStore.setState({ error: null });
@@ -135,6 +138,14 @@ describe('HomePage', () => {
     await render(<HomePage />);
 
     expect(screen.getByText('아직 등록된 택배가 없어요.')).toBeOnTheScreen();
+  });
+
+  it('택배 카드의 회수하기를 누르면 회수 탭으로 이동한다', async () => {
+    await render(<HomePage />);
+
+    await fireEvent.press(screen.getAllByRole('button', { name: '회수하기' })[0]!);
+
+    expect(router.navigate).toHaveBeenCalledWith('/pickup');
   });
 
   it('택배 카드의 분실 신고를 누르면 그 택배의 분실 신고 화면으로 이동한다', async () => {

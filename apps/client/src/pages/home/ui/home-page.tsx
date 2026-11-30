@@ -169,6 +169,8 @@ export function HomePage() {
             <ParcelCard
               key={parcel.id}
               parcel={parcel}
+              // 회수 탭으로 이동한다. 탭이라 push 로 쌓지 않는다.
+              onRetrieve={() => router.navigate('/pickup')}
               onReportLost={() => openReportLost(parcel.trackingNumber)}
             />
           ))
