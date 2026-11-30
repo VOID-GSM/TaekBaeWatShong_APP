@@ -2,7 +2,7 @@ import { Pressable, type PressableProps, View, type ViewProps } from 'react-nati
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SvgXml } from 'react-native-svg';
 
-import { BrandSurface, makeStyles, useTheme } from '@/shared/ui';
+import { borderWidth, BrandSurface, makeStyles, useTheme } from '@/shared/ui';
 
 /**
  * 하단 탭 바 틀 (Figma `TabBar/Client`). expo-router 의 `<TabList asChild>` 안에 넣는다.
@@ -87,8 +87,8 @@ export function MainTabButton({
   );
 }
 
-// 점 지름 7 + 양쪽 테두리 2
-const DOT_SIZE = 11;
+// 점 지름 7 + 양쪽 테두리
+const DOT_SIZE = 7 + borderWidth.thick * 2;
 
 const useStyles = makeStyles(({ colors, opacity, radius, shadow, size, spacing }) => ({
   bar: {
@@ -121,7 +121,7 @@ const useStyles = makeStyles(({ colors, opacity, radius, shadow, size, spacing }
     width: DOT_SIZE,
     height: DOT_SIZE,
     borderRadius: radius.full,
-    borderWidth: 2,
+    borderWidth: borderWidth.thick,
     borderColor: colors.bgSurface,
     backgroundColor: colors.textDanger,
   },

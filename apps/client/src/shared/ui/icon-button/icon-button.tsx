@@ -1,7 +1,7 @@
 import { Pressable, type PressableProps, View } from 'react-native';
 
 import { Icon, type IconName } from '../icon';
-import { makeStyles } from '../theme';
+import { borderWidth, makeStyles } from '../theme';
 
 export interface IconButtonProps extends Omit<PressableProps, 'children' | 'style'> {
   icon: IconName;
@@ -30,8 +30,8 @@ export function IconButton({ icon, showDot = false, ...props }: IconButtonProps)
   );
 }
 
-// 탭 바 점과 같은 크기: 지름 7 + 양쪽 흰 테두리 2
-const DOT_SIZE = 11;
+// 탭 바 점과 같은 크기: 지름 7 + 양쪽 흰 테두리
+const DOT_SIZE = 7 + borderWidth.thick * 2;
 
 const useStyles = makeStyles(({ colors, opacity, radius, shadow, size, spacing }) => ({
   container: {
@@ -51,7 +51,7 @@ const useStyles = makeStyles(({ colors, opacity, radius, shadow, size, spacing }
     width: DOT_SIZE,
     height: DOT_SIZE,
     borderRadius: radius.full,
-    borderWidth: 2,
+    borderWidth: borderWidth.thick,
     borderColor: colors.bgSurface,
     backgroundColor: colors.textDanger,
   },

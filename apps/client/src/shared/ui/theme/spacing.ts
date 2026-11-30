@@ -73,7 +73,7 @@ export const size = {
 export const opacity = { pressed: 0.85, disabled: 0.6 } as const;
 
 /** 테두리 두께 */
-export const borderWidth = { thin: 1 } as const;
+export const borderWidth = { thin: 1, thick: 2 } as const;
 
 export const motion = { fast: 150, normal: 250, slow: 400 } as const;
 
