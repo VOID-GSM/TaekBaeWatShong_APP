@@ -34,8 +34,8 @@ export function ArrivalScanPanel({ active }: ArrivalScanPanelProps) {
         <View style={styles.info}>
           <SvgXml xml={infoXml} width={size.iconS} height={size.iconS} color={colors.textBrand} />
           <Typography variant="caption" color="textBrandStrong" style={styles.infoText}>
-            스캐너로 운송장 바코드를 읽으면 바로 도착 처리돼요. 직접 입력할 때는 번호를 넣고 Enter
-            를 눌러 주세요.
+            스캐너로 운송장 바코드를 찍으면 바로 도착 처리돼요. 바코드가 안 읽히면 &apos;직접
+            입력&apos;을 눌러 번호를 넣어 주세요.
           </Typography>
         </View>
       </View>

@@ -66,7 +66,7 @@ describe('ParcelScanPage', () => {
   it('스캔 전에는 대기 안내를 보여준다', async () => {
     await renderPage();
 
-    expect(screen.getByText('바코드를 스캔해 주세요')).toBeOnTheScreen();
+    expect(screen.getByText('스캐너로 운송장 바코드를 찍어 주세요')).toBeOnTheScreen();
     expect(screen.getByText('이번에 처리한 택배 0건')).toBeOnTheScreen();
   });
 
@@ -109,6 +109,24 @@ describe('ParcelScanPage', () => {
 
     expect(mockCompleteParcel.mock.calls[0]?.[0]).toEqual({ invoiceNumber: '123456789012' });
     expect(screen.getByRole('radio', { name: '구역 선택 안 함' })).toBeSelected();
+  });
+
+  it('평소에는 화면 키보드를 띄우지 않고, 직접 입력을 누를 때만 띄운다', async () => {
+    await renderPage();
+    const input = () => screen.getByTestId('scan-input');
+
+    expect(input().props.showSoftInputOnFocus).toBe(false);
+
+    await fireEvent.press(screen.getByRole('button', { name: '운송장 번호 직접 입력' }));
+    expect(input().props.showSoftInputOnFocus).toBe(true);
+
+    // 완료·바깥 누름으로 키보드가 닫히면 스캐너 모드로 돌아간다. (모드 전환 중 blur 무시가 끝난 뒤)
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      fireEvent(input(), 'blur');
+    });
+    expect(input().props.showSoftInputOnFocus).toBe(false);
+    expect(screen.getByRole('button', { name: '운송장 번호 직접 입력' })).toBeOnTheScreen();
   });
 
   it('빈 Enter 는 요청하지 않는다', async () => {
