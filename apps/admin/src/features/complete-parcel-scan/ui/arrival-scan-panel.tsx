@@ -24,7 +24,7 @@ export function ArrivalScanPanel({ active }: ArrivalScanPanelProps) {
   const { colors, size } = useTheme();
   const { width } = useWindowDimensions();
   const wide = width >= size.wideLayout;
-  const { submit, zone, setZone, isPending, result, records } = useCompleteParcelScan();
+  const { submit, zone, setZone, isPending, result, records, counts } = useCompleteParcelScan();
 
   return (
     <View style={[styles.container, wide && styles.containerWide]}>
@@ -43,7 +43,7 @@ export function ArrivalScanPanel({ active }: ArrivalScanPanelProps) {
         <View style={styles.card}>
           <ZonePicker value={zone} onChange={setZone} />
         </View>
-        <ScanRecordList items={records} />
+        <ScanRecordList items={records} counts={counts} />
       </View>
     </View>
   );

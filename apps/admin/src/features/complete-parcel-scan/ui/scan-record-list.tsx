@@ -3,11 +3,13 @@ import { View } from 'react-native';
 
 import { Badge, makeStyles, Typography } from '@/shared/ui';
 
-import type { ScanRecord } from '../model/arrival-scan';
+import { RECENT_LIMIT, type ScanCounts, type ScanRecord } from '../model/arrival-scan';
 import { HEADLINE_COLOR, toResultView } from './arrival-result-view';
 
 export interface ScanRecordListProps {
   items: readonly ScanRecord[];
+  /** 전체 건수 — `items` 는 RECENT_LIMIT 건에서 잘리므로 제목의 건수는 이 값을 쓴다. */
+  counts: ScanCounts;
 }
 
 const pad = (value: number) => String(value).padStart(2, '0');
@@ -21,15 +23,27 @@ function formatTime(timestamp: number): string {
  * 이번 화면의 스캔 기록 (최신순, 최대 RECENT_LIMIT 건). 실패도 배지를 달아 남긴다.
  * 건수가 작아 ScrollView 안에서 바로 그린다 — 가상화 리스트를 겹치지 않으려는 것.
  */
-export function ScanRecordList({ items }: ScanRecordListProps) {
+export function ScanRecordList({ items, counts }: ScanRecordListProps) {
   const styles = useStyles();
-  const successCount = items.filter((item) => item.type === 'success').length;
+  const truncated = counts.success + counts.failed > items.length;
 
   return (
     <View style={styles.container}>
-      <Typography variant="headingH1" accessibilityRole="header">
-        {`이번에 처리한 택배 ${successCount}건`}
-      </Typography>
+      <View style={styles.header}>
+        <Typography variant="headingH1" accessibilityRole="header">
+          {`이번에 처리한 택배 ${counts.success}건`}
+        </Typography>
+        {counts.failed > 0 && (
+          <Typography variant="bodyMStrong" color="textDanger">
+            {`실패·확인 필요 ${counts.failed}건`}
+          </Typography>
+        )}
+        {truncated && (
+          <Typography variant="caption" color="textSecondary">
+            {`아래 기록은 최근 ${RECENT_LIMIT}건만 보여요.`}
+          </Typography>
+        )}
+      </View>
       {items.length === 0 ? (
         <Typography color="textSecondary" style={styles.empty}>
           아직 스캔한 택배가 없어요.
@@ -89,6 +103,7 @@ const useStyles = makeStyles(({ colors, radius, shadow, spacing }) => ({
     backgroundColor: colors.bgSurface,
     ...shadow.card,
   },
+  header: { gap: spacing.xs },
   empty: { paddingVertical: spacing.sm },
   list: { alignSelf: 'stretch' },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.md },

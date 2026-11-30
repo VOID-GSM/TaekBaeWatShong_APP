@@ -19,5 +19,13 @@ export type ArrivalScanResult =
  */
 export type ScanRecord = ArrivalScanResult & { scannedAt: number };
 
+/** 이번 화면에서 스캔한 전체 건수. 기록은 RECENT_LIMIT 건에서 잘리므로 따로 센다. */
+export interface ScanCounts {
+  /** 도착 처리 성공 */
+  success: number;
+  /** 실패·확인 필요 (404·409·오류·잘못된 입력) */
+  failed: number;
+}
+
 /** 스캔 기록을 최신순으로 이만큼만 남긴다. */
 export const RECENT_LIMIT = 50;

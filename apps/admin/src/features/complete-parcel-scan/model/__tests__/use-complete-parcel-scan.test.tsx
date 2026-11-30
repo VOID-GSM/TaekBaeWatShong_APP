@@ -184,6 +184,8 @@ describe('useCompleteParcelScan', () => {
     expect(records).toHaveLength(RECENT_LIMIT);
     expect(records[0]).toMatchObject({ parcel: { invoiceNumber: String(RECENT_LIMIT + 1) } });
     expect(records.at(-1)).toMatchObject({ parcel: { invoiceNumber: '2' } });
+    // 전체 건수는 잘리지 않는다.
+    expect(rendered.result.current.counts).toEqual({ success: RECENT_LIMIT + 1, failed: 0 });
   });
 
   it('404 는 등록되지 않은 택배로 알린다', async () => {
@@ -265,6 +267,7 @@ describe('useCompleteParcelScan', () => {
       { type: 'success', parcel: { invoiceNumber: '222' } },
       { type: 'notFound', invoiceNumber: '111' },
     ]);
+    expect(rendered.result.current.counts).toEqual({ success: 1, failed: 1 });
   });
 
   it('결과는 마지막으로 끝난 요청의 것을 보여 준다', async () => {

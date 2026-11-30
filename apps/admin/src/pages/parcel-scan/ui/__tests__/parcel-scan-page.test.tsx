@@ -172,6 +172,7 @@ describe('ParcelScanPage', () => {
     expect(await screen.findAllByText('등록되지 않은 택배')).toHaveLength(2);
     expect(screen.queryByText('존재하지 않는 택배입니다.')).toBeNull();
     expect(screen.getByText('이번에 처리한 택배 0건')).toBeOnTheScreen();
+    expect(screen.getByText('실패·확인 필요 1건')).toBeOnTheScreen();
   });
 
   it('이미 처리된 택배(409)는 오류가 아닌 안내로 보여준다', async () => {

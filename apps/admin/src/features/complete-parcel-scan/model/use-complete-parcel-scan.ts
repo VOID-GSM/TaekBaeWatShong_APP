@@ -7,6 +7,7 @@ import {
   type ArrivalScanResult,
   type ParcelZone,
   RECENT_LIMIT,
+  type ScanCounts,
   type ScanRecord,
 } from './arrival-scan';
 
@@ -23,6 +24,7 @@ export function useCompleteParcelScan() {
   const [pendingCount, setPendingCount] = useState(0);
   const [result, setResult] = useState<ArrivalScanResult | null>(null);
   const [records, setRecords] = useState<readonly ScanRecord[]>([]);
+  const [counts, setCounts] = useState<ScanCounts>({ success: 0, failed: 0 });
   const inFlightRef = useRef(new Set<string>());
   const resultIdRef = useRef(0);
   // 요청 중에 다른 탭으로 가도 요청은 끝까지 간다 — 사라진 화면의 상태를 바꾸지 않게 한다.
@@ -40,6 +42,11 @@ export function useCompleteParcelScan() {
     setResult(result);
     setRecords((current) =>
       [{ ...result, scannedAt: Date.now() }, ...current].slice(0, RECENT_LIMIT),
+    );
+    setCounts((current) =>
+      result.type === 'success'
+        ? { ...current, success: current.success + 1 }
+        : { ...current, failed: current.failed + 1 },
     );
   }, []);
 
@@ -103,5 +110,7 @@ export function useCompleteParcelScan() {
     result,
     /** 이번 화면의 스캔 기록(성공·실패), 최신순 최대 RECENT_LIMIT 건. */
     records,
+    /** 이번 화면의 전체 스캔 건수 — `records` 와 달리 잘리지 않는다. */
+    counts,
   };
 }
