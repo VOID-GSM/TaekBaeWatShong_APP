@@ -1,27 +1,34 @@
 import { z } from 'zod';
 
-import { userRoleSchema } from './user';
-
 /**
  * 서버 `LocalDateTime` 문자열. 시간대 표기가 없다(`2026-07-06T15:30:00.123456`).
  * 기기 시각으로 바꿀 때는 `@taekbae/utils` 의 `localDateTimeToDate` 를 쓴다(report 와 같은 규칙).
  */
 const serverDateTimeSchema = z.iso.datetime({ local: true });
 
-/** DRIVER: 관리자(택배기사) ↔ 학생·선생님, CLIENT: 학생 ↔ 선생님 */
+/**
+ * 방 종류. DRIVER: 관리자(택배기사) ↔ 학생·선생님, CLIENT: 학생 ↔ 선생님.
+ * 응답에서는 문자열로 받는다(`chatRoomSchema.type` 참고).
+ */
 export const chatRoomTypeSchema = z.enum(['DRIVER', 'CLIENT']);
 
+/**
+ * 채팅 목록은 한 건만 형식이 달라도 전체가 에러 화면이 되므로, 서버에 값이 추가돼도 구버전 앱이 깨지지 않게
+ * `role`·`type` 은 문자열로 받는다(`parcelSchema.status` 와 같은 규칙). 모르는 값은 화면에서 기본 처리한다.
+ * 알려진 값: `STUDENT`·`TEACHER`·`ADMIN`
+ */
 export const chatPartnerSchema = z.object({
   id: z.number(),
   name: z.string(),
-  role: userRoleSchema,
+  role: z.string(),
   studentNumber: z.string().nullish(),
 });
 
 /** `GET /chat/rooms/{roomId}`, `POST /chat/rooms` 응답. */
 export const chatRoomSchema = z.object({
   id: z.number(),
-  type: chatRoomTypeSchema,
+  /** 화면에서 쓰지 않는다. 알려진 값은 `chatRoomTypeSchema`. */
+  type: z.string(),
   partner: chatPartnerSchema,
   lastMessage: z.string().nullish(),
   lastMessageAt: serverDateTimeSchema.nullish(),

@@ -1,10 +1,11 @@
-import type { ChatMessage, ChatPartner, ChatRoom } from '@taekbae/types';
+import type { ChatMessage, ChatRoom } from '@taekbae/types';
 import { localDateTimeToDate } from '@taekbae/utils';
 
 import type { ChatBubbleMessage, ChatRoomSummary } from '../model/chat';
 import { formatRelativeTime } from './format';
 
-const ROLE_LABEL: Record<ChatPartner['role'], string> = {
+/** 모르는 역할(서버에 새로 추가된 값)은 라벨 없이 이름만 보여 준다. */
+const ROLE_LABEL: Partial<Record<string, string>> = {
   STUDENT: '학생',
   TEACHER: '선생님',
   ADMIN: '관리자',
@@ -19,7 +20,7 @@ export function toChatRoomSummary(room: ChatRoom, now: Date = new Date()): ChatR
   return {
     id: room.id,
     partnerName: room.partner.name,
-    partnerLabel: room.partner.studentNumber || ROLE_LABEL[room.partner.role],
+    partnerLabel: room.partner.studentNumber || (ROLE_LABEL[room.partner.role] ?? ''),
     lastMessage: room.lastMessage ?? '',
     lastMessageAt: room.lastMessageAt ? formatRelativeTime(toDate(room.lastMessageAt), now) : null,
     unreadCount: room.unreadCount,

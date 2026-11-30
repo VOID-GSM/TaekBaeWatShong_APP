@@ -8,7 +8,8 @@ import { formatRelativeTime } from './format';
 /** 관리자(ADMIN)는 개인 이름 대신 부서 이름으로 보여 준다(시안 C11). */
 export const STAFF_NAME = '학생생활안전부';
 
-const ROLE_LABEL: Record<ChatPartner['role'], string> = {
+/** 모르는 역할(서버에 새로 추가된 값)은 라벨 없이 이름만 보여 준다. */
+const ROLE_LABEL: Partial<Record<string, string>> = {
   STUDENT: '학생',
   TEACHER: '선생님',
   ADMIN: '',
@@ -29,7 +30,7 @@ export function toPartnerDisplay(partner: ChatPartner): {
   return {
     isStaff: false,
     name: partner.name,
-    label: partner.studentNumber || ROLE_LABEL[partner.role],
+    label: partner.studentNumber || (ROLE_LABEL[partner.role] ?? ''),
   };
 }
 
