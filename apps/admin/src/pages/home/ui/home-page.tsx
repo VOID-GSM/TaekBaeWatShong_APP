@@ -1,117 +1,59 @@
-/**
- * 관리자 홈 (메인 탭 `/`).
- * 시안 없음 — 디자인 미대조. 기존 토큰·컴포넌트(Card·Button·Badge·Typography)로 구성했고,
- * 배치·문구·상태 표시는 임의로 정했다 — 디자이너 확인 필요.
- */
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { SvgXml } from 'react-native-svg';
 
-import { useOpenLostReportCount } from '@/entities/lost-report';
+import { useUnreadNotificationCount } from '@/entities/notification';
 import {
-  StoredParcelRow,
+  type ListedParcel,
+  ParcelRow,
+  ParcelStatCard,
+  type StoredParcel,
   useAdminParcelOverview,
-  usePendingParcelCount,
-  ZoneStockTile,
+  useListedParcels,
 } from '@/entities/parcel';
-import { useUnassignedParcels } from '@/features/assign-parcel-zone';
+import { useAssignedZones, useZoneAssignment } from '@/features/assign-parcel-zone';
 import { logoutAdmin, useAdminAuthStore } from '@/features/auth';
-import { flagXml } from '@/shared/assets/flag';
+import { bellXml } from '@/shared/assets/bell';
+import { chevronRightXml } from '@/shared/assets/chevron-right';
+import { infoSmallXml } from '@/shared/assets/info-small';
 import { confirmAsync } from '@/shared/lib';
-import { Button, Card, makeStyles, Typography, useTheme } from '@/shared/ui';
-import { ParcelOverviewSummary } from '@/widgets/parcel-overview-summary';
-import { UnassignedParcelList } from '@/widgets/unassigned-parcel-list';
+import {
+  Badge,
+  borderWidth,
+  makeStyles,
+  SectionStatus,
+  SegmentedControl,
+  Typography,
+  useTheme,
+} from '@/shared/ui';
+import { ArrivedParcelRow } from '@/widgets/arrived-parcel-row';
 
-/** 그리드 한 줄에 놓는 구역 칸 수 (A~C / D~F 선반에 맞춤). */
-const ZONE_COLUMNS = 3;
+type HomeTab = 'arrived' | 'pending' | 'claimed';
 
-function chunk<T>(items: readonly T[], size: number): T[][] {
-  const rows: T[][] = [];
-  for (let index = 0; index < items.length; index += size) {
-    rows.push(items.slice(index, index + size));
-  }
-  return rows;
-}
+const TABS = [
+  { value: 'arrived', label: '도착' },
+  { value: 'pending', label: '미도착' },
+  { value: 'claimed', label: '가져감' },
+] as const satisfies readonly { value: HomeTab; label: string }[];
 
-interface SectionStatusProps {
-  /** 무엇을 불러오는지 — `보관 현황`. 로딩 라벨·에러 문구·다시 시도 라벨에 쓴다. */
-  subject: string;
-  errorMessage?: string;
-  onRetry: () => void;
-}
+const SUBJECT: Record<HomeTab, string> = {
+  arrived: '도착한 택배',
+  pending: '도착하지 않은 택배',
+  claimed: '가져간 택배',
+};
 
-/** 데이터 영역 하나의 첫 로딩·에러 자리. 다른 영역은 각자 따로 보여 준다. */
-function SectionStatus({ subject, errorMessage, onRetry }: SectionStatusProps) {
-  const styles = useStyles();
-  const { colors } = useTheme();
+const EMPTY_MESSAGE: Record<HomeTab, string> = {
+  arrived: '보관 중인 택배가 없어요.',
+  pending: '도착 예정인 택배가 없어요.',
+  claimed: '최근 3일 동안 가져간 택배가 없어요.',
+};
 
-  return (
-    <Card style={styles.status}>
-      {errorMessage === undefined ? (
-        <ActivityIndicator
-          color={colors.textBrand}
-          accessibilityLabel={`${subject}을 불러오는 중`}
-        />
-      ) : (
-        <View style={styles.statusMessage}>
-          <Typography variant="bodyMStrong" align="center" accessibilityRole="alert">
-            {subject}을 불러오지 못했어요.
-          </Typography>
-          <Typography color="textSecondary" align="center">
-            {errorMessage}
-          </Typography>
-          <Button
-            variant="soft"
-            size="small"
-            label="다시 시도"
-            accessibilityLabel={`${subject} 다시 시도`}
-            onPress={onRetry}
-            hitSlop={2}
-            style={styles.retry}
-          />
-        </View>
-      )}
-    </Card>
-  );
-}
+type HomeRow =
+  { kind: 'arrived'; parcel: StoredParcel } | { kind: 'pending' | 'claimed'; parcel: ListedParcel };
 
-interface InlineErrorProps {
-  /** 무엇을 불러오는지 — `도착 예정 수`. */
-  subject: string;
-  onRetry: () => void;
-}
-
-/** 값 하나를 처음부터 불러오지 못했을 때의 한 줄 안내와 다시 시도. */
-function InlineError({ subject, onRetry }: InlineErrorProps) {
-  const styles = useStyles();
-
-  return (
-    <View style={styles.inlineError}>
-      <Typography
-        variant="caption"
-        color="textDanger"
-        accessibilityRole="alert"
-        style={styles.shrink}
-      >
-        {subject}를 불러오지 못했어요.
-      </Typography>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${subject} 다시 시도`}
-        onPress={onRetry}
-        hitSlop={{ left: 8, right: 8 }}
-        style={({ pressed }) => [styles.link, pressed && styles.pressed]}
-      >
-        <Typography variant="caption" color="textBrand">
-          다시 시도
-        </Typography>
-      </Pressable>
-    </View>
-  );
-}
-
+/** 관리자 홈 (시안 A3 도착 · A4 미도착 · A5 가져감). */
 export function HomePage() {
   const styles = useStyles();
   const { colors, size } = useTheme();
@@ -119,23 +61,39 @@ export function HomePage() {
   const user = useAdminAuthStore((state) => state.user);
   const authError = useAdminAuthStore((state) => state.error);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [tab, setTab] = useState<HomeTab>('arrived');
 
   const overviewQuery = useAdminParcelOverview();
-  const pendingQuery = usePendingParcelCount();
-  const openReports = useOpenLostReportCount();
-  const openReportCount = openReports.count;
+  const pendingQuery = useListedParcels('PENDING');
+  const claimedQuery = useListedParcels('CLAIMED', tab === 'claimed');
   const overview = overviewQuery.overview;
-  const unassigned = useUnassignedParcels(overview, overviewQuery.dataUpdatedAt);
 
-  const [selectedZone, setSelectedZone] = useState<string | null>(null);
+  const { zoneOf, markAssigned } = useAssignedZones(overviewQuery.dataUpdatedAt);
+  const assignment = useZoneAssignment(markAssigned);
+  const hasUnreadNotifications = useUnreadNotificationCount() > 0;
 
-  // isRefetching 은 백그라운드 재조회(구역 배정 후 무효화, 탭 점 쿼리)에도 true 가 된다.
+  const tabQuery = { arrived: overviewQuery, pending: pendingQuery, claimed: claimedQuery }[tab];
+  const rows: HomeRow[] | undefined = {
+    arrived: overview?.stored.map((parcel) => ({ kind: 'arrived' as const, parcel })),
+    pending: pendingQuery.parcels?.map((parcel) => ({ kind: 'pending' as const, parcel })),
+    claimed: claimedQuery.parcels?.map((parcel) => ({ kind: 'claimed' as const, parcel })),
+  }[tab];
+  // 지금 탭의 첫 조회 실패는 목록 자리에서 알린다. 그 밖의 실패(이전 값 유지, 다른 탭의 숫자)만 한 줄로 알린다.
+  const hasOtherError = [overviewQuery, pendingQuery, tabQuery].some(
+    (query) => query.error !== null && !(query === tabQuery && rows === undefined),
+  );
+
+  // isRefetching 은 백그라운드 재조회(구역 배정 후 무효화)에도 true 가 된다.
   // 사용자가 당겼을 때만 스피너를 보여 주려고 따로 둔다 (분실 신고 목록과 같은 방식).
   const [isPullRefreshing, setIsPullRefreshing] = useState(false);
   const onPullRefresh = async () => {
     setIsPullRefreshing(true);
     try {
-      await Promise.all([overviewQuery.refetch(), pendingQuery.refetch(), openReports.refetch()]);
+      await Promise.all([
+        overviewQuery.refetch(),
+        pendingQuery.refetch(),
+        tab === 'claimed' ? claimedQuery.refetch() : undefined,
+      ]);
     } finally {
       setIsPullRefreshing(false);
     }
@@ -156,46 +114,117 @@ export function HomePage() {
     setIsLoggingOut(false);
   };
 
-  const selectedStock = overview?.zones.find((stock) => stock.zone === selectedZone);
+  const renderRow = ({ item }: { item: HomeRow }) => {
+    if (item.kind === 'arrived') {
+      return (
+        <ArrivedParcelRow parcel={item.parcel} zone={zoneOf(item.parcel)} assignment={assignment} />
+      );
+    }
+
+    const { parcel } = item;
+    if (item.kind === 'pending') {
+      return (
+        <ParcelRow
+          invoiceNumber={parcel.invoiceNumber}
+          meta={parcel.ownerName ?? '이름 없음'}
+          right={<Badge tone="neutral" label="미도착" />}
+        />
+      );
+    }
+    return (
+      <ParcelRow
+        invoiceNumber={parcel.invoiceNumber}
+        meta={[parcel.ownerName, parcel.claimedAt && `${parcel.claimedAt} 회수`]
+          .filter(Boolean)
+          .join(' · ')}
+        right={
+          <View style={styles.claimed}>
+            <Badge tone="neutral" label="가져감" />
+            {parcel.deleteIn !== undefined && (
+              <Typography variant="micro" color="textTertiary">
+                {parcel.deleteIn}
+              </Typography>
+            )}
+          </View>
+        }
+      />
+    );
+  };
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <View style={styles.header}>
-        <Typography variant="bodyL" color="textSecondary">
-          택배왔숑 관리자
-        </Typography>
-        <View style={styles.nameRow}>
-          <Typography variant="titlePage" accessibilityRole="header" style={styles.shrink}>
-            {user ? `${user.name}님` : '관리자님'}
+        <View style={styles.flex}>
+          <Typography variant="bodyL" color="textSecondary">
+            안녕하세요 👋
           </Typography>
-          {/* 설정 화면이 없어 이름 옆에 눈에 덜 띄는 링크로 둔다 (client 홈과 같은 방식). */}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ disabled: isLoggingOut, busy: isLoggingOut }}
-            disabled={isLoggingOut}
-            onPress={() => void handleLogout()}
-            hitSlop={{ left: 8, right: 8 }}
-            style={({ pressed }) => [
-              styles.link,
-              pressed && styles.pressed,
-              isLoggingOut && styles.disabled,
-            ]}
-          >
-            <Typography variant="caption" color="textTertiary">
-              로그아웃
+          <View style={styles.nameRow}>
+            <Typography
+              variant="titlePage"
+              accessibilityRole="header"
+              numberOfLines={1}
+              style={styles.shrink}
+            >
+              {user ? `${user.name}님` : '관리자님'}
             </Typography>
-          </Pressable>
+            {/* 설정 화면이 없어 이름 옆에 눈에 덜 띄는 링크로 둔다 (client 홈과 같은 방식). */}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ disabled: isLoggingOut, busy: isLoggingOut }}
+              disabled={isLoggingOut}
+              onPress={() => void handleLogout()}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              style={({ pressed }) => [pressed && styles.pressed, isLoggingOut && styles.disabled]}
+            >
+              <Typography variant="caption" color="textTertiary">
+                로그아웃
+              </Typography>
+            </Pressable>
+          </View>
+          {authError !== null && (
+            <Typography variant="caption" color="textDanger" accessibilityRole="alert">
+              {authError}
+            </Typography>
+          )}
         </View>
-        {authError !== null && (
-          <Typography variant="caption" color="textDanger" accessibilityRole="alert">
-            {authError}
+        <Pressable
+          accessibilityRole="link"
+          onPress={() => router.push('/zone')}
+          hitSlop={{ left: 8, right: 8 }}
+          style={({ pressed }) => [styles.zoneLink, pressed && styles.pressed]}
+        >
+          <Typography variant="caption" color="textTertiary">
+            약도, 방치자 보기
           </Typography>
-        )}
+          <SvgXml
+            xml={chevronRightXml}
+            width={size.iconXs}
+            height={size.iconXs}
+            color={colors.textTertiary}
+          />
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={hasUnreadNotifications ? '알림, 안 읽은 알림 있음' : '알림'}
+          onPress={() => router.push('/notifications')}
+          hitSlop={4}
+          style={({ pressed }) => [styles.bell, pressed && styles.pressed]}
+        >
+          <SvgXml
+            xml={bellXml}
+            width={size.iconHeading}
+            height={size.iconHeading}
+            color={colors.iconStrong}
+          />
+          {hasUnreadNotifications && <View testID="bell-dot" style={styles.bellDot} />}
+        </Pressable>
       </View>
 
-      {/* TODO: 보관 택배가 많아지면 FlatList/SectionList 로 바꾼다 (요약·배너는 ListHeaderComponent 로). */}
-      <ScrollView
-        testID="admin-home-scroll"
+      <FlatList
+        testID="admin-home-list"
+        data={rows ?? []}
+        keyExtractor={(row) => `${row.kind}-${row.parcel.id}`}
+        renderItem={renderRow}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -206,157 +235,114 @@ export function HomePage() {
             colors={[colors.textBrand]}
           />
         }
-      >
-        <View style={styles.section}>
-          <ParcelOverviewSummary
-            pendingCount={pendingQuery.count}
-            storedCount={overview?.storedCount}
-            overdueCount={overview?.overdueCount}
-            unassignedCount={unassigned.count}
-          />
-          {/* 이미 받은 값이 있는데 새로고침이 실패하면 화면은 그대로라 실패한 줄 모른다 — 한 줄로 알린다. */}
-          {((overview !== undefined && overviewQuery.error !== null) ||
-            (pendingQuery.count !== undefined && pendingQuery.error !== null) ||
-            (openReportCount !== undefined && openReports.error !== null)) && (
-            <Typography variant="caption" color="textDanger" accessibilityRole="alert">
-              최신 현황을 불러오지 못해 이전 값을 보여 주고 있어요. 당겨서 다시 시도해 주세요.
-            </Typography>
-          )}
-          {pendingQuery.count === undefined && pendingQuery.error !== null && (
-            <InlineError subject="도착 예정 수" onRetry={() => void pendingQuery.refetch()} />
-          )}
-        </View>
-
-        {/* 배너가 없는 것이 '처리 전 신고 없음'으로 읽히지 않게 실패를 따로 알린다. */}
-        {openReportCount === undefined && openReports.error !== null && (
-          <InlineError subject="처리 전 분실 신고 수" onRetry={() => void openReports.refetch()} />
-        )}
-        {openReportCount !== undefined && openReportCount > 0 && (
-          <Pressable
-            accessibilityRole="link"
-            accessibilityLabel={`처리 전 분실 신고 ${openReportCount}건, 신고 목록 열기`}
-            onPress={() => router.push('/reports')}
-            style={({ pressed }) => [styles.banner, pressed && styles.pressed]}
-          >
-            <SvgXml
-              xml={flagXml}
-              width={size.iconM}
-              height={size.iconM}
-              color={colors.textDanger}
-            />
-            <Typography variant="bodyMStrong" color="textDanger" style={styles.flex}>
-              처리 전 분실 신고 {openReportCount}건
-            </Typography>
-            <Typography variant="caption" color="textDanger">
-              확인하기
-            </Typography>
-          </Pressable>
-        )}
-
-        <View style={styles.section}>
-          <Typography variant="bodyMStrong" accessibilityRole="header">
-            구역별 보관 현황
-          </Typography>
-          {overview === undefined ? (
-            // 재조회가 실패해도 이미 받은 현황은 유지하고, 첫 조회 전·실패 시에만 이 자리를 쓴다.
+        ListHeaderComponent={
+          <View style={styles.listHeader}>
+            <View style={styles.stats}>
+              <ParcelStatCard label="도착" value={overview?.storedCount} tone="brand" />
+              <ParcelStatCard label="미도착" value={pendingQuery.parcels?.length} />
+              <ParcelStatCard label="방치 경고" value={overview?.overdueCount} tone="danger" />
+            </View>
+            {hasOtherError && (
+              <Typography variant="caption" color="textDanger" accessibilityRole="alert">
+                최신 현황을 일부 불러오지 못했어요. 당겨서 다시 시도해 주세요.
+              </Typography>
+            )}
+            <SegmentedControl options={TABS} value={tab} onChange={setTab} />
+            {tab === 'claimed' && (
+              <View style={styles.info}>
+                <SvgXml
+                  xml={infoSmallXml}
+                  width={size.iconXs}
+                  height={size.iconXs}
+                  color={colors.textBrand}
+                />
+                <Typography variant="caption" color="textBrandStrong" style={styles.flex}>
+                  가져간 택배는 3일 동안만 목록에 표시돼요
+                </Typography>
+              </View>
+            )}
+          </View>
+        }
+        ListEmptyComponent={
+          rows === undefined ? (
             <SectionStatus
-              subject="보관 현황"
-              errorMessage={overviewQuery.error?.message}
-              onRetry={() => void overviewQuery.refetch()}
+              subject={SUBJECT[tab]}
+              errorMessage={tabQuery.error?.message}
+              onRetry={() => void tabQuery.refetch()}
             />
           ) : (
-            <>
-              <View style={styles.grid}>
-                {chunk(overview.zones, ZONE_COLUMNS).map((row) => (
-                  <View key={row.map((stock) => stock.zone).join()} style={styles.gridRow}>
-                    {row.map((stock) => (
-                      <ZoneStockTile
-                        key={stock.zone ?? 'none'}
-                        stock={stock}
-                        selected={stock.zone === selectedZone}
-                        onPress={() =>
-                          setSelectedZone((current) => (current === stock.zone ? null : stock.zone))
-                        }
-                      />
-                    ))}
-                    {/* 마지막 줄이 덜 차도 칸 너비가 같게 빈 자리를 채운다. */}
-                    {Array.from({ length: ZONE_COLUMNS - row.length }, (_, index) => (
-                      <View key={`empty-${index}`} style={styles.flex} />
-                    ))}
-                  </View>
-                ))}
-              </View>
-
-              {selectedStock !== undefined && (
-                <Card testID="zone-parcel-list" style={styles.zoneList}>
-                  <Typography variant="bodyMStrong">
-                    {selectedStock.zone}구역 · {selectedStock.count}개
-                  </Typography>
-                  {selectedStock.parcels.length === 0 ? (
-                    <Typography color="textSecondary">
-                      이 구역에 보관 중인 택배가 없어요.
-                    </Typography>
-                  ) : (
-                    selectedStock.parcels.map((parcel, index) => (
-                      <View key={parcel.id} style={index > 0 && styles.divided}>
-                        <StoredParcelRow parcel={parcel} />
-                      </View>
-                    ))
-                  )}
-                </Card>
-              )}
-            </>
-          )}
-        </View>
-
-        <UnassignedParcelList
-          parcels={unassigned.parcels}
-          count={unassigned.count}
-          onAssigned={unassigned.markAssigned}
-        />
-      </ScrollView>
+            <Typography color="textTertiary" align="center" style={styles.empty}>
+              {EMPTY_MESSAGE[tab]}
+            </Typography>
+          )
+        }
+      />
     </SafeAreaView>
   );
 }
 
-const useStyles = makeStyles(({ borderWidth, colors, opacity, radius, size, spacing }) => ({
+// 점 지름 7 + 양쪽 흰 테두리
+const BELL_DOT_SIZE = 7 + borderWidth.thick * 2;
+// 사용자 앱 spacing.xsPlus 와 같은 값 (시안에 없는 요소)
+const BELL_DOT_INSET = 6;
+
+const useStyles = makeStyles(({ colors, opacity, radius, shadow, size, spacing }) => ({
   screen: { flex: 1, backgroundColor: colors.bgApp },
   header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
     paddingTop: spacing.xs,
     paddingBottom: spacing.sm,
     paddingHorizontal: spacing.lg,
   },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  link: { justifyContent: 'center', minHeight: size.touchTarget },
-  content: {
-    gap: spacing['2xl'],
-    paddingTop: spacing.sm,
-    paddingBottom: spacing['2xl'],
-    paddingHorizontal: spacing.lg,
-  },
-  section: { gap: spacing.md },
-  inlineError: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  banner: {
+  zoneLink: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    gap: spacing['2xs'],
     minHeight: size.touchTarget,
+  },
+  bell: {
+    width: size.iconButton,
+    height: size.iconButton,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.full,
+    backgroundColor: colors.bgSurface,
+    ...shadow.card,
+  },
+  // 사용자 앱 알림 버튼의 점과 같은 모양·위치.
+  bellDot: {
+    position: 'absolute',
+    top: BELL_DOT_INSET,
+    right: BELL_DOT_INSET,
+    width: BELL_DOT_SIZE,
+    height: BELL_DOT_SIZE,
+    borderRadius: radius.full,
+    borderWidth: borderWidth.thick,
+    borderColor: colors.bgSurface,
+    backgroundColor: colors.textDanger,
+  },
+  content: {
+    gap: spacing.md,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.lg,
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    borderRadius: radius.lg,
-    backgroundColor: colors.bgDangerSoft,
   },
-  grid: { gap: spacing.sm },
-  gridRow: { flexDirection: 'row', gap: spacing.sm },
-  zoneList: { gap: spacing.md },
-  divided: {
-    paddingTop: spacing.md,
-    borderTopWidth: borderWidth.thin,
-    borderTopColor: colors.borderDefault,
+  listHeader: { gap: spacing.md },
+  stats: { flexDirection: 'row', gap: spacing.sm },
+  info: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.md,
+    backgroundColor: colors.bgBrandSoft,
   },
-  status: { alignItems: 'center', justifyContent: 'center', minHeight: size.statusCard },
-  statusMessage: { alignItems: 'center', gap: spacing.sm },
-  retry: { alignSelf: 'center', paddingHorizontal: spacing['2xl'] },
+  claimed: { alignItems: 'flex-end', gap: spacing.xs },
+  empty: { paddingVertical: spacing['2xl'] },
   pressed: { opacity: opacity.pressed },
   disabled: { opacity: opacity.disabled },
   shrink: { flexShrink: 1 },
