@@ -50,7 +50,7 @@ const message = (id: number, isMine: boolean, createdAt: string) => ({
   createdAt,
 });
 
-async function setup(roomId = 7) {
+async function setup(roomId = 7, isFocused = true) {
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: { retry: false, gcTime: Infinity },
@@ -60,7 +60,10 @@ async function setup(roomId = 7) {
   const wrapper = ({ children }: PropsWithChildren) => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );
-  return renderHook(() => useChatRoom(roomId), { wrapper });
+  return renderHook((focused: boolean) => useChatRoom(roomId, focused), {
+    wrapper,
+    initialProps: isFocused,
+  });
 }
 
 beforeEach(() => {
@@ -113,6 +116,47 @@ describe('useChatRoom', () => {
       await result.current.send('안녕하세요');
     });
     expect(calls).toContain('POST /chat/rooms/7/messages');
+    await unmount();
+  });
+
+  it('보낸 메시지는 재조회가 실패해도 바로 목록에 보인다', async () => {
+    let posted = false;
+    serve({
+      'GET /chat/rooms/7': () => ({ data: room() }),
+      'GET /chat/rooms/7/messages': () =>
+        posted
+          ? { status: 500, data: { message: '서버 오류' } }
+          : { data: { messages: [message(1, false, '2026-07-06T15:30:00')], nextCursor: null } },
+      'PATCH /chat/rooms/7/read': () => ({ data: { roomId: 7, readCount: 1, unreadCount: 0 } }),
+      'POST /chat/rooms/7/messages': () => {
+        posted = true;
+        return { data: message(2, true, '2026-07-06T15:31:00') };
+      },
+    });
+    const { result, unmount } = await setup();
+
+    await waitFor(() => expect(result.current.isPending).toBe(false));
+    await act(async () => {
+      await result.current.send('안녕하세요');
+    });
+    expect(result.current.sections[0]?.messages.map((m) => m.id)).toEqual([1, 2]);
+    await unmount();
+  });
+
+  it('화면이 포커스되지 않은 동안에는 읽음 처리하지 않고, 돌아오면 한다', async () => {
+    serve({
+      'GET /chat/rooms/7': () => ({ data: room(1) }),
+      'GET /chat/rooms/7/messages': () => ({
+        data: { messages: [message(1, false, '2026-07-06T15:30:00')], nextCursor: null },
+      }),
+      'PATCH /chat/rooms/7/read': () => ({ data: { roomId: 7, readCount: 1, unreadCount: 0 } }),
+    });
+    const { result, rerender, unmount } = await setup(7, false);
+
+    await waitFor(() => expect(result.current.isPending).toBe(false));
+    expect(calls).not.toContain('PATCH /chat/rooms/7/read');
+    await rerender(true);
+    await waitFor(() => expect(calls).toContain('PATCH /chat/rooms/7/read'));
     await unmount();
   });
 

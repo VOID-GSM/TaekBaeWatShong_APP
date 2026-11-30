@@ -23,8 +23,9 @@ function isNotFound(error: unknown): boolean {
 /**
  * 채팅방에 연결할 분실 신고를 고른다. 찾지 못하면 배너를 숨긴다.
  * 1. `reportId` 가 있으면 그 신고(신고 목록에서 채팅을 시작한 경우)
- * 2. 채팅방이 `chatRoomId` 로 연결된 신고
- * 학번으로 추측하지 않는다 — 신고가 여러 건이거나 신고와 무관한 문의 방이면 엉뚱한 신고가 붙는다.
+ * 2. 채팅방이 `chatRoomId` 로 연결된 신고. 같은 학생의 신고 여러 건이 한 방을 쓸 수 있으므로
+ *    처리 완료가 아닌 신고가 한 건이면 그 신고, 연결된 신고가 한 건뿐이면 그 신고, 그 밖에는 고르지 않는다.
+ * 학번으로 추측하지 않는다 — 신고와 무관한 문의 방에 엉뚱한 신고가 붙는다.
  */
 export function findChatReport(
   reports: readonly LostReport[],
@@ -36,7 +37,10 @@ export function findChatReport(
     if (byId) return byId;
   }
   if (!room) return undefined;
-  return reports.find((report) => report.chatRoomId === room.id);
+  const linked = reports.filter((report) => report.chatRoomId === room.id);
+  const active = linked.filter((report) => report.progress !== 'DONE');
+  if (active.length === 1) return active[0];
+  return linked.length === 1 ? linked[0] : undefined;
 }
 
 export interface UseChatRoomResult {
@@ -56,20 +60,28 @@ export interface UseChatRoomResult {
   refetch: () => void;
 }
 
-/** 관리자 채팅방. 메시지는 폴링하고, 진입·새 메시지 수신 시 읽음 처리한다. */
-export function useChatRoom(roomId: number, reportId?: number): UseChatRoomResult {
+/**
+ * 관리자 채팅방. 메시지는 폴링하고, 진입·새 메시지 수신 시 읽음 처리한다.
+ * `isFocused` 가 false(다른 탭으로 감)면 폴링과 읽음 처리를 멈춘다 — 보지 않은 메시지가 읽음이 되지 않게.
+ */
+export function useChatRoom(
+  roomId: number,
+  reportId?: number,
+  isFocused = true,
+): UseChatRoomResult {
   // 잘못된 roomId(라우트가 0 으로 넘김)는 요청하지 않는다.
   const isValidRoom = Number.isInteger(roomId) && roomId > 0;
   const roomQuery = useQuery({
     ...chatQueries.room(roomId),
     enabled: isValidRoom,
-    refetchInterval: (query) => (isNotFound(query.state.error) ? false : CHAT_POLL_INTERVAL.rooms),
+    refetchInterval: (query) =>
+      !isFocused || isNotFound(query.state.error) ? false : CHAT_POLL_INTERVAL.rooms,
   });
   const messagesQuery = useQuery({
     ...chatQueries.messages(roomId),
     enabled: isValidRoom,
     refetchInterval: (query) =>
-      isNotFound(query.state.error) ? false : CHAT_POLL_INTERVAL.messages,
+      !isFocused || isNotFound(query.state.error) ? false : CHAT_POLL_INTERVAL.messages,
     select: (data) => toChatMessages(data.messages),
   });
   const reportsQuery = useQuery(reportQueries.adminList());
@@ -89,10 +101,11 @@ export function useChatRoom(roomId: number, reportId?: number): UseChatRoomResul
   );
   const markedIdRef = useRef<number | undefined>(undefined);
   useEffect(() => {
+    if (!isFocused) return;
     if (latestIncomingId === undefined || markedIdRef.current === latestIncomingId) return;
     markedIdRef.current = latestIncomingId;
     markRead(roomId);
-  }, [latestIncomingId, roomId, markRead]);
+  }, [isFocused, latestIncomingId, roomId, markRead]);
 
   const { mutateAsync: sendMessage, isPending: isSending } = useSendChatMessageMutation();
   const send = useCallback(

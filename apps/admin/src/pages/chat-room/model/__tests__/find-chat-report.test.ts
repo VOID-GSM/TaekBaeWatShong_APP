@@ -31,6 +31,16 @@ describe('findChatReport', () => {
     expect(findChatReport(reports, room)?.id).toBe(2);
   });
 
+  it('한 방에 신고가 여러 건이면 처리 완료가 아닌 신고가 한 건일 때만 고른다', () => {
+    const done = report({ id: 1, chatRoomId: 7, progress: 'DONE' });
+    expect(findChatReport([done, report({ id: 2, chatRoomId: 7 })], room)?.id).toBe(2);
+    expect(findChatReport([done], room)?.id).toBe(1);
+    expect(
+      findChatReport([report({ id: 1, chatRoomId: 7 }), report({ id: 2, chatRoomId: 7 })], room),
+    ).toBeUndefined();
+    expect(findChatReport([done, { ...done, id: 2 }], room)).toBeUndefined();
+  });
+
   it('연결된 신고가 없으면 같은 학번의 신고가 있어도 undefined', () => {
     const reports = [report({ id: 1 }), report({ id: 2, chatRoomId: 8 })];
     expect(findChatReport(reports, room)).toBeUndefined();

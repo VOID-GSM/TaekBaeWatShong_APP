@@ -32,20 +32,24 @@ export interface UseChatRoomResult {
   refetch: () => void;
 }
 
-/** 학생·선생님의 1:1 채팅방. 메시지는 폴링하고, 진입·새 메시지 수신 시 읽음 처리한다. */
-export function useChatRoom(roomId: number): UseChatRoomResult {
+/**
+ * 학생·선생님의 1:1 채팅방. 메시지는 폴링하고, 진입·새 메시지 수신 시 읽음 처리한다.
+ * `isFocused` 가 false(다른 탭으로 감)면 폴링과 읽음 처리를 멈춘다 — 보지 않은 메시지가 읽음이 되지 않게.
+ */
+export function useChatRoom(roomId: number, isFocused = true): UseChatRoomResult {
   // 잘못된 roomId(라우트가 0 으로 넘김)는 요청하지 않는다.
   const isValidRoom = Number.isInteger(roomId) && roomId > 0;
   const roomQuery = useQuery({
     ...chatQueries.room(roomId),
     enabled: isValidRoom,
-    refetchInterval: (query) => (isNotFound(query.state.error) ? false : CHAT_POLL_INTERVAL.rooms),
+    refetchInterval: (query) =>
+      !isFocused || isNotFound(query.state.error) ? false : CHAT_POLL_INTERVAL.rooms,
   });
   const messagesQuery = useQuery({
     ...chatQueries.messages(roomId),
     enabled: isValidRoom,
     refetchInterval: (query) =>
-      isNotFound(query.state.error) ? false : CHAT_POLL_INTERVAL.messages,
+      !isFocused || isNotFound(query.state.error) ? false : CHAT_POLL_INTERVAL.messages,
     select: (data) => toChatMessages(data.messages),
   });
 
@@ -61,10 +65,11 @@ export function useChatRoom(roomId: number): UseChatRoomResult {
   );
   const markedIdRef = useRef<number | undefined>(undefined);
   useEffect(() => {
+    if (!isFocused) return;
     if (latestIncomingId === undefined || markedIdRef.current === latestIncomingId) return;
     markedIdRef.current = latestIncomingId;
     markRead(roomId);
-  }, [latestIncomingId, roomId, markRead]);
+  }, [isFocused, latestIncomingId, roomId, markRead]);
 
   const { mutateAsync: sendMessage, isPending: isSending } = useSendChatMessageMutation();
   const send = useCallback(
