@@ -46,7 +46,7 @@ export function ZonePicker({ value, onChange }: ZonePickerProps) {
               ]}
             >
               <Typography
-                variant={option.value === null ? 'bodyMStrong' : 'headingH1'}
+                variant="bodyMStrong"
                 color={selected ? 'textOnBrand' : 'textPrimary'}
                 numberOfLines={1}
               >
@@ -65,8 +65,8 @@ const useStyles = makeStyles(({ colors, opacity, radius, size, spacing }) => ({
   titleRow: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: spacing.sm },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   option: {
-    minWidth: size.buttonL,
-    minHeight: size.buttonL,
+    minWidth: size.touchTarget,
+    minHeight: size.touchTarget,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.md,

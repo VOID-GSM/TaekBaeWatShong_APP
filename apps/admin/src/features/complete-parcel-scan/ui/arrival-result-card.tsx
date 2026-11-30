@@ -95,11 +95,11 @@ export function ArrivalResultCard({ result, isPending }: ArrivalResultCardProps)
       <View style={[styles.card, styles.idle]} accessibilityLiveRegion="polite">
         {pendingIndicator ?? (
           <>
-            <Typography variant="displayL" align="center">
-              바코드를 스캔해 주세요
+            <Typography variant="headingH1" align="center">
+              스캐너로 운송장 바코드를 찍어 주세요
             </Typography>
-            <Typography variant="bodyL" color="textSecondary" align="center">
-              스캔하면 바로 도착 처리돼요.
+            <Typography color="textSecondary" align="center">
+              찍으면 바로 도착 처리돼요.
             </Typography>
           </>
         )}
@@ -117,14 +117,14 @@ export function ArrivalResultCard({ result, isPending }: ArrivalResultCardProps)
         <Badge tone={view.tone} label={view.badge} style={styles.badge} />
         {pendingIndicator}
       </View>
-      <Typography variant="displayXL" color={HEADLINE_COLOR[view.tone]} numberOfLines={2}>
+      <Typography variant="displayL" color={HEADLINE_COLOR[view.tone]} numberOfLines={2}>
         {view.headline}
       </Typography>
-      <Typography variant="displayM" color="textSecondary" selectable>
+      <Typography variant="bodyL" color="textSecondary" selectable>
         {formatInvoiceNumber(view.invoiceNumber)}
       </Typography>
       {view.zone !== undefined && (
-        <Typography variant="displayL" color="textSuccess">
+        <Typography variant="headingH1" color="textSuccess">
           {view.zone}
         </Typography>
       )}
@@ -138,7 +138,7 @@ const useStyles = makeStyles(({ colors, radius, shadow, size, spacing }) => ({
     minHeight: size.arrivalResult,
     justifyContent: 'center',
     gap: spacing.sm,
-    padding: spacing['2xl'],
+    padding: spacing.xl,
     borderRadius: radius.xl,
     ...shadow.card,
   },
