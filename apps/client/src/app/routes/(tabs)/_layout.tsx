@@ -1,3 +1,5 @@
+import { CHAT_POLL_INTERVAL, chatQueries } from '@taekbae/api';
+import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { TabList, Tabs, TabSlot, TabTrigger } from 'expo-router/ui';
 import { useCallback } from 'react';
@@ -15,6 +17,12 @@ import { MainTabBar, MainTabButton } from '@/widgets/main-tab-bar';
 export default function TabsLayout() {
   const hasUnreadNotifications = useUnreadNotificationCount() > 0;
   const router = useRouter();
+  // 채팅 목록 화면과 같은 쿼리. 채팅 푸시가 없어, 다른 탭에 있어도 관리자 답장을 알 수 있게 폴링한다 (admin 과 동일).
+  const { data: hasUnreadChats = false } = useQuery({
+    ...chatQueries.rooms(),
+    refetchInterval: CHAT_POLL_INTERVAL.rooms,
+    select: (data) => data.totalUnreadCount > 0,
+  });
 
   // 탭 레이아웃은 로그인한 동안만 마운트된다. 그래서 로그인 전에 누른 알림은 로그인한 뒤 이동한다.
   // 사용자용 택배 화면이 없어 누른 알림은 알림 탭으로 보낸다.
@@ -41,7 +49,7 @@ export default function TabsLayout() {
           </TabTrigger>
           {/* 채팅 목록 → 채팅방을 탭 안 스택으로 둔다. 시안(C11)에서 채팅방에도 탭 바가 보인다. */}
           <TabTrigger name="chat" href="/chat" asChild>
-            <MainTabButton icon={chatXml} label="채팅" />
+            <MainTabButton icon={chatXml} label="채팅" showDot={hasUnreadChats} />
           </TabTrigger>
         </MainTabBar>
       </TabList>
