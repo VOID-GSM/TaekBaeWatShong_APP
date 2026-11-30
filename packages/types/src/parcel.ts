@@ -1,5 +1,15 @@
 import { z } from 'zod';
 
+/**
+ * 서버 시각으로 계산한 도착 후 경과 (SERVER#54). 배포 전 서버는 두 필드를 보내지 않아 생략을 허용한다.
+ * - `elapsedSeconds`: 응답 시점까지 흐른 초. ARRIVED 가 아니면 null.
+ * - `isOverdue`: ARRIVED 이고 24시간 이상 지났으면 true (응답 시점 기준).
+ */
+const serverElapsedShape = {
+  elapsedSeconds: z.number().nullish(),
+  isOverdue: z.boolean().nullish(),
+};
+
 export const parcelStatusSchema = z.enum(['PENDING', 'ARRIVED', 'CLAIMED']);
 
 /**
@@ -18,6 +28,7 @@ export const parcelSchema = z.object({
   arrivedAt: z.string().nullish(),
   claimedAt: z.string().nullish(),
   unclaimedDays: z.number().nullish(),
+  ...serverElapsedShape,
   createdAt: z.string().nullish(),
 });
 
@@ -53,7 +64,7 @@ export const zoneSummaryResponseSchema = z.object({
 /**
  * `GET /parcel/unclaimed/ranking` 응답 — 도착 후 24시간이 지나도 찾아가지 않은 택배를 오래된 순으로 최대 3건.
  * 택배 별칭은 모든 사용자에게 보이면 안 돼 응답에 없다(SERVER#45). 구역 미배정이면 `zone` 이 null.
- * 방치 시간은 `arrivedAt` 으로 화면에서 계산한다.
+ * 방치 시간은 `elapsedSeconds` 로 계산하고, `arrivedAt` 은 시각 표시에만 쓴다.
  */
 export const unclaimedRankingResponseSchema = z.object({
   ranks: z.array(
@@ -62,6 +73,7 @@ export const unclaimedRankingResponseSchema = z.object({
       ownerName: z.string(),
       zone: z.string().nullish(),
       arrivedAt: z.string(),
+      elapsedSeconds: z.number().nullish(),
     }),
   ),
 });
@@ -112,6 +124,7 @@ export const parcelZoneGroupResponseSchema = z.object({
           ownerName: z.string(),
           arrivedAt: z.string().nullish(),
           unclaimedDays: z.number().nullish(),
+          ...serverElapsedShape,
         }),
       ),
     }),
