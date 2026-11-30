@@ -11,7 +11,8 @@ export const CHAT_MESSAGE_MAX_LENGTH = 1000;
 export interface ChatInputBarProps {
   /**
    * 앞뒤 공백을 뗀 메시지. 빈 문자열이면 호출되지 않는다.
-   * Promise 를 돌려주면 끝날 때까지 입력을 막고, 성공하면 입력을 비운다. 실패하면 입력을 그대로 둔다.
+   * Promise 를 돌려주면 끝날 때까지 전송만 막는다(입력창은 잠그지 않아 키보드가 닫히지 않는다).
+   * 성공하면 입력을 비우되, 전송 중에 이어 쓴 글이 있으면 남긴다. 실패하면 입력을 그대로 둔다.
    */
   onSend: (content: string) => Promise<void> | void;
   disabled?: boolean;
@@ -25,15 +26,15 @@ export function ChatInputBar({ onSend, disabled = false, style }: ChatInputBarPr
   const [text, setText] = useState('');
   const [isSending, setIsSending] = useState(false);
   const trimmed = text.trim();
-  const isLocked = disabled || isSending;
-  const canSend = !isLocked && trimmed.length > 0;
+  const canSend = !disabled && !isSending && trimmed.length > 0;
 
   const handleSend = async () => {
     if (!canSend) return;
+    const sentText = text;
     setIsSending(true);
     try {
       await onSend(trimmed);
-      setText('');
+      setText((current) => (current === sentText ? '' : current));
     } catch {
       // 실패 문구는 화면이 보여 준다. 다시 보낼 수 있게 입력은 남긴다.
     } finally {
@@ -49,7 +50,7 @@ export function ChatInputBar({ onSend, disabled = false, style }: ChatInputBarPr
         placeholderTextColor={colors.textTertiary}
         value={text}
         onChangeText={setText}
-        editable={!isLocked}
+        editable={!disabled}
         maxLength={CHAT_MESSAGE_MAX_LENGTH}
         multiline
         submitBehavior="submit"
