@@ -68,10 +68,18 @@ export function useSendChatMessageMutation(): UseMutationResult<
   const queryClient = useQueryClient();
   return useMutation<ChatMessage, ApiError, SendChatMessageVariables>({
     mutationFn: ({ roomId, content }) => sendChatMessage(roomId, content),
-    // 방 목록의 마지막 메시지도 바뀌므로 함께 다시 받는다. 보낸 메시지가 바로 보이도록 메시지 재조회는 기다린다.
-    onSuccess: async (_message, { roomId }) => {
+    // 보낸 메시지는 응답으로 바로 목록 맨 앞(최신)에 넣고, 재조회는 기다리지 않는다 — 기다리면 재조회가
+    // 끝날(실패 시 재시도까지) 때까지 입력이 막힌다. 진행 중인 폴링이 덮어쓰지 않게 먼저 취소한다.
+    onSuccess: async (message, { roomId }) => {
+      const messagesKey = chatQueries.messages(roomId).queryKey;
+      await queryClient.cancelQueries({ queryKey: messagesKey, exact: true });
+      queryClient.setQueryData(messagesKey, (prev) =>
+        prev
+          ? { ...prev, messages: [message, ...prev.messages.filter(({ id }) => id !== message.id)] }
+          : prev,
+      );
+      void queryClient.invalidateQueries({ queryKey: messagesKey, exact: true });
       void queryClient.invalidateQueries({ queryKey: chatKeys.rooms(), exact: true });
-      await queryClient.invalidateQueries({ queryKey: chatKeys.messages(roomId) });
     },
   });
 }
@@ -81,6 +89,8 @@ export function useMarkChatRoomReadMutation(): UseMutationResult<ChatReadResult,
   const queryClient = useQueryClient();
   return useMutation<ChatReadResult, ApiError, number>({
     mutationFn: markChatRoomRead,
+    // 화면은 같은 메시지에 한 번만 요청하므로, 일시적인 실패로 안 읽음이 남지 않게 횟수를 제한해 재시도한다.
+    retry: 2,
     onSuccess: (_result, roomId) => {
       void queryClient.invalidateQueries({ queryKey: chatKeys.rooms(), exact: true });
       void queryClient.invalidateQueries({ queryKey: chatKeys.room(roomId), exact: true });

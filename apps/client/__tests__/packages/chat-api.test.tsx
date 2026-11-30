@@ -151,9 +151,11 @@ describe('chat 요청 함수', () => {
 });
 
 describe('chat mutation 훅', () => {
-  it('메시지를 보내면 그 방 메시지와 방 목록을 무효화한다(신고 목록은 건드리지 않는다)', async () => {
+  it('메시지를 보내면 응답을 목록 맨 앞에 넣고 그 방 메시지와 방 목록을 무효화한다', async () => {
     respond(message);
     const queryClient = newQueryClient();
+    const older = { ...message, id: message.id - 1 };
+    queryClient.setQueryData(chatKeys.messages(7), { messages: [older], nextCursor: null });
     const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
     const { result } = await renderHook(() => useSendChatMessageMutation(), {
       wrapper: wrapperWith(queryClient),
@@ -162,7 +164,11 @@ describe('chat mutation 훅', () => {
     await act(async () => {
       await result.current.mutateAsync({ roomId: 7, content: '안녕하세요' });
     });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: chatKeys.messages(7) });
+    expect(queryClient.getQueryData(chatKeys.messages(7))).toEqual({
+      messages: [message, older],
+      nextCursor: null,
+    });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: chatKeys.messages(7), exact: true });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: chatKeys.rooms(), exact: true });
     expect(invalidate).not.toHaveBeenCalledWith({ queryKey: reportKeys.all });
   });
