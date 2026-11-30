@@ -151,6 +151,16 @@ describe('ParcelScanPage', () => {
     expect(mockCompleteParcel).not.toHaveBeenCalled();
   });
 
+  it('숫자가 없는 입력은 요청하지 않고 실패로 보여준다', async () => {
+    await renderPage();
+
+    await scan('abc');
+
+    expect(mockCompleteParcel).not.toHaveBeenCalled();
+    expect(screen.getByText('운송장 번호가 아니에요')).toBeOnTheScreen();
+    expect(screen.getByText('처리 실패')).toBeOnTheScreen();
+  });
+
   it('등록되지 않은 운송장(404)이면 고정 문구를 보여준다', async () => {
     mockCompleteParcel.mockRejectedValue(new ApiError('존재하지 않는 택배입니다.', 404));
     await renderPage();

@@ -59,6 +59,13 @@ function toView(result: ArrivalScanResult): ResultView {
         headline: result.message,
         invoiceNumber: result.invoiceNumber,
       };
+    case 'invalid':
+      return {
+        tone: 'danger',
+        badge: '처리 실패',
+        headline: '운송장 번호가 아니에요',
+        invoiceNumber: result.invoiceNumber,
+      };
   }
 }
 

@@ -64,13 +64,23 @@ describe('useCompleteParcelScan', () => {
     mockCompleteParcel.mockReset();
   });
 
-  it('앞뒤 공백만 떼고, 구역을 고르지 않으면 zone 없이 요청한다', async () => {
-    mockCompleteParcel.mockResolvedValue(parcelOf('6041-2237'));
+  it('숫자만 남기고, 구역을 고르지 않으면 zone 없이 요청한다', async () => {
+    mockCompleteParcel.mockResolvedValue(parcelOf('60412237'));
     const rendered = await setup();
 
     await submit(rendered, ' 6041-2237\n');
 
-    expect(mockCompleteParcel.mock.calls[0]?.[0]).toEqual({ invoiceNumber: '6041-2237' });
+    expect(mockCompleteParcel.mock.calls[0]?.[0]).toEqual({ invoiceNumber: '60412237' });
+  });
+
+  it('숫자가 없는 입력은 요청하지 않고 실패로 보여 준다', async () => {
+    const rendered = await setup();
+
+    await submit(rendered, ' abc ');
+
+    expect(mockCompleteParcel).not.toHaveBeenCalled();
+    expect(rendered.result.current.result).toMatchObject({ type: 'invalid', invoiceNumber: 'abc' });
+    expect(rendered.result.current.isPending).toBe(false);
   });
 
   it('구역을 고르면 zone 을 함께 보낸다', async () => {
@@ -109,7 +119,8 @@ describe('useCompleteParcelScan', () => {
     const rendered = await setup();
 
     await submit(rendered, '111');
-    await submit(rendered, '111 ');
+    // 표기만 다른 같은 번호도 같은 운송장이다.
+    await submit(rendered, '1-11 ');
     await submit(rendered, '222');
 
     expect(mockCompleteParcel.mock.calls.map(([request]) => request.invoiceNumber)).toEqual([

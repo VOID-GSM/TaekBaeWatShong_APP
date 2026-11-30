@@ -1,5 +1,6 @@
 import { ApiError, useCompleteParcelMutation } from '@taekbae/api';
 import type { ParcelCompleteRequest } from '@taekbae/types';
+import { normalizeInvoiceNumber } from '@taekbae/utils';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
@@ -65,11 +66,20 @@ export function useCompleteParcelScan() {
     [mutateAsync],
   );
 
-  /** 스캐너 입력 한 건 (Enter 시점의 값). */
+  /**
+   * 스캐너 입력 한 건 (Enter 시점의 값).
+   * 사용자 앱 등록과 같이 숫자만 남겨 보낸다 — 화면에 띄워 보여 준 `1234 5678` 이나 하이픈을 넣어 입력해도 같은 번호가 된다.
+   */
   const submit = useCallback(
     (raw: string) => {
-      const invoiceNumber = raw.trim();
-      if (!invoiceNumber || inFlightRef.current.has(invoiceNumber)) return;
+      const input = raw.trim();
+      if (!input) return;
+      const invoiceNumber = normalizeInvoiceNumber(input);
+      if (!invoiceNumber) {
+        setResult({ id: ++resultIdRef.current, type: 'invalid', invoiceNumber: input });
+        return;
+      }
+      if (inFlightRef.current.has(invoiceNumber)) return;
 
       inFlightRef.current.add(invoiceNumber);
       setPendingCount((count) => count + 1);

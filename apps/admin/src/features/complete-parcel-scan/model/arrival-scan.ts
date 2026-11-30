@@ -9,7 +9,9 @@ export type ArrivalScanResult =
   | { id: number; type: 'success'; parcel: Parcel }
   | { id: number; type: 'notFound'; invoiceNumber: string }
   | { id: number; type: 'alreadyDone'; invoiceNumber: string }
-  | { id: number; type: 'error'; invoiceNumber: string; message: string };
+  | { id: number; type: 'error'; invoiceNumber: string; message: string }
+  /** 숫자가 하나도 없어 운송장으로 볼 수 없는 입력 — 요청하지 않는다. `invoiceNumber` 는 입력 원문. */
+  | { id: number; type: 'invalid'; invoiceNumber: string };
 
 /** 이번 화면에서 도착 처리한 택배. `processedAt` 은 `Date.now()`. */
 export interface ProcessedParcel {
