@@ -80,6 +80,10 @@ export const size = {
   iconSend: 20,
   /** 채팅방 신고 배너의 경고 아이콘 */
   iconXs: 16,
+  /** 택배 스캔 결과 카드 최소 높이 — 결과가 바뀌어도 아래 요소가 덜 움직이게. 디자이너 확인 필요 */
+  arrivalResult: 140,
+  /** 이 너비 이상이면 택배 스캔 화면을 두 칸으로 나눈다 (태블릿·노트북). */
+  wideLayout: 768,
   logoMark: 130,
   logoRing: 160,
   logoHalo: 220,
