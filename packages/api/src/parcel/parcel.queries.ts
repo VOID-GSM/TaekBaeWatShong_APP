@@ -4,6 +4,7 @@ import type {
   Parcel,
   ParcelClaimRequest,
   ParcelClaimResponse,
+  ParcelCompleteRequest,
   ParcelRegisterRequest,
   ParcelZoneAssignRequest,
   ParcelZoneAssignResponse,
@@ -19,6 +20,7 @@ import type { ApiError } from '../client';
 import {
   assignParcelZone,
   claimParcel,
+  completeParcel,
   fetchAllParcels,
   fetchMyParcels,
   fetchParcelsByZone,
@@ -86,6 +88,22 @@ export function useAssignParcelZoneMutation(): UseMutationResult<
     mutationFn: assignParcelZone,
     // 구역별 현황·미배정 목록이 함께 바뀐다. 다음 택배 배정을 막지 않도록 재조회를 기다리지 않는다.
     // 응답 유실·타임아웃이면 서버에는 배정됐을 수 있어, 실패해도 다시 불러와 서버 상태에 맞춘다.
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: parcelKeys.all });
+    },
+  });
+}
+
+export function useCompleteParcelMutation(): UseMutationResult<
+  Parcel,
+  ApiError,
+  ParcelCompleteRequest
+> {
+  const queryClient = useQueryClient();
+  return useMutation<Parcel, ApiError, ParcelCompleteRequest>({
+    mutationFn: completeParcel,
+    // 도착 처리한 택배가 목록·구역 요약에 반영되게 한다. 연속 스캔을 막지 않도록 기다리지 않는다.
+    // 타임아웃·응답 유실로 실패해도 서버에서는 처리됐을 수 있어 성공 여부와 관계없이 서버 상태로 맞춘다.
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: parcelKeys.all });
     },

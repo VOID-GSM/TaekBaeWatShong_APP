@@ -1,6 +1,7 @@
 export {
   assignParcelZone,
   claimParcel,
+  completeParcel,
   fetchAllParcels,
   fetchMyParcels,
   fetchParcelsByZone,

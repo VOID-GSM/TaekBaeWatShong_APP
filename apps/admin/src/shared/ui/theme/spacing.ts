@@ -67,6 +67,10 @@ export const size = {
   zoneLetter: 40,
   /** 목록·상태 카드(로딩·에러·빈 상태)의 최소 높이. 시안 없음 — 임의 값. */
   statusCard: 120,
+  /** 택배 스캔 결과 카드 최소 높이 — 결과가 바뀌어도 아래 요소가 덜 움직이게. 디자이너 확인 필요 */
+  arrivalResult: 140,
+  /** 이 너비 이상이면 택배 스캔 화면을 두 칸으로 나눈다 (태블릿·노트북). */
+  wideLayout: 768,
   logoMark: 130,
   logoRing: 160,
   logoHalo: 220,
