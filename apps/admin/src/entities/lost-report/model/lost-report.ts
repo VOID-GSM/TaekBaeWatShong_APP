@@ -17,3 +17,10 @@ export function getLostReportState(
   if (report.progress === 'DONE') return 'done';
   return report.chatRoomId != null ? 'chatRequested' : 'new';
 }
+
+/** 아직 처리를 시작하지 않은(`new`) 신고 수 — 홈 배너와 신고 탭 점이 같은 기준을 쓴다. */
+export function countOpenLostReports(
+  reports: readonly Pick<LostReport, 'progress' | 'chatRoomId'>[],
+): number {
+  return reports.filter((report) => getLostReportState(report) === 'new').length;
+}

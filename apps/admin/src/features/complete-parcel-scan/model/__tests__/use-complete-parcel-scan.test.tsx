@@ -44,7 +44,10 @@ function deferred() {
 }
 
 async function setup() {
-  const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+  // 기본 gcTime(5분) 타이머가 남으면 테스트가 끝나도 jest 가 종료되지 않는다.
+  const queryClient = new QueryClient({
+    defaultOptions: { mutations: { retry: false, gcTime: Infinity } },
+  });
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );

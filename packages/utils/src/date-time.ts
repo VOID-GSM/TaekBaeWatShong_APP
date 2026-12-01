@@ -67,3 +67,30 @@ export function formatElapsed(ms: number): string {
   const minutes = Math.floor((total % 3600) / 60);
   return `${pad(hours)}:${pad(minutes)}:${pad(total % 60)}`;
 }
+
+export interface ServerElapsed {
+  /** 응답 시점까지 흐른 초(서버 시각). null 이면 도착 상태가 아니고, undefined 면 서버가 아직 보내지 않는 필드다. */
+  elapsedSeconds?: number | null;
+  arrivedAt?: string | null;
+}
+
+/**
+ * 택배가 도착한 순간을 기기 시계로 나타낸다. 이 값과 기기 현재 시각의 차이가 도착 후 지난 시간이다.
+ * 서버가 준 경과 초에서 거꾸로 세므로 기기 시계·시간대가 틀려도 지난 시간은 정확하다.
+ * 서버가 `elapsedSeconds` 를 보내지 않으면(배포 전) `arrivedAt` 을 기기 시간대로 해석한다.
+ *
+ * @param receivedAt 응답을 받은 순간의 기기 시각(ms). react-query 라면 `dataUpdatedAt`.
+ */
+export function toDeviceArrivedAt(
+  { elapsedSeconds, arrivedAt }: ServerElapsed,
+  receivedAt: number,
+): Date | null {
+  if (elapsedSeconds === null) return null;
+  if (elapsedSeconds !== undefined) return new Date(receivedAt - elapsedSeconds * 1000);
+  return arrivedAt ? localDateTimeToDate(arrivedAt) : null;
+}
+
+/** 도착 후 지난 ms. 화면 시계(`now`)가 응답보다 늦게 갱신돼도 응답 시점보다 줄지 않는다. */
+export function getElapsedMs(deviceArrivedAt: Date, now: number, receivedAt: number): number {
+  return Math.max(0, Math.max(now, receivedAt) - deviceArrivedAt.getTime());
+}

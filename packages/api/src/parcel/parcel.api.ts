@@ -1,4 +1,5 @@
 import {
+  type AdminParcelListParams,
   type MyParcelListParams,
   type Parcel,
   type ParcelClaimRequest,
@@ -8,6 +9,11 @@ import {
   parcelListResponseSchema,
   type ParcelRegisterRequest,
   parcelSchema,
+  type ParcelZoneAssignRequest,
+  type ParcelZoneAssignResponse,
+  parcelZoneAssignResponseSchema,
+  type ParcelZoneGroup,
+  parcelZoneGroupResponseSchema,
   type UnclaimedRank,
   unclaimedRankingResponseSchema,
   type ZoneSummaryResponse,
@@ -47,6 +53,27 @@ export async function fetchUnclaimedRanking(): Promise<UnclaimedRank[]> {
 export async function claimParcel(request: ParcelClaimRequest): Promise<ParcelClaimResponse> {
   const { data } = await api().patch('/parcel/claim', request);
   return parseResponse(parcelClaimResponseSchema, data);
+}
+
+/** `GET /parcel` — 모든 사용자의 택배 (관리자). `status` 를 생략하면 PENDING·ARRIVED 전체 + 3일 이내 CLAIMED. */
+export async function fetchAllParcels(params: AdminParcelListParams = {}): Promise<Parcel[]> {
+  const { data } = await api().get('/parcel', { params });
+  return parseResponse(parcelListResponseSchema, data).parcels;
+}
+
+/** `GET /parcel/zone` — 보관 중인 택배를 구역별로 (관리자). A~F 다음에 미배정(`zone: null`) 그룹이 온다. */
+export async function fetchParcelsByZone(): Promise<ParcelZoneGroup[]> {
+  const { data } = await api().get('/parcel/zone');
+  return parseResponse(parcelZoneGroupResponseSchema, data).zones;
+}
+
+/** `PATCH /parcel/{parcelId}/zone` — 택배의 보관 구역을 배정하거나 옮긴다 (관리자). */
+export async function assignParcelZone({
+  parcelId,
+  zone,
+}: ParcelZoneAssignRequest): Promise<ParcelZoneAssignResponse> {
+  const { data } = await api().patch(`/parcel/${parcelId}/zone`, { zone });
+  return parseResponse(parcelZoneAssignResponseSchema, data);
 }
 
 /**

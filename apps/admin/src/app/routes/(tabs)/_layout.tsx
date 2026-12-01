@@ -1,9 +1,10 @@
-import { CHAT_POLL_INTERVAL, chatQueries, reportQueries } from '@taekbae/api';
+import { CHAT_POLL_INTERVAL, chatQueries } from '@taekbae/api';
 import { useQuery } from '@tanstack/react-query';
+import { usePathname, useRouter } from 'expo-router';
 import { TabList, Tabs, TabSlot, TabTrigger } from 'expo-router/ui';
 import { StyleSheet } from 'react-native';
 
-import { getLostReportState } from '@/entities/lost-report';
+import { useOpenLostReportCount } from '@/entities/lost-report';
 import { chatXml } from '@/shared/assets/chat';
 import { flagXml } from '@/shared/assets/flag';
 import { homeXml } from '@/shared/assets/home';
@@ -11,13 +12,13 @@ import { qrXml } from '@/shared/assets/qr';
 import { scanBarcodeXml } from '@/shared/assets/scan-barcode';
 import { MainTabBar, MainTabButton } from '@/widgets/main-tab-bar';
 
+/** 홈 탭 스택에서 홈 위에 쌓이는 화면. */
+const HOME_STACK_PATHS = ['/zone', '/notifications'];
+
 export default function TabsLayout() {
   // 신고 탭과 같은 쿼리를 써서, 목록을 새로고침하면 점도 함께 갱신된다.
   // 빨간 점은 "확인하지 않은 신고"가 아니라 "아직 채팅을 시작하지 않은 신고가 있다"는 뜻이다(읽음 여부는 서버에 없다).
-  const { data: hasNewReports = false } = useQuery({
-    ...reportQueries.adminList(),
-    select: (reports) => reports.some((report) => getLostReportState(report) === 'new'),
-  });
+  const hasNewReports = (useOpenLostReportCount() ?? 0) > 0;
   // 채팅 목록 화면과 같은 쿼리. 다른 탭에 있어도 새 메시지를 알 수 있게 폴링한다.
   const { data: hasUnreadChats = false } = useQuery({
     ...chatQueries.rooms(),
@@ -25,13 +26,21 @@ export default function TabsLayout() {
     select: (data) => data.totalUnreadCount > 0,
   });
 
+  const router = useRouter();
+  const pathname = usePathname();
+
+  // 이미 홈 탭에 있으면 탭을 눌러도 이동하지 않으므로, 홈 안쪽 화면에서는 홈으로 되돌린다.
+  const handleHomePress = () => {
+    if (HOME_STACK_PATHS.includes(pathname)) router.dismissTo('/');
+  };
+
   return (
     <Tabs style={{ flex: 1 }}>
       {/* TabSlot 기본 스타일은 줄어들지 않아(flexShrink: 0) 내용이 길면 탭 바가 화면 밖으로 밀린다. */}
       <TabSlot style={styles.slot} />
       <TabList asChild>
         <MainTabBar>
-          <TabTrigger name="index" href="/" asChild>
+          <TabTrigger name="(home)" href="/" onPress={handleHomePress} asChild>
             <MainTabButton icon={homeXml} label="홈" />
           </TabTrigger>
           <TabTrigger name="reports" href="/reports" asChild>

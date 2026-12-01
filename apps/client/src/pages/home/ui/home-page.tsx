@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useUnreadNotificationCount } from '@/entities/notification';
 import {
   filterParcels,
   PARCEL_FILTERS,
@@ -35,6 +36,7 @@ export function HomePage() {
   const router = useRouter();
   const myParcels = useMyParcels();
   const parcels = myParcels.parcels ? filterParcels(myParcels.parcels, filter) : [];
+  const hasUnreadNotifications = useUnreadNotificationCount() > 0;
 
   const handleLogout = async () => {
     // 이름 옆 작은 링크라 잘못 누르기 쉽고, 로그아웃하면 DataGSM 로그인을 처음부터 다시 해야 해서 한 번 확인한다.
@@ -105,7 +107,12 @@ export function HomePage() {
           </Typography>
           <Icon name="chevronRight" size={size.iconS} />
         </Pressable>
-        <IconButton icon="bell" accessibilityLabel="알림" />
+        <IconButton
+          icon="bell"
+          accessibilityLabel={hasUnreadNotifications ? '알림, 안 읽은 알림 있음' : '알림'}
+          showDot={hasUnreadNotifications}
+          onPress={() => router.push('/notifications')}
+        />
       </View>
 
       <ScrollView
@@ -162,6 +169,8 @@ export function HomePage() {
             <ParcelCard
               key={parcel.id}
               parcel={parcel}
+              // 회수 탭으로 이동한다. 탭이라 push 로 쌓지 않는다.
+              onRetrieve={() => router.navigate('/pickup')}
               onReportLost={() => openReportLost(parcel.trackingNumber)}
             />
           ))

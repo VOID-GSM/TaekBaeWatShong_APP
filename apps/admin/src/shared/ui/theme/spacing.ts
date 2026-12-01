@@ -5,7 +5,6 @@ import type { ViewStyle } from 'react-native';
  * mdPlus·3xl·4xl 은 시안에 변수 없이 쓰인 수치를 토큰으로 올린 것 — 디자이너 확인 필요.
  */
 export const spacing = {
-  /** 채팅 목록 카드의 이름·마지막 메시지 사이 */
   '2xs': 2,
   xs: 4,
   /** 채팅 목록 카드의 시각·안 읽음 배지 사이 */
@@ -58,12 +57,22 @@ export const size = {
   touchTarget: 44,
   /** 안내 상자 아이콘 */
   iconS: 18,
+  /** 한 줄 안내의 작은 아이콘 */
+  iconXs: 16,
+  /** 머리글·알림 버튼 아이콘 */
+  iconHeading: 20,
   /** 발급된 기사 QR 이미지 */
   qrCode: 200,
   /** QR 인식 카메라 영역 높이 */
   scanViewfinder: 300,
   /** 뷰파인더 안 모서리 프레임 */
   scanFrame: 220,
+  /** 홈 택배 행 높이 (Figma `ParcelRow`) */
+  parcelRow: 80,
+  /** 구역 문자 상자 */
+  zoneLetter: 40,
+  /** 목록·상태 카드(로딩·에러·빈 상태)의 최소 높이. 시안 없음 — 임의 값. */
+  statusCard: 120,
   /** 채팅방 헤더 아바타 */
   avatarM: 40,
   /** 채팅 목록 아바타 */
@@ -78,8 +87,6 @@ export const size = {
   chatInput: 44,
   /** 전송 아이콘 */
   iconSend: 20,
-  /** 채팅방 신고 배너의 경고 아이콘 */
-  iconXs: 16,
   /** 택배 스캔 결과 카드 최소 높이 — 결과가 바뀌어도 아래 요소가 덜 움직이게. 디자이너 확인 필요 */
   arrivalResult: 140,
   /** 이 너비 이상이면 택배 스캔 화면을 두 칸으로 나눈다 (태블릿·노트북). */
@@ -90,6 +97,9 @@ export const size = {
 } as const;
 
 export const opacity = { pressed: 0.85, disabled: 0.6 } as const;
+
+/** 테두리 두께 */
+export const borderWidth = { thin: 1, thick: 2 } as const;
 
 export const motion = { fast: 150, normal: 250, slow: 400 } as const;
 

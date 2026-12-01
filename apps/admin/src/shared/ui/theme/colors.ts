@@ -1,9 +1,12 @@
 /** Figma 변수(color/*) 원본 값. 컴포넌트에서는 아래 의미 토큰만 쓴다. */
 const palette = {
   white: '#ffffff',
+  navy600: '#272e6e',
   navy700: '#20265a',
   navy900: '#1a1f4b',
+  navy950: '#161a42',
   indigo50: '#eef0ff',
+  indigo100: '#e1e5ff',
   indigo600: '#4352cf',
   slate500: '#6e7595',
   slate400: '#9aa1bf',
@@ -12,6 +15,7 @@ const palette = {
   grey25: '#f7f8fd',
   grey50: '#f1f3fa',
   grey200: '#e3e6f2',
+  grey300: '#cdd2e6',
   indigo500: '#4f5ed8',
   indigo700: '#3a47be',
   green100: '#dcfce7',
@@ -29,6 +33,7 @@ export const lightColors = {
   bgSurface: palette.white,
   bgNavy: palette.navy700,
   bgBrandSoft: palette.indigo50,
+  bgBrandSofter: palette.indigo100,
   bgSuccessSoft: palette.green100,
   bgDangerSoft: palette.red100,
   /** 오류는 아니지만 확인이 필요한 안내 (예: 이미 처리된 택배). 디자이너 확인 필요 */
@@ -42,7 +47,13 @@ export const lightColors = {
   /** 브랜드 버튼 그라디언트 시작·끝 (Figma Button 채움) */
   bgBrandStart: palette.indigo500,
   bgBrandEnd: palette.indigo700,
+  /** 방치 1위 배지 그라디언트 시작·끝 */
+  bgNavyStart: palette.navy600,
+  bgNavyEnd: palette.navy950,
   borderDefault: palette.grey200,
+  borderBrand: palette.indigo200,
+  /** 빈 구역 타일의 문자 상자 채움으로도 쓴다 (Figma color/border/strong). */
+  borderStrong: palette.grey300,
   textPrimary: palette.navy900,
   textSecondary: palette.slate500,
   textTertiary: palette.slate400,

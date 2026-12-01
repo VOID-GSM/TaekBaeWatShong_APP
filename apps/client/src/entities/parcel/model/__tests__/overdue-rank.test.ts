@@ -27,6 +27,7 @@ describe('toOverdueRanks', () => {
         rank(2, '이도윤', '2026-11-17T11:00:00', null), // 25시간 · 구역 미배정
       ],
       NOW,
+      NOW.getTime(),
     );
 
     expect(ranks).toEqual([
@@ -35,10 +36,21 @@ describe('toOverdueRanks', () => {
     ]);
   });
 
+  it('서버가 경과 초를 주면 arrivedAt 대신 그 값을 쓴다', () => {
+    const ranks = toOverdueRanks(
+      [{ ...rank(1, '박서연', '2026-11-18T11:00:00'), elapsedSeconds: 97_200 }],
+      NOW,
+      NOW.getTime(),
+    );
+
+    expect(ranks[0]?.overdueFor).toBe('1일 03:00');
+  });
+
   it('기기 시각 기준 24시간이 안 됐거나 도착 시각을 읽을 수 없어도 빼지 않는다', () => {
     const ranks = toOverdueRanks(
       [rank(1, '김민준', '2026-11-17T21:00:00'), rank(2, '최지우', 'unknown')],
       NOW,
+      NOW.getTime(),
     );
 
     expect(ranks.map((item) => item.overdueFor)).toEqual(['0일 15:00', '0일 00:00']);

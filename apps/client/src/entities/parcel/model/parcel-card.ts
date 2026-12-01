@@ -1,5 +1,10 @@
 import type { Parcel as ServerParcel } from '@taekbae/types';
-import { formatMonthDayTime, localDateTimeToDate } from '@taekbae/utils';
+import {
+  formatMonthDayTime,
+  getElapsedMs,
+  localDateTimeToDate,
+  toDeviceArrivedAt,
+} from '@taekbae/utils';
 
 import { formatOverdueFor } from './overdue-rank';
 import type { Parcel, ParcelStatus, ParcelSummary } from './parcel';
@@ -9,20 +14,15 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const toDate = (value: string | null | undefined) => (value ? localDateTimeToDate(value) : null);
 
 /**
- * 방치 여부. 서버가 `unclaimedDays` 를 주면 그대로 따르고(기기 시계가 어긋나도 서버와 같게),
- * 없을 때만 도착 후 24시간이 지났는지 앱에서 본다 — 방치 순위(`GET /parcel/unclaimed/ranking`)와 같은 기준.
+ * 방치 기준 — 도착 후 24시간. 방치 순위(`GET /parcel/unclaimed/ranking`)와 같은 기준이다.
+ * 서버 `unclaimedDays` 는 날짜 차이라 도착한 날 자정이 지나면 바로 1 이 되어 이 기준과 어긋나므로 쓰지 않는다.
  */
-function isOverdue(parcel: ServerParcel, arrivedAt: Date | null, now: Date): boolean {
-  if (parcel.unclaimedDays != null) return parcel.unclaimedDays >= 1;
-  return arrivedAt !== null && now.getTime() - arrivedAt.getTime() >= DAY_MS;
-}
-
-function toStatus(parcel: ServerParcel, arrivedAt: Date | null, now: Date): ParcelStatus | null {
+function toStatus(parcel: ServerParcel, elapsedMs: number | null): ParcelStatus | null {
   switch (parcel.status) {
     case 'PENDING':
       return 'inTransit';
     case 'ARRIVED':
-      return isOverdue(parcel, arrivedAt, now) ? 'overdue' : 'arrived';
+      return elapsedMs !== null && elapsedMs >= DAY_MS ? 'overdue' : 'arrived';
     case 'CLAIMED':
       return 'claimed';
     default:
@@ -30,12 +30,25 @@ function toStatus(parcel: ServerParcel, arrivedAt: Date | null, now: Date): Parc
   }
 }
 
-/** 서버 택배 목록을 카드용 모델로 바꾼다. 앱이 모르는 상태의 택배는 잘못 표시하지 않도록 뺀다. */
-export function toParcelCards(parcels: readonly ServerParcel[], now: Date): Parcel[] {
+/**
+ * 서버 택배 목록을 카드용 모델로 바꾼다. 앱이 모르는 상태의 택배는 잘못 표시하지 않도록 뺀다.
+ * `arrivedAt` 은 시각 표시에만 쓰고, 지난 시간·방치는 서버가 준 경과 초로 계산한다.
+ *
+ * @param receivedAt 응답을 받은 기기 시각(ms)
+ */
+export function toParcelCards(
+  parcels: readonly ServerParcel[],
+  now: Date,
+  receivedAt: number,
+): Parcel[] {
   return parcels.flatMap((parcel) => {
     const arrivedAt = toDate(parcel.arrivedAt);
     const claimedAt = toDate(parcel.claimedAt);
-    const status = toStatus(parcel, arrivedAt, now);
+    // 수령된 택배는 지난 시간을 세지 않는다.
+    const deviceArrivedAt =
+      parcel.status === 'ARRIVED' ? toDeviceArrivedAt(parcel, receivedAt) : null;
+    const elapsedMs = deviceArrivedAt && getElapsedMs(deviceArrivedAt, now.getTime(), receivedAt);
+    const status = toStatus(parcel, elapsedMs);
     if (status === null) return [];
 
     return [
@@ -48,7 +61,7 @@ export function toParcelCards(parcels: readonly ServerParcel[], now: Date): Parc
         createdAt: toDate(parcel.createdAt),
         zone: parcel.zone ?? undefined,
         arrivedAt: arrivedAt ? formatMonthDayTime(arrivedAt) : undefined,
-        timeLabel: arrivedAt ? formatOverdueFor(now.getTime() - arrivedAt.getTime()) : undefined,
+        timeLabel: elapsedMs !== null ? formatOverdueFor(elapsedMs) : undefined,
         claimedAt: claimedAt ? formatMonthDayTime(claimedAt) : undefined,
       },
     ];

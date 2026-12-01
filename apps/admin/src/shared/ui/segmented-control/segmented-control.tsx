@@ -14,7 +14,7 @@ export interface SegmentedControlProps<T extends string> {
   onChange: (value: T) => void;
 }
 
-/** 화면 안 보기 전환 (Figma `Segmented 2`). 선택된 칸만 흰 배경 + 카드 그림자. */
+/** 화면 안 보기 전환 (Figma `Segmented 2`·`Segmented3`). 선택된 칸만 흰 배경 + 카드 그림자. */
 export function SegmentedControl<T extends string>({
   options,
   value,
@@ -34,6 +34,8 @@ export function SegmentedControl<T extends string>({
             onPress={() => {
               if (!selected) onChange(option.value);
             }}
+            // 시안 높이(38)를 유지하면서 트랙 여백까지 눌리게 해 터치 영역을 44 이상으로 넓힌다.
+            hitSlop={{ top: 4, bottom: 4 }}
             style={[styles.segment, selected && styles.selected]}
           >
             <Typography color={selected ? 'textPrimary' : 'textSecondary'} numberOfLines={1}>
@@ -46,7 +48,7 @@ export function SegmentedControl<T extends string>({
   );
 }
 
-const useStyles = makeStyles(({ colors, radius, shadow, size, spacing }) => ({
+const useStyles = makeStyles(({ colors, radius, shadow, spacing }) => ({
   track: {
     flexDirection: 'row',
     alignSelf: 'stretch',
@@ -57,7 +59,6 @@ const useStyles = makeStyles(({ colors, radius, shadow, size, spacing }) => ({
   },
   segment: {
     flex: 1,
-    minHeight: size.touchTarget,
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: spacing.sm,
