@@ -7,7 +7,11 @@ import type { ViewStyle } from 'react-native';
 export const spacing = {
   '2xs': 2,
   xs: 4,
+  /** 채팅 목록 카드의 시각·안 읽음 배지 사이 */
+  xsPlus: 6,
   sm: 8,
+  /** 채팅 목록·말풍선 사이 간격 (시안 gap 10, 변수 없음) */
+  smPlus: 10,
   md: 12,
   mdPlus: 14,
   lg: 16,
@@ -19,6 +23,8 @@ export const spacing = {
 
 /** Figma 변수(radius/*). */
 export const radius = {
+  /** 말풍선 꼬리 쪽 모서리. 시안은 space/xs(4) 변수를 radius 로 썼다. */
+  xs: 4,
   md: 16,
   lg: 22,
   xl: 26,
@@ -67,6 +73,20 @@ export const size = {
   zoneLetter: 40,
   /** 목록·상태 카드(로딩·에러·빈 상태)의 최소 높이. 시안 없음 — 임의 값. */
   statusCard: 120,
+  /** 채팅방 헤더 아바타 */
+  avatarM: 40,
+  /** 채팅 목록 아바타 */
+  avatarL: 44,
+  /** 채팅 목록 카드 높이 */
+  chatListItem: 80,
+  /** 채팅 목록의 안 읽음 개수 원 */
+  unreadBadge: 20,
+  /** 말풍선 최대 폭 */
+  bubbleMaxWidth: 270,
+  /** 채팅 입력칸·전송 버튼 높이 */
+  chatInput: 44,
+  /** 전송 아이콘 */
+  iconSend: 20,
   /** 택배 스캔 결과 카드 최소 높이 — 결과가 바뀌어도 아래 요소가 덜 움직이게. 디자이너 확인 필요 */
   arrivalResult: 140,
   /** 이 너비 이상이면 택배 스캔 화면을 두 칸으로 나눈다 (태블릿·노트북). */

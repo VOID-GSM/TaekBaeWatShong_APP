@@ -1,3 +1,5 @@
+import { CHAT_POLL_INTERVAL, chatQueries } from '@taekbae/api';
+import { useQuery } from '@tanstack/react-query';
 import { usePathname, useRouter } from 'expo-router';
 import { TabList, Tabs, TabSlot, TabTrigger } from 'expo-router/ui';
 import { StyleSheet } from 'react-native';
@@ -16,8 +18,13 @@ const HOME_STACK_PATHS = ['/zone', '/notifications'];
 export default function TabsLayout() {
   // 신고 탭과 같은 쿼리를 써서, 목록을 새로고침하면 점도 함께 갱신된다.
   // 빨간 점은 "확인하지 않은 신고"가 아니라 "아직 채팅을 시작하지 않은 신고가 있다"는 뜻이다(읽음 여부는 서버에 없다).
-  // 서버가 chatRoomId 를 채우기 전(SERVER#26)에는 처리 완료가 아닌 신고가 하나라도 있으면 계속 켜져 있다.
   const hasNewReports = (useOpenLostReportCount() ?? 0) > 0;
+  // 채팅 목록 화면과 같은 쿼리. 다른 탭에 있어도 새 메시지를 알 수 있게 폴링한다.
+  const { data: hasUnreadChats = false } = useQuery({
+    ...chatQueries.rooms(),
+    refetchInterval: CHAT_POLL_INTERVAL.rooms,
+    select: (data) => data.totalUnreadCount > 0,
+  });
 
   const router = useRouter();
   const pathname = usePathname();
@@ -45,8 +52,10 @@ export default function TabsLayout() {
           <TabTrigger name="qr" href="/qr" asChild>
             <MainTabButton icon={qrXml} label="QR 코드" />
           </TabTrigger>
-          {/* 채팅 화면이 머지되면 탭이 아닌 스택 화면(/chats)으로 연결한다. */}
-          <MainTabButton icon={chatXml} label="채팅" disabled />
+          {/* 채팅 목록 → 채팅방은 탭 안의 스택(chats/_layout)이라 채팅방에서도 탭 바가 보인다. */}
+          <TabTrigger name="chats" href="/chats" asChild>
+            <MainTabButton icon={chatXml} label="채팅" showDot={hasUnreadChats} />
+          </TabTrigger>
         </MainTabBar>
       </TabList>
     </Tabs>

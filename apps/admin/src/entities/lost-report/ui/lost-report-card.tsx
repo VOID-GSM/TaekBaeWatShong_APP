@@ -53,7 +53,7 @@ export function LostReportCard({ report, action }: LostReportCardProps) {
         <Typography>{formatLostAt(report.lostEstimatedAt)}</Typography>
       </View>
 
-      {/* 목록 응답에 신고 내용이 아직 없다(SERVER#26) — 오면 보여 준다. */}
+      {/* 신고 내용이 비어 있으면 숨긴다. */}
       {report.content ? <Typography color="textSecondary">{report.content}</Typography> : null}
 
       {action}

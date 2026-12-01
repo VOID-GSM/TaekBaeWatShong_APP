@@ -4,7 +4,6 @@ import type { LostReport } from '../model/lost-report';
 
 /**
  * `김민준 · 20614`, `이선생님 · 선생님`. 학번·역할이 없으면 이름만 보여 준다.
- * (서버가 아직 학번·역할을 보내지 않음 — SERVER#26)
  */
 export function formatReporter({
   reporterName,

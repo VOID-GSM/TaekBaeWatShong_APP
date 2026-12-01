@@ -47,8 +47,9 @@ function createQueryClient() {
 }
 
 /**
- * RN 에는 브라우저의 visibilitychange 가 없어 react-query 가 앱 복귀를 모른다.
- * AppState 를 focusManager 에 연결해, 포그라운드로 돌아오면 다시 조회하게 한다(client 와 같은 방식).
+ * AppState 를 focusManager 에 연결한다. 백그라운드에서는 채팅 폴링(refetchInterval)이 멈추고,
+ * 포그라운드로 돌아오면 stale 쿼리를 다시 조회한다(TanStack Query RN 가이드).
+ * 웹은 react-query 기본 리스너(visibilitychange)가 이미 처리한다.
  */
 function onAppStateChange(status: AppStateStatus) {
   if (Platform.OS !== 'web') focusManager.setFocused(status === 'active');
