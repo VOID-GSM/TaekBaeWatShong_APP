@@ -24,27 +24,29 @@ export function IncomingChatBanner({ alert, onOpen, onDismiss }: IncomingChatBan
       pointerEvents="box-none"
       style={[styles.overlay, { paddingTop: insets.top + spacing.sm }]}
     >
-      <Pressable
-        key={alert.key}
-        accessibilityRole="button"
-        accessibilityLabel={`새 채팅, ${alert.title}: ${alert.message}`}
-        accessibilityHint="누르면 채팅방으로 이동합니다"
-        accessibilityLiveRegion="polite"
-        onPress={() => {
-          onDismiss();
-          onOpen(alert.roomId);
-        }}
-        style={({ pressed }) => [styles.banner, pressed && styles.pressed]}
-      >
-        <View style={styles.accent} />
-        <View style={styles.texts}>
-          <Typography variant="bodyMStrong" numberOfLines={1}>
-            {alert.title}
-          </Typography>
-          <Typography variant="caption" color="textSecondary" numberOfLines={1}>
-            {alert.message}
-          </Typography>
-        </View>
+      {/* 본문과 닫기 버튼은 형제로 둔다. 버튼 안에 버튼을 넣으면 iOS VoiceOver 가 안쪽 닫기에 못 간다. */}
+      <View key={alert.key} style={styles.banner}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`새 채팅, ${alert.title}: ${alert.message}`}
+          accessibilityHint="누르면 채팅방으로 이동합니다"
+          accessibilityLiveRegion="polite"
+          onPress={() => {
+            onDismiss();
+            onOpen(alert.roomId);
+          }}
+          style={({ pressed }) => [styles.body, pressed && styles.pressed]}
+        >
+          <View style={styles.accent} />
+          <View style={styles.texts}>
+            <Typography variant="bodyMStrong" numberOfLines={1}>
+              {alert.title}
+            </Typography>
+            <Typography variant="caption" color="textSecondary" numberOfLines={1}>
+              {alert.message}
+            </Typography>
+          </View>
+        </Pressable>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="새 채팅 알림 닫기"
@@ -55,7 +57,7 @@ export function IncomingChatBanner({ alert, onOpen, onDismiss }: IncomingChatBan
             닫기
           </Typography>
         </Pressable>
-      </Pressable>
+      </View>
     </View>
   );
 }
@@ -71,6 +73,7 @@ const useStyles = makeStyles(({ colors, opacity, radius, shadow, spacing }) => (
     backgroundColor: colors.bgSurface,
     ...shadow.card,
   },
+  body: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   pressed: { opacity: opacity.pressed },
   accent: {
     alignSelf: 'stretch',
