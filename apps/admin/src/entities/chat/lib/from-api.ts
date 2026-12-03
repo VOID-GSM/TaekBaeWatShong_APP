@@ -34,6 +34,7 @@ export function toChatMessages(messages: readonly ChatMessage[]): ChatBubbleMess
       id: message.id,
       content: message.content,
       isMine: message.isMine,
+      isRead: message.isRead,
       createdAt: toDate(message.createdAt),
     }))
     .reverse();

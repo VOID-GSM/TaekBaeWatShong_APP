@@ -75,8 +75,27 @@ describe('ChatRoomPage', () => {
           {
             date: '2026년 7월 6일',
             messages: [
-              { id: 1, content: '패딩이 안 보여요', isMine: true, createdAt: new Date() },
-              { id: 2, content: 'D구역으로 옮겨두었습니다', isMine: false, createdAt: new Date() },
+              {
+                id: 1,
+                content: '패딩이 안 보여요',
+                isMine: true,
+                isRead: false,
+                createdAt: new Date(2026, 6, 6, 15, 12),
+              },
+              {
+                id: 2,
+                content: 'D구역으로 옮겨두었습니다',
+                isMine: false,
+                isRead: true,
+                createdAt: new Date(2026, 6, 6, 15, 30),
+              },
+              {
+                id: 3,
+                content: '확인 부탁드려요',
+                isMine: false,
+                isRead: true,
+                createdAt: new Date(2026, 6, 6, 15, 30),
+              },
             ],
           },
         ],
@@ -85,12 +104,21 @@ describe('ChatRoomPage', () => {
 
     await render(<ChatRoomPage roomId={7} onBack={onBack} />);
 
-    expect(screen.getByText('학생생활안전부')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: '학생생활안전부' })).toBeOnTheScreen();
+    // 상대 이름은 헤더와 묶음의 첫 말풍선 위에 한 번씩만 보인다.
+    expect(screen.getAllByText('학생생활안전부')).toHaveLength(2);
     // 접속 상태 API 가 없어 온라인 표시는 그리지 않는다.
     expect(screen.queryByText('● 온라인')).toBeNull();
     expect(screen.getByText('2026년 7월 6일')).toBeOnTheScreen();
     expect(screen.getByText('패딩이 안 보여요')).toBeOnTheScreen();
     expect(screen.getByText('D구역으로 옮겨두었습니다')).toBeOnTheScreen();
+    // 같은 분에 보낸 연속 메시지는 마지막 말풍선에만 시간을 보인다.
+    expect(screen.getByText('오후 3:12')).toBeOnTheScreen();
+    expect(screen.getAllByText('오후 3:30')).toHaveLength(1);
+    // 상대가 읽지 않은 내 메시지에는 1 을 붙인다.
+    expect(
+      screen.getByLabelText('내 메시지, 패딩이 안 보여요, 오후 3:12, 안 읽음'),
+    ).toBeOnTheScreen();
   });
 
   it('대화가 없으면 안내 문구를 보여 준다', async () => {
