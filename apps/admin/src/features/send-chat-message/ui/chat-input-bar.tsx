@@ -1,5 +1,12 @@
-import { useState } from 'react';
-import { Pressable, type StyleProp, TextInput, View, type ViewStyle } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import {
+  Pressable,
+  type StyleProp,
+  TextInput,
+  type TextInputInstance,
+  View,
+  type ViewStyle,
+} from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
 import { sendXml } from '@/shared/assets/send';
@@ -59,6 +66,15 @@ export function ChatInputBar({
     }
   }
 
+  // 수정에 들어가면 바로 타이핑할 수 있게 입력창에 포커스를 준다.
+  // 액션 시트가 닫히는 중에 부르면 iOS 에서 키보드가 안 올라올 수 있어 한 프레임 늦춘다.
+  const inputRef = useRef<TextInputInstance>(null);
+  useEffect(() => {
+    if (editingId === null) return;
+    const frame = requestAnimationFrame(() => inputRef.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [editingId]);
+
   const trimmed = text.trim();
   const canSend = !disabled && !isSending && trimmed.length > 0;
 
@@ -98,6 +114,7 @@ export function ChatInputBar({
       )}
       <View style={styles.row}>
         <TextInput
+          ref={inputRef}
           accessibilityLabel={editing ? '수정할 메시지 입력' : '메시지 입력'}
           placeholder="메시지 입력…"
           placeholderTextColor={colors.textTertiary}
