@@ -9,8 +9,14 @@ import {
   initializeAdminAuthSession,
   logoutAdmin,
   readAdminAccessToken,
+  setLogoutCleanup,
   useAdminAuthStore,
 } from '@/features/auth';
+import {
+  configureForegroundNotifications,
+  registerPushToken,
+  unregisterPushToken,
+} from '@/features/push-notification';
 
 let isApiConfigured = false;
 
@@ -34,6 +40,9 @@ function setupApi() {
     getAccessToken: readAdminAccessToken,
     onUnauthorized: () => void logoutAdmin().catch(() => {}),
   });
+  // 로그아웃(401 로 인한 자동 로그아웃·앱 시작 시 만료 포함)하면 세션을 지우기 전에 이 기기의 푸시 토큰을 지운다.
+  // 지우지 않으면 로그아웃한 기기로 이전 관리자의 채팅 알림이 계속 간다.
+  setLogoutCleanup(unregisterPushToken);
   isApiConfigured = true;
 }
 
@@ -58,8 +67,20 @@ function onAppStateChange(status: AppStateStatus) {
 export function AppProviders({ children }: PropsWithChildren) {
   const [queryClient] = useState(() => {
     setupApi();
+    configureForegroundNotifications();
     return createQueryClient();
   });
+
+  // 로그인하거나 저장된 세션을 복원하면 이 기기의 푸시 토큰을 등록한다. 실패하면 다음 앱 실행 때 다시 시도한다.
+  useEffect(
+    () =>
+      useAdminAuthStore.subscribe((state, prev) => {
+        if (prev.user === null && state.user !== null) {
+          registerPushToken().catch((error: unknown) => console.warn('푸시 토큰 등록 실패', error));
+        }
+      }),
+    [],
+  );
 
   useEffect(() => {
     void initializeAdminAuthSession().catch(() => {});
