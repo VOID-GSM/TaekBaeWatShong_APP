@@ -2,6 +2,7 @@ import { ApiError } from '@taekbae/api';
 import type { ChatRoom } from '@taekbae/types';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { useEffect as ReactUseEffect } from 'react';
+import { Alert } from 'react-native';
 
 import type { UseChatRoomResult } from '../../model/use-chat-room';
 import { ChatRoomPage } from '../chat-room-page';
@@ -40,6 +41,7 @@ function result(overrides: Partial<UseChatRoomResult> = {}): UseChatRoomResult {
     send: jest.fn().mockResolvedValue(undefined),
     isSending: false,
     edit: jest.fn().mockResolvedValue(undefined),
+    remove: jest.fn().mockResolvedValue(undefined),
     refetch: jest.fn(),
     ...overrides,
   };
@@ -82,6 +84,7 @@ describe('ChatRoomPage', () => {
                 isMine: true,
                 isRead: false,
                 isEdited: false,
+                isDeleted: false,
                 createdAt: new Date(2026, 6, 6, 15, 12),
               },
               {
@@ -90,6 +93,7 @@ describe('ChatRoomPage', () => {
                 isMine: false,
                 isRead: true,
                 isEdited: false,
+                isDeleted: false,
                 createdAt: new Date(2026, 6, 6, 15, 30),
               },
               {
@@ -98,6 +102,7 @@ describe('ChatRoomPage', () => {
                 isMine: false,
                 isRead: true,
                 isEdited: false,
+                isDeleted: false,
                 createdAt: new Date(2026, 6, 6, 15, 30),
               },
             ],
@@ -169,6 +174,7 @@ describe('ChatRoomPage', () => {
       isMine: true,
       isRead: true,
       isEdited: false,
+      isDeleted: false,
       createdAt: new Date(2026, 6, 6, 15, 12),
     };
     mockUseChatRoom.mockReturnValue(
@@ -180,7 +186,8 @@ describe('ChatRoomPage', () => {
     await fireEvent(screen.getByText('패딩이 안 보여요'), 'longPress');
     await fireEvent.press(screen.getByRole('menuitem', { name: '수정' }));
 
-    const input = screen.getByLabelText('수정할 메시지 입력');
+    // iOS 에서는 메뉴가 완전히 닫힌 뒤 동작이 실행된다.
+    const input = await screen.findByLabelText('수정할 메시지 입력');
     expect(input).toHaveDisplayValue('패딩이 안 보여요');
     expect(screen.getByText('메시지 수정 중')).toBeOnTheScreen();
 
@@ -201,6 +208,7 @@ describe('ChatRoomPage', () => {
       isMine: true,
       isRead: true,
       isEdited: true,
+      isDeleted: false,
       createdAt: new Date(2026, 6, 6, 15, 12),
     };
     mockUseChatRoom.mockReturnValue(
@@ -212,10 +220,146 @@ describe('ChatRoomPage', () => {
     expect(screen.getByText('(수정됨)')).toBeOnTheScreen();
     await fireEvent(screen.getByText('패딩이 안 보여요'), 'longPress');
     await fireEvent.press(screen.getByRole('menuitem', { name: '수정' }));
-    await fireEvent.press(screen.getByRole('button', { name: '메시지 수정 취소' }));
+    await fireEvent.press(await screen.findByRole('button', { name: '메시지 수정 취소' }));
 
     expect(edit).not.toHaveBeenCalled();
     expect(screen.getByLabelText('메시지 입력')).toHaveDisplayValue('');
+  });
+
+  describe('메시지 삭제', () => {
+    const base = { isMine: true, isRead: true, isEdited: false, isDeleted: false };
+    beforeEach(() => {
+      jest.useFakeTimers({ now: new Date(2026, 6, 6, 15, 3) });
+    });
+    afterEach(() => {
+      jest.useRealTimers();
+      jest.restoreAllMocks();
+    });
+
+    it('보낸 지 5분 안 된 내 메시지는 확인 후 remove 를 부른다', async () => {
+      // 확인 창에서 "삭제"를 누른 것으로 본다.
+      const alert = jest
+        .spyOn(Alert, 'alert')
+        .mockImplementation((_title, _message, buttons) => buttons?.[1]?.onPress?.());
+      const remove = jest.fn().mockResolvedValue(undefined);
+      const recent = {
+        ...base,
+        id: 21,
+        content: '잘못 보냈어요',
+        createdAt: new Date(2026, 6, 6, 15, 0),
+      };
+      mockUseChatRoom.mockReturnValue(
+        result({ remove, sections: [{ date: '2026년 7월 6일', messages: [recent] }] }),
+      );
+      await render(<ChatRoomPage roomId={7} onBack={onBack} />);
+
+      await fireEvent(screen.getByText('잘못 보냈어요'), 'longPress');
+      await fireEvent.press(screen.getByRole('menuitem', { name: '삭제' }));
+
+      await waitFor(() =>
+        expect(alert).toHaveBeenCalledWith(
+          '메시지를 삭제할까요?',
+          expect.any(String),
+          expect.any(Array),
+          expect.any(Object),
+        ),
+      );
+      await waitFor(() => expect(remove).toHaveBeenCalledWith(21));
+    });
+
+    it('보낸 지 5분이 지난 메시지는 삭제 항목을 숨긴다', async () => {
+      const old = {
+        ...base,
+        id: 22,
+        content: '오래된 메시지',
+        createdAt: new Date(2026, 6, 6, 14, 50),
+      };
+      mockUseChatRoom.mockReturnValue(
+        result({ sections: [{ date: '2026년 7월 6일', messages: [old] }] }),
+      );
+      await render(<ChatRoomPage roomId={7} onBack={onBack} />);
+
+      await fireEvent(screen.getByText('오래된 메시지'), 'longPress');
+
+      expect(screen.getByRole('menuitem', { name: '수정' })).toBeOnTheScreen();
+      expect(screen.queryByRole('menuitem', { name: '삭제' })).toBeNull();
+    });
+
+    it('삭제된 메시지는 안내 문구만 보여 주고 메뉴를 열 수 없다', async () => {
+      const deleted = {
+        ...base,
+        id: 23,
+        content: '지운 내용',
+        isEdited: true,
+        isDeleted: true,
+        createdAt: new Date(2026, 6, 6, 15, 0),
+      };
+      mockUseChatRoom.mockReturnValue(
+        result({ sections: [{ date: '2026년 7월 6일', messages: [deleted] }] }),
+      );
+      await render(<ChatRoomPage roomId={7} onBack={onBack} />);
+
+      expect(screen.getByText('삭제된 메시지입니다')).toBeOnTheScreen();
+      expect(screen.queryByText('지운 내용')).toBeNull();
+      expect(screen.queryByText('(수정됨)')).toBeNull();
+      await fireEvent(screen.getByText('삭제된 메시지입니다'), 'longPress');
+      expect(screen.queryByRole('menu')).toBeNull();
+    });
+
+    it('삭제에 실패한 뒤 다시 성공하면 실패 문구를 지운다', async () => {
+      jest
+        .spyOn(Alert, 'alert')
+        .mockImplementation((_title, _message, buttons) => buttons?.[1]?.onPress?.());
+      const remove = jest
+        .fn()
+        .mockRejectedValueOnce(new ApiError('잠시 후 다시 시도해 주세요.'))
+        .mockResolvedValueOnce(undefined);
+      const recent = {
+        ...base,
+        id: 25,
+        content: '다시 지울 메시지',
+        createdAt: new Date(2026, 6, 6, 15, 0),
+      };
+      mockUseChatRoom.mockReturnValue(
+        result({ remove, sections: [{ date: '2026년 7월 6일', messages: [recent] }] }),
+      );
+      await render(<ChatRoomPage roomId={7} onBack={onBack} />);
+
+      await fireEvent(screen.getByText('다시 지울 메시지'), 'longPress');
+      await fireEvent.press(screen.getByRole('menuitem', { name: '삭제' }));
+      const failure = '메시지를 삭제하지 못했어요. 잠시 후 다시 시도해 주세요.';
+      expect(await screen.findByText(failure)).toBeOnTheScreen();
+
+      await fireEvent(screen.getByText('다시 지울 메시지'), 'longPress');
+      await fireEvent.press(screen.getByRole('menuitem', { name: '삭제' }));
+
+      await waitFor(() => expect(remove).toHaveBeenCalledTimes(2));
+      await waitFor(() => expect(screen.queryByText(failure)).toBeNull());
+    });
+
+    it('삭제에 실패하면 문구를 보여 준다', async () => {
+      jest
+        .spyOn(Alert, 'alert')
+        .mockImplementation((_title, _message, buttons) => buttons?.[1]?.onPress?.());
+      const remove = jest.fn().mockRejectedValue(new ApiError('삭제 가능 시간이 지났습니다.'));
+      const recent = {
+        ...base,
+        id: 24,
+        content: '지울 메시지',
+        createdAt: new Date(2026, 6, 6, 15, 0),
+      };
+      mockUseChatRoom.mockReturnValue(
+        result({ remove, sections: [{ date: '2026년 7월 6일', messages: [recent] }] }),
+      );
+      await render(<ChatRoomPage roomId={7} onBack={onBack} />);
+
+      await fireEvent(screen.getByText('지울 메시지'), 'longPress');
+      await fireEvent.press(screen.getByRole('menuitem', { name: '삭제' }));
+
+      expect(
+        await screen.findByText('메시지를 삭제하지 못했어요. 삭제 가능 시간이 지났습니다.'),
+      ).toBeOnTheScreen();
+    });
   });
 
   it('불러오는 중에는 로딩 표시를 보여 주고 입력을 막는다', async () => {

@@ -1,4 +1,5 @@
-import { Modal, Pressable, StyleSheet } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Modal, Platform, Pressable, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { makeStyles } from '../theme';
@@ -22,13 +23,40 @@ export interface ActionSheetProps {
 /**
  * 화면 아래에서 올라오는 동작 메뉴. 항목을 누르면 메뉴를 닫은 뒤 그 동작을 부른다.
  * 바깥(어두운 배경)이나 취소를 누르면 아무 동작 없이 닫힌다.
+ *
+ * iOS 는 Modal 이 닫히는 도중에 Alert 를 띄우면 Alert 가 같이 사라지거나 아예 안 뜬다.
+ * 그래서 iOS 에서는 Modal 이 완전히 닫힌 뒤(onDismiss) 동작을 부른다.
  */
 export function ActionSheet({ visible, options, onClose, accessibilityLabel }: ActionSheetProps) {
   const styles = useStyles();
 
+  const pending = useRef<ActionSheetOption | null>(null);
+  const fallbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const runPending = () => {
+    if (fallbackTimer.current) clearTimeout(fallbackTimer.current);
+    fallbackTimer.current = null;
+    const option = pending.current;
+    pending.current = null;
+    option?.onPress();
+  };
+
+  useEffect(
+    () => () => {
+      if (fallbackTimer.current) clearTimeout(fallbackTimer.current);
+    },
+    [],
+  );
+
   const select = (option: ActionSheetOption) => {
     onClose();
-    option.onPress();
+    if (Platform.OS !== 'ios') {
+      option.onPress();
+      return;
+    }
+    pending.current = option;
+    // onDismiss 가 오지 않는 경우에 대비해 닫힘 애니메이션 뒤에는 한 번 실행한다.
+    fallbackTimer.current = setTimeout(runPending, DISMISS_FALLBACK_MS);
   };
 
   return (
@@ -38,6 +66,7 @@ export function ActionSheet({ visible, options, onClose, accessibilityLabel }: A
       statusBarTranslucent
       animationType="fade"
       onRequestClose={onClose}
+      onDismiss={runPending}
     >
       {/* 배경은 메뉴의 형제로 둔다. 메뉴를 감싸면 iOS VoiceOver 가 하나로 묶어 항목에 못 간다. */}
       <Pressable
@@ -82,6 +111,9 @@ export function ActionSheet({ visible, options, onClose, accessibilityLabel }: A
     </Modal>
   );
 }
+
+/** iOS Modal fade 애니메이션(약 300ms)이 끝난 뒤 */
+const DISMISS_FALLBACK_MS = 500;
 
 const useStyles = makeStyles(({ colors, radius, size, spacing }) => ({
   scrim: { backgroundColor: colors.bgScrim },

@@ -4,6 +4,7 @@ import { localDateTimeToDate } from '@taekbae/utils';
 import type { ChatBubbleMessage } from '../model/chat-message';
 import type { ChatRoomSummary } from '../model/chat-room';
 import { formatRelativeTime } from './format';
+import { DELETED_MESSAGE_TEXT } from './message-policy';
 
 /** 관리자(ADMIN)는 개인 이름 대신 부서 이름으로 보여 준다(시안 C11). */
 export const STAFF_NAME = '학생생활안전부';
@@ -41,7 +42,7 @@ export function toChatRoomSummary(room: ChatRoom, now: Date = new Date()): ChatR
     isStaff: partner.isStaff,
     partnerName: partner.name,
     partnerLabel: partner.label,
-    lastMessage: room.lastMessage ?? '',
+    lastMessage: room.isLastMessageDeleted ? DELETED_MESSAGE_TEXT : (room.lastMessage ?? ''),
     lastMessageAt: room.lastMessageAt ? formatRelativeTime(toDate(room.lastMessageAt), now) : null,
     unreadCount: room.unreadCount,
   };
@@ -56,6 +57,7 @@ export function toChatMessages(messages: readonly ChatMessage[]): ChatBubbleMess
       isMine: message.isMine,
       isRead: message.isRead,
       isEdited: message.isEdited ?? false,
+      isDeleted: message.isDeleted ?? false,
       createdAt: toDate(message.createdAt),
     }))
     .reverse();

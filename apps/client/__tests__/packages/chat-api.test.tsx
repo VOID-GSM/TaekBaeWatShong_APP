@@ -3,6 +3,7 @@ import {
   chatKeys,
   configureApi,
   createChatRoom,
+  deleteChatMessage,
   editChatMessage,
   fetchChatMessages,
   fetchChatPartners,
@@ -10,6 +11,7 @@ import {
   markChatRoomRead,
   reportKeys,
   sendChatMessage,
+  useDeleteChatMessageMutation,
   useEditChatMessageMutation,
   useMarkChatRoomReadMutation,
   useSendChatMessageMutation,
@@ -162,6 +164,13 @@ describe('chat 요청 함수', () => {
     expect(adapter).not.toHaveBeenCalled();
   });
 
+  it('DELETE /chat/rooms/{roomId}/messages/{messageId}', async () => {
+    respond('');
+    await expect(deleteChatMessage(7, 1)).resolves.toBeUndefined();
+    expect(lastConfig()?.method).toBe('delete');
+    expect(lastConfig()?.url).toBe('/chat/rooms/7/messages/1');
+  });
+
   it('PATCH /chat/rooms/{id}/read', async () => {
     respond({ roomId: 7, readCount: 1, unreadCount: 0 });
     await expect(markChatRoomRead(7)).resolves.toEqual({ roomId: 7, readCount: 1, unreadCount: 0 });
@@ -212,6 +221,30 @@ describe('chat mutation 훅', () => {
     });
     expect(queryClient.getQueryData(chatKeys.messages(7))).toEqual({
       messages: [other, edited],
+      nextCursor: null,
+    });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: chatKeys.messages(7), exact: true });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: chatKeys.rooms(), exact: true });
+  });
+
+  it('메시지를 지우면 목록의 그 메시지를 삭제됨으로 바꾸고 그 방 메시지와 방 목록을 무효화한다', async () => {
+    const other = { ...message, id: 2 };
+    respond('');
+    const queryClient = newQueryClient();
+    queryClient.setQueryData(chatKeys.messages(7), {
+      messages: [other, message],
+      nextCursor: null,
+    });
+    const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
+    const { result } = await renderHook(() => useDeleteChatMessageMutation(), {
+      wrapper: wrapperWith(queryClient),
+    });
+
+    await act(async () => {
+      await result.current.mutateAsync({ roomId: 7, messageId: 1 });
+    });
+    expect(queryClient.getQueryData(chatKeys.messages(7))).toEqual({
+      messages: [other, { ...message, isDeleted: true }],
       nextCursor: null,
     });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: chatKeys.messages(7), exact: true });

@@ -6,6 +6,7 @@ const message = (id: number, isMine: boolean, createdAt: Date) => ({
   isMine,
   isRead: true,
   isEdited: false,
+  isDeleted: false,
   createdAt,
 });
 

@@ -3,6 +3,7 @@ import {
   CHAT_POLL_INTERVAL,
   chatQueries,
   reportQueries,
+  useDeleteChatMessageMutation,
   useEditChatMessageMutation,
   useMarkChatRoomReadMutation,
   useSendChatMessageMutation,
@@ -59,6 +60,8 @@ export interface UseChatRoomResult {
   isSending: boolean;
   /** 내 메시지를 고친다. 실패하면 `ApiError` 를 던진다. */
   edit: (messageId: number, content: string) => Promise<void>;
+  /** 내 메시지를 지운다. 실패하면 `ApiError` 를 던진다. */
+  remove: (messageId: number) => Promise<void>;
   /** 에러 화면의 "다시 시도" */
   refetch: () => void;
 }
@@ -126,6 +129,14 @@ export function useChatRoom(
     [roomId, editMessage],
   );
 
+  const { mutateAsync: deleteMessage } = useDeleteChatMessageMutation();
+  const remove = useCallback(
+    async (messageId: number) => {
+      await deleteMessage({ roomId, messageId });
+    },
+    [roomId, deleteMessage],
+  );
+
   const { refetch: refetchRoom } = roomQuery;
   const { refetch: refetchMessages } = messagesQuery;
   const refetch = useCallback(() => {
@@ -149,6 +160,7 @@ export function useChatRoom(
     send,
     isSending,
     edit,
+    remove,
     refetch,
   };
 }

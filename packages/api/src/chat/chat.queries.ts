@@ -9,6 +9,7 @@ import {
 import type { ApiError } from '../client';
 import {
   createChatRoom,
+  deleteChatMessage,
   editChatMessage,
   fetchChatMessages,
   fetchChatPartners,
@@ -109,6 +110,40 @@ export function useEditChatMessageMutation(): UseMutationResult<
           ? {
               ...prev,
               messages: prev.messages.map((item) => (item.id === message.id ? message : item)),
+            }
+          : prev,
+      );
+      void queryClient.invalidateQueries({ queryKey: messagesKey, exact: true });
+      void queryClient.invalidateQueries({ queryKey: chatKeys.rooms(), exact: true });
+    },
+  });
+}
+
+export interface DeleteChatMessageVariables {
+  roomId: number;
+  messageId: number;
+}
+
+export function useDeleteChatMessageMutation(): UseMutationResult<
+  void,
+  ApiError,
+  DeleteChatMessageVariables
+> {
+  const queryClient = useQueryClient();
+  return useMutation<void, ApiError, DeleteChatMessageVariables>({
+    mutationFn: ({ roomId, messageId }) => deleteChatMessage(roomId, messageId),
+    // 재조회를 기다리지 않고 그 자리를 바로 삭제된 메시지로 바꾼다(서버도 soft delete 라 자리는 남는다).
+    // 마지막 메시지를 지웠을 수 있어 채팅 목록도 다시 받는다.
+    onSuccess: async (_result, { roomId, messageId }) => {
+      const messagesKey = chatQueries.messages(roomId).queryKey;
+      await queryClient.cancelQueries({ queryKey: messagesKey, exact: true });
+      queryClient.setQueryData(messagesKey, (prev) =>
+        prev
+          ? {
+              ...prev,
+              messages: prev.messages.map((item) =>
+                item.id === messageId ? { ...item, isDeleted: true } : item,
+              ),
             }
           : prev,
       );

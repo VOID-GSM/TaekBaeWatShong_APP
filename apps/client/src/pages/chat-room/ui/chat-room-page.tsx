@@ -41,10 +41,14 @@ export function ChatRoomPage({ roomId, onBack }: ChatRoomPageProps) {
   const { colors } = useTheme();
   const listRef = useRef<SectionList<ChatBubbleItem, DateSection>>(null);
   const isFocused = useScreenFocused();
-  const { room, sections, isPending, error, send, edit, refetch } = useChatRoom(roomId, isFocused);
-  const actions = useMessageActions({ send, edit });
-  const partner = useMemo(() => (room ? toPartnerDisplay(room.partner) : undefined), [room]);
+  const { room, sections, isPending, error, send, edit, remove, refetch } = useChatRoom(
+    roomId,
+    isFocused,
+  );
+  // 전송·수정·삭제 실패 문구. 입력창 위에 보여 준다.
   const [sendError, setSendError] = useState<string | null>(null);
+  const actions = useMessageActions({ send, edit, remove, onError: setSendError });
+  const partner = useMemo(() => (room ? toPartnerDisplay(room.partner) : undefined), [room]);
 
   const listSections = useMemo<DateSection[]>(
     () =>
@@ -64,7 +68,9 @@ export function ChatRoomPage({ roomId, onBack }: ChatRoomPageProps) {
       <ChatBubble
         item={item}
         sender={sender}
-        onLongPress={item.message.isMine ? () => openMenu(item.message) : undefined}
+        onLongPress={
+          item.message.isMine && !item.message.isDeleted ? () => openMenu(item.message) : undefined
+        }
       />
     ),
     [sender, openMenu],
@@ -183,7 +189,7 @@ export function ChatRoomPage({ roomId, onBack }: ChatRoomPageProps) {
         />
       </KeyboardAvoidingView>
       <ActionSheet
-        visible={actions.menuTarget !== null}
+        visible={actions.isMenuOpen}
         options={actions.menuOptions}
         onClose={actions.closeMenu}
         accessibilityLabel="메시지 메뉴"
