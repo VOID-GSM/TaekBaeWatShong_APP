@@ -2,9 +2,11 @@ import { CHAT_POLL_INTERVAL, chatQueries } from '@taekbae/api';
 import { useQuery } from '@tanstack/react-query';
 import { usePathname, useRouter } from 'expo-router';
 import { TabList, Tabs, TabSlot, TabTrigger } from 'expo-router/ui';
+import { useCallback } from 'react';
 import { StyleSheet } from 'react-native';
 
 import { useOpenLostReportCount } from '@/entities/lost-report';
+import { IncomingChatBanner, useIncomingChatAlert } from '@/features/incoming-chat-alert';
 import { chatXml } from '@/shared/assets/chat';
 import { flagXml } from '@/shared/assets/flag';
 import { homeXml } from '@/shared/assets/home';
@@ -20,14 +22,23 @@ export default function TabsLayout() {
   // 빨간 점은 "확인하지 않은 신고"가 아니라 "아직 채팅을 시작하지 않은 신고가 있다"는 뜻이다(읽음 여부는 서버에 없다).
   const hasNewReports = (useOpenLostReportCount() ?? 0) > 0;
   // 채팅 목록 화면과 같은 쿼리. 다른 탭에 있어도 새 메시지를 알 수 있게 폴링한다.
-  const { data: hasUnreadChats = false } = useQuery({
+  const { data: chatRooms } = useQuery({
     ...chatQueries.rooms(),
     refetchInterval: CHAT_POLL_INTERVAL.rooms,
-    select: (data) => data.totalUnreadCount > 0,
   });
 
   const router = useRouter();
   const pathname = usePathname();
+
+  // 채팅 목록에서는 새 메시지가 목록에 바로 보이므로 배너를 띄우지 않는다. 보고 있는 방은 훅이 거른다.
+  const incomingChat = useIncomingChatAlert(chatRooms?.rooms, {
+    suppressed: pathname === '/chats',
+  });
+  const openChatRoom = useCallback(
+    (roomId: number) =>
+      router.navigate({ pathname: '/chats/[roomId]', params: { roomId: String(roomId) } }),
+    [router],
+  );
 
   // 이미 홈 탭에 있으면 탭을 눌러도 이동하지 않으므로, 홈 안쪽 화면에서는 홈으로 되돌린다.
   const handleHomePress = () => {
@@ -54,10 +65,19 @@ export default function TabsLayout() {
           </TabTrigger>
           {/* 채팅 목록 → 채팅방은 탭 안의 스택(chats/_layout)이라 채팅방에서도 탭 바가 보인다. */}
           <TabTrigger name="chats" href="/chats" asChild>
-            <MainTabButton icon={chatXml} label="채팅" showDot={hasUnreadChats} />
+            <MainTabButton
+              icon={chatXml}
+              label="채팅"
+              badgeCount={chatRooms?.totalUnreadCount ?? 0}
+            />
           </TabTrigger>
         </MainTabBar>
       </TabList>
+      <IncomingChatBanner
+        alert={incomingChat.alert}
+        onOpen={openChatRoom}
+        onDismiss={incomingChat.dismiss}
+      />
     </Tabs>
   );
 }
