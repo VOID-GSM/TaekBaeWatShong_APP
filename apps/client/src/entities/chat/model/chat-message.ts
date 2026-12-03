@@ -7,6 +7,8 @@ export interface ChatBubbleMessage {
   isRead: boolean;
   /** 보낸 뒤 고친 메시지면 `(수정됨)` 을 붙인다. */
   isEdited: boolean;
+  /** 삭제된 메시지면 내용 대신 `삭제된 메시지입니다` 를 보여 준다. */
+  isDeleted: boolean;
   /** 기기 로컬 시각 */
   createdAt: Date;
 }

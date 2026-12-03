@@ -40,6 +40,12 @@ describe('toChatRoomSummary', () => {
     expect(summary.lastMessage).toBe('');
     expect(summary.lastMessageAt).toBeNull();
   });
+
+  it('마지막 메시지가 삭제됐으면 미리보기를 안내 문구로 바꾼다', () => {
+    expect(toChatRoomSummary({ ...room, isLastMessageDeleted: true }, now).lastMessage).toBe(
+      '삭제된 메시지입니다',
+    );
+  });
 });
 
 describe('toChatMessages', () => {
@@ -52,6 +58,7 @@ describe('toChatMessages', () => {
     isMine,
     isRead: true,
     isEdited: false,
+    isDeleted: false,
     createdAt,
   });
 
@@ -67,6 +74,7 @@ describe('toChatMessages', () => {
         isMine: false,
         isRead: true,
         isEdited: false,
+        isDeleted: false,
         createdAt: new Date(2026, 6, 6, 15, 30, 0),
       },
       {
@@ -75,6 +83,7 @@ describe('toChatMessages', () => {
         isMine: true,
         isRead: true,
         isEdited: false,
+        isDeleted: false,
         createdAt: new Date(2026, 6, 6, 15, 31, 0),
       },
     ]);

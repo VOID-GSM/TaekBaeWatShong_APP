@@ -3,6 +3,7 @@ import { localDateTimeToDate } from '@taekbae/utils';
 
 import type { ChatBubbleMessage, ChatRoomSummary } from '../model/chat';
 import { formatRelativeTime } from './format';
+import { DELETED_MESSAGE_TEXT } from './message-policy';
 
 /** 모르는 역할(서버에 새로 추가된 값)은 라벨 없이 이름만 보여 준다. */
 const ROLE_LABEL: Partial<Record<string, string>> = {
@@ -21,7 +22,7 @@ export function toChatRoomSummary(room: ChatRoom, now: Date = new Date()): ChatR
     id: room.id,
     partnerName: room.partner.name,
     partnerLabel: room.partner.studentNumber || (ROLE_LABEL[room.partner.role] ?? ''),
-    lastMessage: room.lastMessage ?? '',
+    lastMessage: room.isLastMessageDeleted ? DELETED_MESSAGE_TEXT : (room.lastMessage ?? ''),
     lastMessageAt: room.lastMessageAt ? formatRelativeTime(toDate(room.lastMessageAt), now) : null,
     unreadCount: room.unreadCount,
   };
@@ -36,6 +37,7 @@ export function toChatMessages(messages: readonly ChatMessage[]): ChatBubbleMess
       isMine: message.isMine,
       isRead: message.isRead,
       isEdited: message.isEdited ?? false,
+      isDeleted: message.isDeleted ?? false,
       createdAt: toDate(message.createdAt),
     }))
     .reverse();

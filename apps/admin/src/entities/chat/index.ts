@@ -1,6 +1,11 @@
 export { formatChatTime, formatRelativeTime } from './lib/format';
 export { toChatMessages, toChatRoomSummary } from './lib/from-api';
 export { toChatBubbleItems } from './lib/group-messages';
+export {
+  canDeleteChatMessage,
+  canEditChatMessage,
+  DELETED_MESSAGE_TEXT,
+} from './lib/message-policy';
 export { splitChatRooms } from './lib/split-rooms';
 export type { ChatBubbleItem, ChatBubbleMessage, ChatRoomSummary } from './model/chat';
 export { ChatAvatar, type ChatAvatarProps } from './ui/chat-avatar';

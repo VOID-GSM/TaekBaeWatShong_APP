@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import { BrandSurface, makeStyles, Typography } from '@/shared/ui';
 
 import { formatChatTime } from '../lib/format';
+import { DELETED_MESSAGE_TEXT } from '../lib/message-policy';
 import type { ChatBubbleItem } from '../model/chat';
 import { ChatAvatar } from './chat-avatar';
 
@@ -30,24 +31,25 @@ export function ChatBubble({ item, sender, onLongPress }: ChatBubbleProps) {
   const { message, isFirstInGroup, showTime } = item;
   const time = formatChatTime(message.createdAt);
   const showUnread = message.isMine && !message.isRead;
+  const isEdited = message.isEdited && !message.isDeleted;
   const a11yLabel = [
     message.isMine ? '내 메시지' : sender?.name,
-    message.content,
-    message.isEdited ? '수정됨' : null,
+    message.isDeleted ? DELETED_MESSAGE_TEXT : message.content,
+    isEdited ? '수정됨' : null,
     time,
     showUnread ? '안 읽음' : null,
   ]
     .filter(Boolean)
     .join(', ');
 
-  const meta = (showTime || showUnread || message.isEdited) && (
+  const meta = (showTime || showUnread || isEdited) && (
     <View style={[styles.meta, message.isMine && styles.metaMine]}>
       {showUnread && (
         <Typography variant="caption" color="textBrand">
           1
         </Typography>
       )}
-      {message.isEdited && (
+      {isEdited && (
         <Typography variant="caption" color="textTertiary">
           (수정됨)
         </Typography>
@@ -57,6 +59,24 @@ export function ChatBubble({ item, sender, onLongPress }: ChatBubbleProps) {
           {time}
         </Typography>
       )}
+    </View>
+  );
+
+  // 삭제된 메시지는 보낸 사람과 상관없이 흐린 말풍선에 안내 문구만 보여 준다.
+  const deletedBubble = message.isDeleted && (
+    <View
+      style={[
+        styles.bubble,
+        styles.bubbleDeleted,
+        message.isMine ? styles.bubbleMine : styles.bubbleOther,
+        message.isMine && !isFirstInGroup && styles.bubbleMineContinued,
+        !message.isMine && !isFirstInGroup && styles.bubbleOtherContinued,
+        styles.bubbleDeletedSurface,
+      ]}
+    >
+      <Typography variant="caption" color="textTertiary">
+        {DELETED_MESSAGE_TEXT}
+      </Typography>
     </View>
   );
 
@@ -74,22 +94,24 @@ export function ChatBubble({ item, sender, onLongPress }: ChatBubbleProps) {
         style={[styles.row, styles.rowMine, !isFirstInGroup && styles.rowContinued]}
       >
         {meta}
-        <Pressable
-          disabled={onLongPress === undefined}
-          onLongPress={onLongPress}
-          style={({ pressed }) => [styles.pressable, pressed && styles.pressed]}
-        >
-          <BrandSurface
-            angle={BUBBLE_GRADIENT_ANGLE}
-            style={[
-              styles.bubble,
-              styles.bubbleMine,
-              !isFirstInGroup && styles.bubbleMineContinued,
-            ]}
+        {deletedBubble || (
+          <Pressable
+            disabled={onLongPress === undefined}
+            onLongPress={onLongPress}
+            style={({ pressed }) => [styles.pressable, pressed && styles.pressed]}
           >
-            <Typography color="textOnBrand">{message.content}</Typography>
-          </BrandSurface>
-        </Pressable>
+            <BrandSurface
+              angle={BUBBLE_GRADIENT_ANGLE}
+              style={[
+                styles.bubble,
+                styles.bubbleMine,
+                !isFirstInGroup && styles.bubbleMineContinued,
+              ]}
+            >
+              <Typography color="textOnBrand">{message.content}</Typography>
+            </BrandSurface>
+          </Pressable>
+        )}
       </View>
     );
   }
@@ -114,15 +136,17 @@ export function ChatBubble({ item, sender, onLongPress }: ChatBubbleProps) {
           </Typography>
         )}
         <View style={styles.otherLine}>
-          <View
-            style={[
-              styles.bubble,
-              styles.bubbleOther,
-              !isFirstInGroup && styles.bubbleOtherContinued,
-            ]}
-          >
-            <Typography>{message.content}</Typography>
-          </View>
+          {deletedBubble || (
+            <View
+              style={[
+                styles.bubble,
+                styles.bubbleOther,
+                !isFirstInGroup && styles.bubbleOtherContinued,
+              ]}
+            >
+              <Typography>{message.content}</Typography>
+            </View>
+          )}
           {meta}
         </View>
       </View>
@@ -161,4 +185,6 @@ const useStyles = makeStyles(({ borderWidth, colors, opacity, radius, size, spac
     backgroundColor: colors.bgSurface,
   },
   bubbleOtherContinued: { borderTopLeftRadius: radius.xs },
+  bubbleDeleted: { borderWidth: borderWidth.thin, borderColor: colors.borderDefault },
+  bubbleDeletedSurface: { backgroundColor: colors.bgNeutralSoft },
 }));
