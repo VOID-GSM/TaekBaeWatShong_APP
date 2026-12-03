@@ -51,6 +51,10 @@ export const chatMessageSchema = z.object({
   isMine: z.boolean(),
   isRead: z.boolean(),
   createdAt: serverDateTimeSchema,
+  /** 수정된 메시지인지. 수정 API 이전 서버는 보내지 않으므로 없으면 수정 안 됨으로 본다. */
+  isEdited: z.boolean().nullish(),
+  /** 마지막으로 수정한 시각. 수정하지 않았으면 없다. */
+  updatedAt: serverDateTimeSchema.nullish(),
 });
 
 /** `GET /chat/rooms/{roomId}/messages` 응답. 최신 메시지가 앞에 온다. */
@@ -73,14 +77,17 @@ export const chatReadResultSchema = z.object({
   unreadCount: z.number(),
 });
 
+const chatMessageContentSchema = z
+  .string()
+  .trim()
+  .min(1, '메시지 내용을 입력해주세요.')
+  .max(1000, '메시지는 1000자까지 입력할 수 있습니다.');
+
 /** `POST /chat/rooms/{roomId}/messages` 요청. 서버 검증과 같은 규칙. */
-export const sendChatMessageRequestSchema = z.object({
-  content: z
-    .string()
-    .trim()
-    .min(1, '메시지 내용을 입력해주세요.')
-    .max(1000, '메시지는 1000자까지 입력할 수 있습니다.'),
-});
+export const sendChatMessageRequestSchema = z.object({ content: chatMessageContentSchema });
+
+/** `PATCH /chat/rooms/{roomId}/messages/{messageId}` 요청. 보낼 때와 같은 규칙. */
+export const editChatMessageRequestSchema = z.object({ content: chatMessageContentSchema });
 
 export interface ChatMessageListParams {
   cursor?: number;
@@ -102,3 +109,4 @@ export type ChatMessageList = z.infer<typeof chatMessageListSchema>;
 export type ChatPartnerList = z.infer<typeof chatPartnerListSchema>;
 export type ChatReadResult = z.infer<typeof chatReadResultSchema>;
 export type SendChatMessageRequest = z.infer<typeof sendChatMessageRequestSchema>;
+export type EditChatMessageRequest = z.infer<typeof editChatMessageRequestSchema>;
