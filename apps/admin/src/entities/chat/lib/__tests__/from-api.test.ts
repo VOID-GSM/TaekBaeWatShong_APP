@@ -60,8 +60,20 @@ describe('toChatMessages', () => {
       message(1, '2026-07-06T15:30:00', false),
     ]);
     expect(result).toEqual([
-      { id: 1, content: 'm1', isMine: false, createdAt: new Date(2026, 6, 6, 15, 30, 0) },
-      { id: 2, content: 'm2', isMine: true, createdAt: new Date(2026, 6, 6, 15, 31, 0) },
+      {
+        id: 1,
+        content: 'm1',
+        isMine: false,
+        isRead: true,
+        createdAt: new Date(2026, 6, 6, 15, 30, 0),
+      },
+      {
+        id: 2,
+        content: 'm2',
+        isMine: true,
+        isRead: true,
+        createdAt: new Date(2026, 6, 6, 15, 31, 0),
+      },
     ]);
   });
 });

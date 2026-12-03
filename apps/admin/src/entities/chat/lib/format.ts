@@ -15,3 +15,11 @@ export function formatRelativeTime(date: Date, now: Date = new Date()): string {
   if (date >= startOfYesterday) return '어제';
   return `${pad(date.getMonth() + 1)}.${pad(date.getDate())}`;
 }
+
+/** 말풍선 옆 보낸 시간: `오전 9:05` · `오후 3:12` · `오후 12:00`. 기기 시각 기준. */
+export function formatChatTime(date: Date): string {
+  const hours = date.getHours();
+  const period = hours < 12 ? '오전' : '오후';
+  const hour12 = hours % 12 === 0 ? 12 : hours % 12;
+  return `${period} ${hour12}:${pad(date.getMinutes())}`;
+}
