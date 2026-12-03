@@ -32,6 +32,8 @@ export const chatRoomSchema = z.object({
   partner: chatPartnerSchema,
   lastMessage: z.string().nullish(),
   lastMessageAt: serverDateTimeSchema.nullish(),
+  /** 마지막 메시지가 삭제된 메시지인지. 목록 미리보기를 `삭제된 메시지입니다` 로 바꾼다. */
+  isLastMessageDeleted: z.boolean().nullish(),
   unreadCount: z.number(),
   createdAt: serverDateTimeSchema,
 });
@@ -55,7 +57,12 @@ export const chatMessageSchema = z.object({
   isEdited: z.boolean().nullish(),
   /** 마지막으로 수정한 시각. 수정하지 않았으면 없다. */
   updatedAt: serverDateTimeSchema.nullish(),
+  /** 삭제된(soft delete) 메시지인지. 삭제된 자리에는 `삭제된 메시지입니다` 를 보여 준다. */
+  isDeleted: z.boolean().nullish(),
 });
+
+/** 내 메시지는 보낸 뒤 이 시간(분) 안에만 지울 수 있다. 서버도 같은 기준으로 검증한다. */
+export const CHAT_MESSAGE_DELETABLE_MINUTES = 5;
 
 /** `GET /chat/rooms/{roomId}/messages` 응답. 최신 메시지가 앞에 온다. */
 export const chatMessageListSchema = z.object({

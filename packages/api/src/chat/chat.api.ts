@@ -53,6 +53,14 @@ export async function editChatMessage(roomId: number, messageId: number, content
   return parseResponse(chatMessageSchema, data);
 }
 
+/**
+ * 내가 보낸 메시지를 지운다(soft delete). 보낸 뒤 `CHAT_MESSAGE_DELETABLE_MINUTES` 분이 지났으면 서버가 거절한다.
+ * 응답 본문은 쓰지 않는다 — 화면은 삭제 성공 후 목록을 다시 받는다.
+ */
+export async function deleteChatMessage(roomId: number, messageId: number): Promise<void> {
+  await api().delete(`/chat/rooms/${roomId}/messages/${messageId}`);
+}
+
 export async function markChatRoomRead(roomId: number) {
   const { data } = await api().patch(`/chat/rooms/${roomId}/read`);
   return parseResponse(chatReadResultSchema, data);
