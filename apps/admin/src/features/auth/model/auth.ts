@@ -23,6 +23,26 @@ import { useAdminAuthStore } from './auth-store';
 /** API 요청마다 SecureStore 를 읽지 않도록 로그인·복원한 세션을 메모리에 둔다. */
 let currentSession: AdminSession | null = null;
 
+/**
+ * 로그아웃할 때 할 정리 작업(예: 이 기기의 푸시 토큰 삭제). 로그아웃한 세션의 액세스 토큰을 넘긴다 — 만료됐을 수 있다.
+ * 다른 기능(feature)을 직접 import 하지 않도록 앱 계층(app/providers)에서 주입한다.
+ * 로그아웃은 이 작업을 기다리지 않는다 — 네트워크가 느려도 화면이 바로 로그인으로 넘어가게.
+ */
+type LogoutCleanup = (accessToken: string) => Promise<void>;
+let logoutCleanup: LogoutCleanup | null = null;
+
+export function setLogoutCleanup(cleanup: LogoutCleanup | null): void {
+  logoutCleanup = cleanup;
+}
+
+/** 정리 작업을 기다리지 않고 시작만 한다. 실패해도 로그아웃에는 영향이 없다. */
+function startLogoutCleanup(session: AdminSession | null): void {
+  if (!session || !logoutCleanup) return;
+  logoutCleanup(session.accessToken).catch(() => {
+    // 실패해도 로그아웃은 이미 끝났다.
+  });
+}
+
 function getErrorMessage(error: unknown): string {
   return error instanceof AuthError
     ? error.message
@@ -65,6 +85,8 @@ async function restoreSession(): Promise<AdminSession | null> {
       sessionExpiry.cancel();
       if (session) {
         await clearStoredAdminSession();
+        // 앱을 꺼 둔 사이 만료된 세션도 로그아웃과 같다. 스플래시를 늦추지 않게 기다리지 않는다.
+        startLogoutCleanup(session);
       }
       useAdminAuthStore.getState().clear();
       return null;
@@ -141,4 +163,6 @@ export async function logoutAdmin(): Promise<void> {
   }
 
   useAdminAuthStore.getState().clear();
+  // 토큰은 위에서 잡아 뒀으니 세션을 지운 뒤에 시작해도 된다.
+  startLogoutCleanup(session);
 }
