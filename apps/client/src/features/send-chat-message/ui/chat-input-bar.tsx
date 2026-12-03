@@ -83,38 +83,43 @@ export function ChatInputBar({ onSend, disabled = false, style }: ChatInputBarPr
 /** 입력칸이 여러 줄로 늘어날 때 멈추는 줄 수 */
 const MAX_LINES = 4;
 
-const useStyles = makeStyles(({ colors, opacity, radius, size, spacing, typography }) => {
-  const text = typography.bodyMStrong;
-  // 한 줄일 때 글자가 입력칸 높이 가운데에 오도록 위아래 여백을 정한다.
-  const paddingVertical = (size.chatInput - text.lineHeight) / 2;
+const useStyles = makeStyles(
+  ({ borderWidth, colors, opacity, radius, size, spacing, typography }) => {
+    const text = typography.bodyM;
+    // 한 줄일 때 글자가 입력칸 높이 가운데에 오도록 위아래 여백을 정한다.
+    const paddingVertical = (size.chatInput - text.lineHeight) / 2;
 
-  return {
-    container: {
-      flexDirection: 'row',
-      alignItems: 'flex-end',
-      gap: spacing.sm,
-      padding: spacing.md,
-      backgroundColor: colors.bgSurface,
-    },
-    field: {
-      flex: 1,
-      minHeight: size.chatInput,
-      maxHeight: text.lineHeight * MAX_LINES + paddingVertical * 2,
-      paddingHorizontal: spacing.lg,
-      paddingVertical,
-      textAlignVertical: 'center',
-      borderRadius: size.chatInput / 2,
-      backgroundColor: colors.bgNeutralSoft,
-      color: colors.textPrimary,
-      ...text,
-    },
-    send: {
-      width: size.chatInput,
-      height: size.chatInput,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderRadius: radius.full,
-    },
-    pressed: { opacity: opacity.pressed },
-  };
-});
+    return {
+      container: {
+        flexDirection: 'row',
+        alignItems: 'flex-end',
+        gap: spacing.sm,
+        padding: spacing.md,
+        // 대화 목록과 입력 영역을 구분한다.
+        borderTopWidth: borderWidth.thin,
+        borderTopColor: colors.borderDefault,
+        backgroundColor: colors.bgSurface,
+      },
+      field: {
+        flex: 1,
+        minHeight: size.chatInput,
+        maxHeight: text.lineHeight * MAX_LINES + paddingVertical * 2,
+        paddingHorizontal: spacing.lg,
+        paddingVertical,
+        textAlignVertical: 'center',
+        borderRadius: size.chatInput / 2,
+        backgroundColor: colors.bgNeutralSoft,
+        color: colors.textPrimary,
+        ...text,
+      },
+      send: {
+        width: size.chatInput,
+        height: size.chatInput,
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderRadius: radius.full,
+      },
+      pressed: { opacity: opacity.pressed },
+    };
+  },
+);
