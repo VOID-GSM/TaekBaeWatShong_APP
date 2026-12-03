@@ -1,1 +1,6 @@
-export { CHAT_MESSAGE_MAX_LENGTH, ChatInputBar, type ChatInputBarProps } from './ui/chat-input-bar';
+export {
+  CHAT_MESSAGE_MAX_LENGTH,
+  ChatInputBar,
+  type ChatInputBarProps,
+  type ChatInputEditing,
+} from './ui/chat-input-bar';

@@ -3,12 +3,14 @@ import {
   chatKeys,
   configureApi,
   createChatRoom,
+  editChatMessage,
   fetchChatMessages,
   fetchChatPartners,
   fetchChatRooms,
   markChatRoomRead,
   reportKeys,
   sendChatMessage,
+  useEditChatMessageMutation,
   useMarkChatRoomReadMutation,
   useSendChatMessageMutation,
 } from '@taekbae/api';
@@ -142,6 +144,24 @@ describe('chat 요청 함수', () => {
     expect(adapter).not.toHaveBeenCalled();
   });
 
+  it('PATCH /chat/rooms/{roomId}/messages/{messageId} 로 고친 내용을 보내고 수정 여부를 받는다', async () => {
+    const edited = {
+      ...message,
+      content: '수정했어요',
+      isEdited: true,
+      updatedAt: '2026-07-06T15:32:00',
+    };
+    respond(edited);
+    await expect(editChatMessage(7, 1, '  수정했어요 ')).resolves.toEqual(edited);
+    expect(lastConfig()?.method).toBe('patch');
+    expect(lastConfig()?.url).toBe('/chat/rooms/7/messages/1');
+    expect(JSON.parse(String(lastConfig()?.data))).toEqual({ content: '수정했어요' });
+
+    adapter.mockClear();
+    await expect(editChatMessage(7, 1, '  ')).rejects.toThrow('메시지 내용을 입력해주세요.');
+    expect(adapter).not.toHaveBeenCalled();
+  });
+
   it('PATCH /chat/rooms/{id}/read', async () => {
     respond({ roomId: 7, readCount: 1, unreadCount: 0 });
     await expect(markChatRoomRead(7)).resolves.toEqual({ roomId: 7, readCount: 1, unreadCount: 0 });
@@ -171,6 +191,31 @@ describe('chat mutation 훅', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: chatKeys.messages(7), exact: true });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: chatKeys.rooms(), exact: true });
     expect(invalidate).not.toHaveBeenCalledWith({ queryKey: reportKeys.all });
+  });
+
+  it('메시지를 고치면 목록의 그 메시지를 응답으로 바꾸고 그 방 메시지와 방 목록을 무효화한다', async () => {
+    const other = { ...message, id: 2, content: '다른 메시지' };
+    const edited = { ...message, content: '수정했어요', isEdited: true };
+    respond(edited);
+    const queryClient = newQueryClient();
+    queryClient.setQueryData(chatKeys.messages(7), {
+      messages: [other, message],
+      nextCursor: null,
+    });
+    const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
+    const { result } = await renderHook(() => useEditChatMessageMutation(), {
+      wrapper: wrapperWith(queryClient),
+    });
+
+    await act(async () => {
+      await result.current.mutateAsync({ roomId: 7, messageId: 1, content: '수정했어요' });
+    });
+    expect(queryClient.getQueryData(chatKeys.messages(7))).toEqual({
+      messages: [other, edited],
+      nextCursor: null,
+    });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: chatKeys.messages(7), exact: true });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: chatKeys.rooms(), exact: true });
   });
 
   it('읽음 처리하면 방 목록과 그 방을 무효화한다', async () => {

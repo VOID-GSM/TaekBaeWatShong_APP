@@ -9,6 +9,7 @@ import {
 import type { ApiError } from '../client';
 import {
   createChatRoom,
+  editChatMessage,
   fetchChatMessages,
   fetchChatPartners,
   fetchChatRoom,
@@ -76,6 +77,39 @@ export function useSendChatMessageMutation(): UseMutationResult<
       queryClient.setQueryData(messagesKey, (prev) =>
         prev
           ? { ...prev, messages: [message, ...prev.messages.filter(({ id }) => id !== message.id)] }
+          : prev,
+      );
+      void queryClient.invalidateQueries({ queryKey: messagesKey, exact: true });
+      void queryClient.invalidateQueries({ queryKey: chatKeys.rooms(), exact: true });
+    },
+  });
+}
+
+export interface EditChatMessageVariables {
+  roomId: number;
+  messageId: number;
+  content: string;
+}
+
+export function useEditChatMessageMutation(): UseMutationResult<
+  ChatMessage,
+  ApiError,
+  EditChatMessageVariables
+> {
+  const queryClient = useQueryClient();
+  return useMutation<ChatMessage, ApiError, EditChatMessageVariables>({
+    mutationFn: ({ roomId, messageId, content }) => editChatMessage(roomId, messageId, content),
+    // 보낼 때처럼 응답으로 그 자리의 메시지를 바로 바꾸고, 진행 중인 폴링이 덮어쓰지 않게 먼저 취소한다.
+    // 마지막 메시지를 고쳤을 수 있어 채팅 목록도 다시 받는다.
+    onSuccess: async (message, { roomId }) => {
+      const messagesKey = chatQueries.messages(roomId).queryKey;
+      await queryClient.cancelQueries({ queryKey: messagesKey, exact: true });
+      queryClient.setQueryData(messagesKey, (prev) =>
+        prev
+          ? {
+              ...prev,
+              messages: prev.messages.map((item) => (item.id === message.id ? message : item)),
+            }
           : prev,
       );
       void queryClient.invalidateQueries({ queryKey: messagesKey, exact: true });

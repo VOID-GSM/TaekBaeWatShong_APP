@@ -5,6 +5,8 @@ export interface ChatBubbleMessage {
   isMine: boolean;
   /** 받는 사람이 읽었는지. 내 메시지에만 `1` 로 보여 준다. */
   isRead: boolean;
+  /** 보낸 뒤 고친 메시지면 `(수정됨)` 을 붙인다. */
+  isEdited: boolean;
   /** 기기 로컬 시각 */
   createdAt: Date;
 }

@@ -52,6 +52,7 @@ function result(overrides: Partial<UseChatRoomResult> = {}): UseChatRoomResult {
     error: null,
     send: jest.fn().mockResolvedValue(undefined),
     isSending: false,
+    edit: jest.fn().mockResolvedValue(undefined),
     refetch: jest.fn(),
     ...overrides,
   };
@@ -67,9 +68,17 @@ describe('ChatRoomPage', () => {
             content: '패딩이 안 보여요',
             isMine: false,
             isRead: true,
+            isEdited: false,
             createdAt: new Date(),
           },
-          { id: 2, content: '확인해볼게요!', isMine: true, isRead: true, createdAt: new Date() },
+          {
+            id: 2,
+            content: '확인해볼게요!',
+            isMine: true,
+            isRead: true,
+            isEdited: false,
+            createdAt: new Date(),
+          },
         ],
       }),
     );
@@ -128,6 +137,35 @@ describe('ChatRoomPage', () => {
 
     expect(await screen.findByText('메시지를 보내지 못했어요. 네트워크 오류')).toBeOnTheScreen();
     expect(input).toHaveDisplayValue('안녕하세요');
+  });
+
+  it('내 말풍선을 길게 눌러 수정하면 고친 내용으로 edit 를 부르고, 상대 말풍선은 메뉴가 없다', async () => {
+    const edit = jest.fn().mockResolvedValue(undefined);
+    const base = { isRead: true, isEdited: false, createdAt: new Date(2026, 6, 6, 15, 30) };
+    mockUseChatRoom.mockReturnValue(
+      result({
+        edit,
+        messages: [
+          { ...base, id: 1, content: '패딩이 안 보여요', isMine: false },
+          { ...base, id: 2, content: '확인해볼게요', isMine: true },
+        ],
+      }),
+    );
+    await render(<ChatRoomPage roomId={1} onBack={jest.fn()} />);
+
+    await fireEvent(screen.getByText('패딩이 안 보여요'), 'longPress');
+    expect(screen.queryByRole('menuitem', { name: '수정' })).toBeNull();
+
+    await fireEvent(screen.getByText('확인해볼게요'), 'longPress');
+    await fireEvent.press(screen.getByRole('menuitem', { name: '수정' }));
+    const input = screen.getByLabelText('수정할 메시지 입력');
+    expect(input).toHaveDisplayValue('확인해볼게요');
+
+    await fireEvent.changeText(input, '확인해볼게요!');
+    await fireEvent.press(screen.getByRole('button', { name: '메시지 수정 완료' }));
+
+    expect(edit).toHaveBeenCalledWith(2, '확인해볼게요!');
+    await waitFor(() => expect(screen.getByLabelText('메시지 입력')).toHaveDisplayValue(''));
   });
 
   it('뒤로가기를 누르면 onBack 을 부른다', async () => {

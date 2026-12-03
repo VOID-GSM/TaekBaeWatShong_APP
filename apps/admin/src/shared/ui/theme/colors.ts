@@ -1,6 +1,7 @@
 /** Figma 변수(color/*) 원본 값. 컴포넌트에서는 아래 의미 토큰만 쓴다. */
 const palette = {
   white: '#ffffff',
+  navy900Scrim: 'rgba(26, 31, 75, 0.4)',
   navy600: '#272e6e',
   navy700: '#20265a',
   navy900: '#1a1f4b',
@@ -40,6 +41,8 @@ export const lightColors = {
   bgWarningSoft: palette.amber100,
   /** 카드 안 보조 정보 상자 */
   bgSubtle: palette.grey25,
+  /** 바텀시트 뒤 화면을 어둡게 덮는 색. 시안에 없어 임의로 정했다(사용자 앱과 같은 값). */
+  bgScrim: palette.navy900Scrim,
   /** 세그먼트 컨트롤 트랙 */
   bgNeutralSoft: palette.grey100,
   /** 카메라 뷰파인더 배경 (카메라가 뜨기 전·권한 없음) */

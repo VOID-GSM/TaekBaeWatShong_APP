@@ -1,4 +1,4 @@
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { BrandSurface, makeStyles, Typography } from '@/shared/ui';
 
@@ -14,6 +14,8 @@ export interface ChatBubbleProps {
   item: ChatBubbleItem;
   /** 상대 메시지 묶음의 첫 말풍선 옆에 보일 이름·아바타. */
   sender?: ChatBubbleSender;
+  /** 말풍선을 길게 누르면 부른다(내 메시지의 수정·삭제 메뉴). 없으면 누를 수 없다. */
+  onLongPress?: () => void;
 }
 
 // Figma 말풍선 채움 각도 (270×70 비율)
@@ -23,7 +25,7 @@ const BUBBLE_GRADIENT_ANGLE = 166.46;
  * 내 메시지는 오른쪽 브랜드 그라디언트, 상대 메시지는 왼쪽 흰 말풍선.
  * 같은 사람의 연속 메시지는 간격을 좁히고, 보낸 사람 쪽 모서리를 이어 붙여 한 묶음처럼 보인다.
  */
-export function ChatBubble({ item, sender }: ChatBubbleProps) {
+export function ChatBubble({ item, sender, onLongPress }: ChatBubbleProps) {
   const styles = useStyles();
   const { message, isFirstInGroup, showTime } = item;
   const time = formatChatTime(message.createdAt);
@@ -31,17 +33,23 @@ export function ChatBubble({ item, sender }: ChatBubbleProps) {
   const a11yLabel = [
     message.isMine ? '내 메시지' : sender?.name,
     message.content,
+    message.isEdited ? '수정됨' : null,
     time,
     showUnread ? '안 읽음' : null,
   ]
     .filter(Boolean)
     .join(', ');
 
-  const meta = (showTime || showUnread) && (
+  const meta = (showTime || showUnread || message.isEdited) && (
     <View style={[styles.meta, message.isMine && styles.metaMine]}>
       {showUnread && (
         <Typography variant="caption" color="textBrand">
           1
+        </Typography>
+      )}
+      {message.isEdited && (
+        <Typography variant="caption" color="textTertiary">
+          (수정됨)
         </Typography>
       )}
       {showTime && (
@@ -57,15 +65,31 @@ export function ChatBubble({ item, sender }: ChatBubbleProps) {
       <View
         accessible
         accessibilityLabel={a11yLabel}
+        // 말풍선 묶음 전체가 한 요소라, 길게 누르기는 접근성 동작으로 연다.
+        accessibilityHint={onLongPress ? '길게 누르면 메시지 메뉴가 열립니다' : undefined}
+        accessibilityActions={
+          onLongPress ? [{ name: 'longpress', label: '메시지 메뉴' }] : undefined
+        }
+        onAccessibilityAction={onLongPress}
         style={[styles.row, styles.rowMine, !isFirstInGroup && styles.rowContinued]}
       >
         {meta}
-        <BrandSurface
-          angle={BUBBLE_GRADIENT_ANGLE}
-          style={[styles.bubble, styles.bubbleMine, !isFirstInGroup && styles.bubbleMineContinued]}
+        <Pressable
+          disabled={onLongPress === undefined}
+          onLongPress={onLongPress}
+          style={({ pressed }) => [styles.pressable, pressed && styles.pressed]}
         >
-          <Typography color="textOnBrand">{message.content}</Typography>
-        </BrandSurface>
+          <BrandSurface
+            angle={BUBBLE_GRADIENT_ANGLE}
+            style={[
+              styles.bubble,
+              styles.bubbleMine,
+              !isFirstInGroup && styles.bubbleMineContinued,
+            ]}
+          >
+            <Typography color="textOnBrand">{message.content}</Typography>
+          </BrandSurface>
+        </Pressable>
       </View>
     );
   }
@@ -106,7 +130,7 @@ export function ChatBubble({ item, sender }: ChatBubbleProps) {
   );
 }
 
-const useStyles = makeStyles(({ borderWidth, colors, radius, size, spacing }) => ({
+const useStyles = makeStyles(({ borderWidth, colors, opacity, radius, size, spacing }) => ({
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm, marginTop: spacing.lg },
   rowMine: { justifyContent: 'flex-end', alignItems: 'flex-end', gap: spacing.xs },
   // 같은 사람의 연속 메시지는 간격을 좁힌다.
@@ -114,6 +138,8 @@ const useStyles = makeStyles(({ borderWidth, colors, radius, size, spacing }) =>
   avatarSlot: { width: size.avatarBubble },
   otherColumn: { flexShrink: 1, gap: spacing.xs },
   otherLine: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.xs },
+  pressable: { flexShrink: 1 },
+  pressed: { opacity: opacity.pressed },
   meta: { flexShrink: 0, alignItems: 'flex-start' },
   metaMine: { alignItems: 'flex-end' },
   bubble: {

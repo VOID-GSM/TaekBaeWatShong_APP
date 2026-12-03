@@ -7,6 +7,7 @@ import {
   chatReadResultSchema,
   chatRoomListSchema,
   chatRoomSchema,
+  editChatMessageRequestSchema,
   sendChatMessageRequestSchema,
 } from '@taekbae/types';
 
@@ -39,6 +40,16 @@ export async function sendChatMessage(roomId: number, content: string) {
     throw new ApiError(body.error.issues[0]?.message ?? '메시지를 확인해 주세요.');
   }
   const { data } = await api().post(`/chat/rooms/${roomId}/messages`, body.data);
+  return parseResponse(chatMessageSchema, data);
+}
+
+/** 내가 보낸 메시지를 고친다. 응답은 수정된 메시지(`isEdited: true`). */
+export async function editChatMessage(roomId: number, messageId: number, content: string) {
+  const body = editChatMessageRequestSchema.safeParse({ content });
+  if (!body.success) {
+    throw new ApiError(body.error.issues[0]?.message ?? '메시지를 확인해 주세요.');
+  }
+  const { data } = await api().patch(`/chat/rooms/${roomId}/messages/${messageId}`, body.data);
   return parseResponse(chatMessageSchema, data);
 }
 

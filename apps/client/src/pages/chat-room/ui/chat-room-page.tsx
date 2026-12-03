@@ -19,9 +19,10 @@ import {
 } from '@/entities/chat';
 import { ChatInputBar } from '@/features/send-chat-message';
 import { useScreenFocused, useStickToBottom } from '@/shared/hooks';
-import { Button, makeStyles, Typography, useTheme } from '@/shared/ui';
+import { ActionSheet, Button, makeStyles, Typography, useTheme } from '@/shared/ui';
 
 import { useChatRoom } from '../model/use-chat-room';
+import { useMessageActions } from '../model/use-message-actions';
 import { ChatRoomHeader } from './chat-room-header';
 
 export interface ChatRoomPageProps {
@@ -40,7 +41,8 @@ export function ChatRoomPage({ roomId, onBack }: ChatRoomPageProps) {
   const { colors } = useTheme();
   const listRef = useRef<SectionList<ChatBubbleItem, DateSection>>(null);
   const isFocused = useScreenFocused();
-  const { room, sections, isPending, error, send, refetch } = useChatRoom(roomId, isFocused);
+  const { room, sections, isPending, error, send, edit, refetch } = useChatRoom(roomId, isFocused);
+  const actions = useMessageActions({ send, edit });
   const partner = useMemo(() => (room ? toPartnerDisplay(room.partner) : undefined), [room]);
   const [sendError, setSendError] = useState<string | null>(null);
 
@@ -56,9 +58,16 @@ export function ChatRoomPage({ roomId, onBack }: ChatRoomPageProps) {
     () => partner && { name: partner.name, isStaff: partner.isStaff },
     [partner],
   );
+  const { openMenu } = actions;
   const renderItem = useCallback<SectionListRenderItem<ChatBubbleItem, DateSection>>(
-    ({ item }) => <ChatBubble item={item} sender={sender} />,
-    [sender],
+    ({ item }) => (
+      <ChatBubble
+        item={item}
+        sender={sender}
+        onLongPress={item.message.isMine ? () => openMenu(item.message) : undefined}
+      />
+    ),
+    [sender, openMenu],
   );
 
   // scrollToLocation 은 아직 렌더되지 않은 항목(getItemLayout 없음)으로는 실패하므로,
@@ -69,21 +78,25 @@ export function ChatRoomPage({ roomId, onBack }: ChatRoomPageProps) {
   };
   const stickToBottom = useStickToBottom(scrollToEnd);
 
+  const { submit, editing } = actions;
   const handleSend = useCallback(
     async (content: string) => {
       setSendError(null);
-      // 본인이 보낸 메시지는 이전 대화를 보던 중이어도 맨 아래로 내려 보여 준다.
-      stickToBottom.scrollOnNextChange();
+      // 본인이 보낸 메시지는 이전 대화를 보던 중이어도 맨 아래로 내려 보여 준다. 수정은 제자리에서 바뀐다.
+      if (!editing) stickToBottom.scrollOnNextChange();
       try {
-        await send(content);
+        await submit(content);
       } catch (cause) {
         stickToBottom.scrollOnNextChange(false);
-        setSendError(cause instanceof Error ? cause.message : '');
+        const reason = cause instanceof Error ? cause.message : '';
+        setSendError(
+          `${editing ? '메시지를 수정하지 못했어요.' : '메시지를 보내지 못했어요.'} ${reason}`,
+        );
         // 입력창이 내용을 지우지 않도록 실패를 그대로 넘긴다.
         throw cause;
       }
     },
-    [send, stickToBottom],
+    [submit, editing, stickToBottom],
   );
 
   const renderBody = () => {
@@ -156,11 +169,25 @@ export function ChatRoomPage({ roomId, onBack }: ChatRoomPageProps) {
             accessibilityRole="alert"
             style={styles.sendError}
           >
-            {`메시지를 보내지 못했어요. ${sendError}`}
+            {sendError}
           </Typography>
         )}
-        <ChatInputBar onSend={handleSend} disabled={!canSend} />
+        <ChatInputBar
+          onSend={handleSend}
+          editing={editing}
+          onCancelEdit={() => {
+            setSendError(null);
+            actions.cancelEdit();
+          }}
+          disabled={!canSend}
+        />
       </KeyboardAvoidingView>
+      <ActionSheet
+        visible={actions.menuTarget !== null}
+        options={actions.menuOptions}
+        onClose={actions.closeMenu}
+        accessibilityLabel="메시지 메뉴"
+      />
     </SafeAreaView>
   );
 }

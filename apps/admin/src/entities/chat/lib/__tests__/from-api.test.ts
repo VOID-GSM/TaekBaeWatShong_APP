@@ -51,6 +51,7 @@ describe('toChatMessages', () => {
     content: `m${id}`,
     isMine,
     isRead: true,
+    isEdited: false,
     createdAt,
   });
 
@@ -65,6 +66,7 @@ describe('toChatMessages', () => {
         content: 'm1',
         isMine: false,
         isRead: true,
+        isEdited: false,
         createdAt: new Date(2026, 6, 6, 15, 30, 0),
       },
       {
@@ -72,6 +74,7 @@ describe('toChatMessages', () => {
         content: 'm2',
         isMine: true,
         isRead: true,
+        isEdited: false,
         createdAt: new Date(2026, 6, 6, 15, 31, 0),
       },
     ]);

@@ -47,6 +47,7 @@ const message = (id: number, isMine: boolean, createdAt: string) => ({
   content: `m${id}`,
   isMine,
   isRead: true,
+  isEdited: false,
   createdAt,
 });
 

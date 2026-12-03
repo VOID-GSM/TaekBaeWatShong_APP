@@ -2,6 +2,7 @@ import {
   ApiError,
   CHAT_POLL_INTERVAL,
   chatQueries,
+  useEditChatMessageMutation,
   useMarkChatRoomReadMutation,
   useSendChatMessageMutation,
 } from '@taekbae/api';
@@ -28,6 +29,8 @@ export interface UseChatRoomResult {
   /** 실패하면 `ApiError` 를 던진다 — 화면이 입력을 유지하고 문구를 보여 준다. */
   send: (content: string) => Promise<void>;
   isSending: boolean;
+  /** 내 메시지를 고친다. 실패하면 `ApiError` 를 던진다. */
+  edit: (messageId: number, content: string) => Promise<void>;
   /** 에러 화면의 "다시 시도" */
   refetch: () => void;
 }
@@ -79,6 +82,14 @@ export function useChatRoom(roomId: number, isFocused = true): UseChatRoomResult
     [roomId, sendMessage],
   );
 
+  const { mutateAsync: editMessage } = useEditChatMessageMutation();
+  const edit = useCallback(
+    async (messageId: number, content: string) => {
+      await editMessage({ roomId, messageId, content });
+    },
+    [roomId, editMessage],
+  );
+
   const { refetch: refetchRoom } = roomQuery;
   const { refetch: refetchMessages } = messagesQuery;
   const refetch = useCallback(() => {
@@ -102,6 +113,7 @@ export function useChatRoom(roomId: number, isFocused = true): UseChatRoomResult
     error,
     send,
     isSending,
+    edit,
     refetch,
   };
 }
