@@ -14,9 +14,17 @@ describe('toChatMessages', () => {
         content: '안녕',
         isMine: false,
         isRead: true,
+        isEdited: false,
         createdAt: new Date(2026, 6, 6, 15, 30),
       },
-      { id: 2, content: '네', isMine: true, isRead: true, createdAt: new Date(2026, 6, 6, 15, 31) },
+      {
+        id: 2,
+        content: '네',
+        isMine: true,
+        isRead: true,
+        isEdited: false,
+        createdAt: new Date(2026, 6, 6, 15, 31),
+      },
     ]);
   });
 });

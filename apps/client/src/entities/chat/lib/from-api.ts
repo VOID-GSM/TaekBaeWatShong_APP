@@ -55,6 +55,7 @@ export function toChatMessages(messages: readonly ChatMessage[]): ChatBubbleMess
       content: message.content,
       isMine: message.isMine,
       isRead: message.isRead,
+      isEdited: message.isEdited ?? false,
       createdAt: toDate(message.createdAt),
     }))
     .reverse();
