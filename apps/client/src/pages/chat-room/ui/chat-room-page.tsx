@@ -7,7 +7,7 @@ import {
   type SectionListRenderItem,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   ChatBubble,
@@ -38,6 +38,8 @@ interface DateSection {
 /** 학생·선생님의 1:1 채팅방 (시안 C11). 채팅 목록에서 들어온다. */
 export function ChatRoomPage({ roomId, onBack }: ChatRoomPageProps) {
   const styles = useStyles();
+  // 탭 화면 안이라 아래 inset 은 떠 있는 탭 바 높이다(키보드가 떠 있으면 0).
+  const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const listRef = useRef<SectionList<ChatBubbleItem, DateSection>>(null);
   const isFocused = useScreenFocused();
@@ -144,7 +146,7 @@ export function ChatRoomPage({ roomId, onBack }: ChatRoomPageProps) {
   const canSend = !isPending && error === null;
 
   return (
-    // 아래 SafeArea 여백은 하단 탭 바가 맡는다.
+    // 아래 여백은 입력창 영역이 탭 바 높이만큼 둔다.
     <SafeAreaView style={styles.screen} edges={['top']}>
       <ChatRoomHeader partner={partner} onBack={onBack} />
       <KeyboardAvoidingView
@@ -162,7 +164,9 @@ export function ChatRoomPage({ roomId, onBack }: ChatRoomPageProps) {
             {`메시지를 보내지 못했어요. ${sendError}`}
           </Typography>
         )}
-        <ChatInputBar onSend={handleSend} disabled={!canSend} />
+        <View style={[styles.inputArea, { paddingBottom: insets.bottom }]}>
+          <ChatInputBar onSend={handleSend} disabled={!canSend} />
+        </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -171,6 +175,8 @@ export function ChatRoomPage({ roomId, onBack }: ChatRoomPageProps) {
 const useStyles = makeStyles(({ colors, spacing }) => ({
   screen: { flex: 1, backgroundColor: colors.bgApp },
   flex: { flex: 1 },
+  // 입력창 배경을 떠 있는 탭 바 뒤까지 이어 메시지가 탭 바 사이로 비치지 않게 한다.
+  inputArea: { backgroundColor: colors.bgSurface },
   // 말풍선 사이 간격은 묶음(같은 사람의 연속 메시지)에 따라 말풍선이 정한다.
   content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
   dateDivider: { marginTop: spacing.lg },

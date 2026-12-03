@@ -3,6 +3,7 @@ import { ActivityIndicator, SectionList, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ChatListItem, type ChatRoomSummary } from '@/entities/chat';
+import { useBottomScrollInset } from '@/shared/hooks';
 import { Badge, Button, makeStyles, TopBar, Typography, useTheme } from '@/shared/ui';
 
 import { useChatList } from '../model/use-chat-list';
@@ -20,6 +21,7 @@ interface ChatSection {
 /** 관리자 1:1 채팅 목록 (시안 A8). */
 export function ChatListPage({ onOpenRoom }: ChatListPageProps) {
   const styles = useStyles();
+  const bottomInset = useBottomScrollInset();
   const { colors } = useTheme();
   const { requested, active, isPending, error, refetch } = useChatList();
 
@@ -68,7 +70,8 @@ export function ChatListPage({ onOpenRoom }: ChatListPageProps) {
         sections={sections}
         keyExtractor={(room) => String(room.id)}
         stickySectionHeadersEnabled={false}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, bottomInset.contentStyle]}
+        scrollIndicatorInsets={bottomInset.scrollIndicatorInsets}
         renderSectionHeader={({ section }) => (
           <View style={[styles.sectionHeader, section.key === 'active' && styles.sectionGap]}>
             <Typography variant="headingH2" accessibilityRole="header" style={styles.flex}>

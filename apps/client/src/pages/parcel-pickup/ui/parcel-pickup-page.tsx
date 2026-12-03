@@ -11,6 +11,7 @@ import {
   ScannerHero,
   useClaimParcelByScan,
 } from '@/features/claim-parcel';
+import { useBottomScrollInset } from '@/shared/hooks';
 import {
   BarcodeScannerInput,
   type BarcodeScannerInputHandle,
@@ -26,6 +27,7 @@ import {
  */
 export function ParcelPickupPage() {
   const styles = useStyles();
+  const bottomInset = useBottomScrollInset();
   const { colors } = useTheme();
   const scannerRef = useRef<BarcodeScannerInputHandle>(null);
   const [isScannerReady, setScannerReady] = useState(false);
@@ -112,7 +114,8 @@ export function ParcelPickupPage() {
           )}
           ListHeaderComponent={header}
           ListEmptyComponent={showRecent ? empty : undefined}
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[styles.content, bottomInset.contentStyle]}
+          scrollIndicatorInsets={bottomInset.scrollIndicatorInsets}
           showsVerticalScrollIndicator={false}
           // 목록을 눌러도 숨은 스캐너 입력칸의 포커스를 뺏지 않는다.
           keyboardShouldPersistTaps="always"

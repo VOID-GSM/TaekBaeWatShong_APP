@@ -14,6 +14,7 @@ import {
   useMyParcels,
 } from '@/entities/parcel';
 import { logout, useAuthStore } from '@/features/auth';
+import { useBottomScrollInset } from '@/shared/hooks';
 import { confirmAsync } from '@/shared/lib';
 import {
   Button,
@@ -28,6 +29,7 @@ import {
 
 export function HomePage() {
   const styles = useStyles();
+  const bottomInset = useBottomScrollInset();
   const { colors, size } = useTheme();
   const userName = useAuthStore((state) => state.user?.name);
   const error = useAuthStore((state) => state.error);
@@ -116,7 +118,8 @@ export function HomePage() {
       </View>
 
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, bottomInset.contentStyle]}
+        scrollIndicatorInsets={bottomInset.scrollIndicatorInsets}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl

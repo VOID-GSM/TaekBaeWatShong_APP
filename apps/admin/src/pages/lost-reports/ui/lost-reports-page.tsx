@@ -10,6 +10,7 @@ import {
   LostReportCard,
   type LostReportState,
 } from '@/entities/lost-report';
+import { useBottomScrollInset } from '@/shared/hooks';
 import { Badge, Button, makeStyles, TopBar, Typography, useTheme } from '@/shared/ui';
 
 export interface LostReportsPageProps {
@@ -35,6 +36,7 @@ export function LostReportsPage({
   chatError = null,
 }: LostReportsPageProps) {
   const styles = useStyles();
+  const bottomInset = useBottomScrollInset();
   const { colors } = useTheme();
   const { data: reports, error, isPending, refetch } = useQuery(reportQueries.adminList());
   // isRefetching 은 백그라운드 재조회(탭의 빨간 점, 신고 접수 후 무효화)에도 true 가 된다.
@@ -92,7 +94,8 @@ export function LostReportsPage({
         testID="lost-reports-list"
         data={reports}
         keyExtractor={(report) => String(report.id)}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, bottomInset.contentStyle]}
+        scrollIndicatorInsets={bottomInset.scrollIndicatorInsets}
         refreshControl={
           <RefreshControl
             refreshing={isPullRefreshing}

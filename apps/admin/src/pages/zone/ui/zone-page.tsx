@@ -6,7 +6,7 @@ import { SvgXml } from 'react-native-svg';
 import { OverdueRankRow, useAdminParcelOverview } from '@/entities/parcel';
 import { useAssignedZones, useZoneAssignment } from '@/features/assign-parcel-zone';
 import { alertXml } from '@/shared/assets/alert';
-import { useGoBack } from '@/shared/hooks';
+import { useBottomScrollInset, useGoBack } from '@/shared/hooks';
 import { Card, makeStyles, SectionStatus, TopBar, Typography, useTheme } from '@/shared/ui';
 import { ArrivedParcelRow } from '@/widgets/arrived-parcel-row';
 import { ZoneMapCard } from '@/widgets/zone-map';
@@ -17,6 +17,7 @@ import { ZoneMapCard } from '@/widgets/zone-map';
  */
 export function ZonePage() {
   const styles = useStyles();
+  const bottomInset = useBottomScrollInset();
   const { colors, size } = useTheme();
   const goBack = useGoBack();
   const { overview, dataUpdatedAt, error, refetch } = useAdminParcelOverview();
@@ -39,7 +40,8 @@ export function ZonePage() {
       <TopBar variant="title" title="구역 · 방치자" onBack={goBack} />
       <ScrollView
         testID="zone-scroll"
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, bottomInset.contentStyle]}
+        scrollIndicatorInsets={bottomInset.scrollIndicatorInsets}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl

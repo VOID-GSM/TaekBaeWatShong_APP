@@ -1,9 +1,11 @@
 import { CHAT_POLL_INTERVAL, chatQueries } from '@taekbae/api';
 import { useQuery } from '@tanstack/react-query';
+import { BlurTargetView } from 'expo-blur';
 import { usePathname, useRouter } from 'expo-router';
 import { TabList, Tabs, TabSlot, TabTrigger } from 'expo-router/ui';
-import { useCallback } from 'react';
-import { StyleSheet } from 'react-native';
+import { type ComponentRef, useCallback, useMemo, useRef } from 'react';
+import { StyleSheet, type View } from 'react-native';
+import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useUnreadNotificationCount } from '@/entities/notification';
 import { IncomingChatBanner, useIncomingChatAlert } from '@/features/incoming-chat-alert';
@@ -13,7 +15,7 @@ import { chatXml } from '@/shared/assets/chat';
 import { homeXml } from '@/shared/assets/home';
 import { packagePlusXml } from '@/shared/assets/package-plus';
 import { scanBarcodeXml } from '@/shared/assets/scan-barcode';
-import { MainTabBar, MainTabButton } from '@/widgets/main-tab-bar';
+import { MainTabBar, MainTabButton, useMainTabBarInset } from '@/widgets/main-tab-bar';
 
 export default function TabsLayout() {
   const hasUnreadNotifications = useUnreadNotificationCount() > 0;
@@ -37,12 +39,25 @@ export default function TabsLayout() {
   const openNotifications = useCallback(() => router.navigate('/notifications'), [router]);
   usePushNotificationHandling(openNotifications);
 
+  // 탭 바는 화면 위에 떠 있어 탭 화면이 그 뒤까지 그려진다. 탭 화면 안에서는 SafeArea 아래 inset 을
+  // 탭 바가 차지하는 높이로 바꿔, 화면들이 useSafeAreaInsets().bottom 만큼 끝 여백을 두게 한다
+  // (iOS UITabBarController 의 additionalSafeAreaInsets 와 같은 방식).
+  const insets = useSafeAreaInsets();
+  const tabBarInset = useMainTabBarInset();
+  const slotInsets = useMemo(() => ({ ...insets, bottom: tabBarInset }), [insets, tabBarInset]);
+  // Android 블러는 흐리게 할 화면을 BlurTargetView 로 지정해야 한다.
+  const blurTargetRef = useRef<ComponentRef<typeof View>>(null);
+
   return (
     <Tabs style={{ flex: 1 }}>
-      {/* TabSlot 기본 스타일은 줄어들지 않아(flexShrink: 0) 내용이 길면 탭 바가 화면 밖으로 밀린다. */}
-      <TabSlot style={styles.slot} />
+      <BlurTargetView ref={blurTargetRef} style={styles.slot}>
+        <SafeAreaInsetsContext.Provider value={slotInsets}>
+          {/* TabSlot 기본 스타일은 줄어들지 않아(flexShrink: 0) 내용이 길면 화면 밖으로 넘친다. */}
+          <TabSlot style={styles.slot} />
+        </SafeAreaInsetsContext.Provider>
+      </BlurTargetView>
       <TabList asChild>
-        <MainTabBar>
+        <MainTabBar blurTarget={blurTargetRef}>
           <TabTrigger name="index" href="/" asChild>
             <MainTabButton icon={homeXml} label="홈" />
           </TabTrigger>
@@ -75,7 +90,7 @@ export default function TabsLayout() {
 }
 
 const styles = StyleSheet.create({
-  // 탭 바를 뺀 나머지 높이만 차지하게 해서, 넘치는 내용은 각 화면의 ScrollView 가 스크롤한다.
+  // 화면 전체를 차지하고(탭 바는 그 위에 뜬다), 넘치는 내용은 각 화면의 ScrollView 가 스크롤한다.
   // TabSlot 기본값(flexShrink: 0)을 덮어쓰려면 flex 축약형이 아니라 개별 속성으로 줘야 한다.
   slot: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0 },
 });
