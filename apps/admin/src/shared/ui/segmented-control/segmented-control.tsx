@@ -14,7 +14,7 @@ export interface SegmentedControlProps<T extends string> {
   onChange: (value: T) => void;
 }
 
-/** 화면 안 보기 전환 (Figma `Segmented 2`·`Segmented3`). 선택된 칸만 흰 배경 + 카드 그림자. */
+/** 화면 안 보기 전환 (Figma `Segmented 2`·`Segmented3`). 선택된 칸만 흰 배경 + 카드 그림자 + 굵은 글자. */
 export function SegmentedControl<T extends string>({
   options,
   value,
@@ -38,7 +38,11 @@ export function SegmentedControl<T extends string>({
             hitSlop={{ top: 4, bottom: 4 }}
             style={[styles.segment, selected && styles.selected]}
           >
-            <Typography color={selected ? 'textPrimary' : 'textSecondary'} numberOfLines={1}>
+            <Typography
+              variant={selected ? 'bodyMStrong' : 'bodyM'}
+              color={selected ? 'textPrimary' : 'textSecondary'}
+              numberOfLines={1}
+            >
               {option.label}
             </Typography>
           </Pressable>
@@ -55,7 +59,7 @@ const useStyles = makeStyles(({ colors, radius, shadow, spacing }) => ({
     gap: spacing.xs,
     padding: spacing.xs,
     borderRadius: radius.lg,
-    backgroundColor: colors.bgNeutralSoft,
+    backgroundColor: colors.bgSegmentTrack,
   },
   segment: {
     flex: 1,

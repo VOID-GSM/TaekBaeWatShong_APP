@@ -62,8 +62,14 @@ describe('ChatRoomPage', () => {
     mockUseChatRoom.mockReturnValue(
       result({
         messages: [
-          { id: 1, content: '패딩이 안 보여요', isMine: false, createdAt: new Date() },
-          { id: 2, content: '확인해볼게요!', isMine: true, createdAt: new Date() },
+          {
+            id: 1,
+            content: '패딩이 안 보여요',
+            isMine: false,
+            isRead: true,
+            createdAt: new Date(),
+          },
+          { id: 2, content: '확인해볼게요!', isMine: true, isRead: true, createdAt: new Date() },
         ],
       }),
     );

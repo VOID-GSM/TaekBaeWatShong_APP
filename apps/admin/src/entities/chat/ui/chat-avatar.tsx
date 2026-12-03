@@ -4,8 +4,8 @@ import { makeStyles, Typography } from '@/shared/ui';
 
 export interface ChatAvatarProps {
   name: string;
-  /** s: 채팅방 헤더(40), m: 채팅 목록(44) */
-  size?: 's' | 'm';
+  /** xs: 말풍선 옆(32), s: 채팅방 헤더(40), m: 채팅 목록(44) */
+  size?: 'xs' | 's' | 'm';
 }
 
 /** 이름 첫 글자를 보여 주는 원형 아바타. 이름이 바로 옆에 있어 스크린 리더에서는 숨긴다. */
@@ -20,7 +20,10 @@ export function ChatAvatar({ name, size = 'm' }: ChatAvatarProps) {
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <Typography variant={size === 'm' ? 'bodyL' : 'bodyM'} color="textBrand">
+      <Typography
+        variant={size === 'm' ? 'bodyL' : size === 's' ? 'bodyM' : 'caption'}
+        color="textBrand"
+      >
         {initial}
       </Typography>
     </View>
@@ -34,6 +37,7 @@ const useStyles = makeStyles(({ colors, radius, size }) => ({
     borderRadius: radius.full,
     backgroundColor: colors.bgBrandSoft,
   },
+  xs: { width: size.avatarBubble, height: size.avatarBubble },
   s: { width: size.avatarM, height: size.avatarM },
   m: { width: size.avatarL, height: size.avatarL },
 }));

@@ -46,8 +46,13 @@ export const lightColors = {
   bgWarningSoft: palette.amber100,
   /** 카드 안 보조 정보 상자 */
   bgSubtle: palette.grey25,
-  /** 세그먼트 컨트롤 트랙 */
+  /** 중립 배지·빈 구역 타일 등 연한 회색 면 */
   bgNeutralSoft: palette.grey100,
+  /**
+   * 세그먼트 컨트롤 트랙. 화면 배경(bgApp)과 거의 같은 색이면 바로 보이지 않아 한 단계 진하게 둔다.
+   * 시안 값(grey100)과 다르다 — 디자이너 확인 필요.
+   */
+  bgSegmentTrack: palette.grey200,
   /** 카메라 뷰파인더 배경 (카메라가 뜨기 전·권한 없음) */
   bgScanner: palette.navy900,
   /** 브랜드 버튼 그라디언트 시작·끝 (Figma Button 채움) */

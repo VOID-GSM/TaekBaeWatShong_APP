@@ -53,6 +53,8 @@ export const size = {
   /** 하단 탭 바 항목의 알약 모양 배경. 누름 영역 44 를 맞추려고 시안(30)보다 키웠다. */
   tabPillWidth: 56,
   tabPillHeight: 44,
+  /** 말풍선 옆 상대 아바타. 시안에 없는 요소 — 디자이너 확인 필요. */
+  avatarBubble: 32,
   /** 채팅 헤더 아바타 */
   avatarM: 40,
   /** 채팅 목록 아바타 */

@@ -1,5 +1,5 @@
 import { ApiError } from '@taekbae/api';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ChatBubble, type ChatBubbleMessage } from '@/entities/chat';
+import { ChatBubble, type ChatBubbleItem, toChatBubbleItems } from '@/entities/chat';
 import { formatLostAt, formatReporter, formatWaybill } from '@/entities/lost-report';
 import { ChatInputBar } from '@/features/send-chat-message';
 import { useScreenFocused, useStickToBottom } from '@/shared/hooks';
@@ -27,8 +27,6 @@ export interface ChatRoomPageProps {
   onBack: () => void;
 }
 
-const renderItem: ListRenderItem<ChatBubbleMessage> = ({ item }) => <ChatBubble message={item} />;
-
 /** 403(남의 방)·404(없는 방)는 다시 시도해도 소용없어 따로 안내한다. */
 const isMissingRoom = (error: Error | null) =>
   error instanceof ApiError && (error.status === 403 || error.status === 404);
@@ -39,7 +37,7 @@ export function ChatRoomPage({ roomId, reportId, onBack }: ChatRoomPageProps) {
   // 탭 화면 안이라 아래 inset 은 떠 있는 탭 바 높이다(키보드가 떠 있으면 0).
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
-  const listRef = useRef<FlatList<ChatBubbleMessage>>(null);
+  const listRef = useRef<FlatList<ChatBubbleItem>>(null);
   const isFocused = useScreenFocused();
   const { room, report, messages, isPending, error, send, refetch } = useChatRoom(
     roomId,
@@ -47,6 +45,17 @@ export function ChatRoomPage({ roomId, reportId, onBack }: ChatRoomPageProps) {
     isFocused,
   );
   const [sendError, setSendError] = useState<string | null>(null);
+  const items = useMemo(() => toChatBubbleItems(messages), [messages]);
+  const partnerName = room?.partner.name;
+  const renderItem = useCallback<ListRenderItem<ChatBubbleItem>>(
+    ({ item }) => (
+      <ChatBubble
+        item={item}
+        sender={partnerName === undefined ? undefined : { name: partnerName }}
+      />
+    ),
+    [partnerName],
+  );
   const stickToBottom = useStickToBottom(() => listRef.current?.scrollToEnd({ animated: true }));
 
   const handleSend = useCallback(
@@ -122,8 +131,8 @@ export function ChatRoomPage({ roomId, reportId, onBack }: ChatRoomPageProps) {
       >
         <FlatList
           ref={listRef}
-          data={messages}
-          keyExtractor={(item) => String(item.id)}
+          data={items}
+          keyExtractor={(item) => String(item.message.id)}
           renderItem={renderItem}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
@@ -179,9 +188,9 @@ const useStyles = makeStyles(({ colors, spacing }) => ({
   flex: { flex: 1 },
   // 입력창 배경을 떠 있는 탭 바 뒤까지 이어 메시지가 탭 바 사이로 비치지 않게 한다.
   inputArea: { backgroundColor: colors.bgSurface },
+  // 말풍선 사이 간격은 묶음(같은 사람의 연속 메시지)에 따라 말풍선이 정한다.
   content: {
-    gap: spacing.smPlus,
-    paddingTop: spacing.md,
+    paddingTop: spacing.xs,
     paddingBottom: spacing.lg,
     paddingHorizontal: spacing.lg,
   },

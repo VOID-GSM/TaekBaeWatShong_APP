@@ -52,7 +52,7 @@ export function ChatRoomHeader({ partner, onBack }: ChatRoomHeaderProps) {
   );
 }
 
-const useStyles = makeStyles(({ colors, opacity, size, spacing }) => ({
+const useStyles = makeStyles(({ borderWidth, colors, opacity, size, spacing }) => ({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -61,6 +61,8 @@ const useStyles = makeStyles(({ colors, opacity, size, spacing }) => ({
     paddingVertical: spacing.md,
     paddingLeft: spacing.xs,
     paddingRight: spacing.lg,
+    borderBottomWidth: borderWidth.thin,
+    borderBottomColor: colors.borderDefault,
     backgroundColor: colors.bgSurface,
   },
   back: {
