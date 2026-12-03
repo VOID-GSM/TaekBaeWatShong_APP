@@ -186,7 +186,8 @@ describe('ChatRoomPage', () => {
     await fireEvent(screen.getByText('패딩이 안 보여요'), 'longPress');
     await fireEvent.press(screen.getByRole('menuitem', { name: '수정' }));
 
-    const input = screen.getByLabelText('수정할 메시지 입력');
+    // iOS 에서는 메뉴가 완전히 닫힌 뒤 동작이 실행된다.
+    const input = await screen.findByLabelText('수정할 메시지 입력');
     expect(input).toHaveDisplayValue('패딩이 안 보여요');
     expect(screen.getByText('메시지 수정 중')).toBeOnTheScreen();
 
@@ -219,7 +220,7 @@ describe('ChatRoomPage', () => {
     expect(screen.getByText('(수정됨)')).toBeOnTheScreen();
     await fireEvent(screen.getByText('패딩이 안 보여요'), 'longPress');
     await fireEvent.press(screen.getByRole('menuitem', { name: '수정' }));
-    await fireEvent.press(screen.getByRole('button', { name: '메시지 수정 취소' }));
+    await fireEvent.press(await screen.findByRole('button', { name: '메시지 수정 취소' }));
 
     expect(edit).not.toHaveBeenCalled();
     expect(screen.getByLabelText('메시지 입력')).toHaveDisplayValue('');
@@ -255,11 +256,13 @@ describe('ChatRoomPage', () => {
       await fireEvent(screen.getByText('잘못 보냈어요'), 'longPress');
       await fireEvent.press(screen.getByRole('menuitem', { name: '삭제' }));
 
-      expect(alert).toHaveBeenCalledWith(
-        '메시지를 삭제할까요?',
-        expect.any(String),
-        expect.any(Array),
-        expect.any(Object),
+      await waitFor(() =>
+        expect(alert).toHaveBeenCalledWith(
+          '메시지를 삭제할까요?',
+          expect.any(String),
+          expect.any(Array),
+          expect.any(Object),
+        ),
       );
       await waitFor(() => expect(remove).toHaveBeenCalledWith(21));
     });
@@ -301,6 +304,37 @@ describe('ChatRoomPage', () => {
       expect(screen.queryByText('(수정됨)')).toBeNull();
       await fireEvent(screen.getByText('삭제된 메시지입니다'), 'longPress');
       expect(screen.queryByRole('menu')).toBeNull();
+    });
+
+    it('삭제에 실패한 뒤 다시 성공하면 실패 문구를 지운다', async () => {
+      jest
+        .spyOn(Alert, 'alert')
+        .mockImplementation((_title, _message, buttons) => buttons?.[1]?.onPress?.());
+      const remove = jest
+        .fn()
+        .mockRejectedValueOnce(new ApiError('잠시 후 다시 시도해 주세요.'))
+        .mockResolvedValueOnce(undefined);
+      const recent = {
+        ...base,
+        id: 25,
+        content: '다시 지울 메시지',
+        createdAt: new Date(2026, 6, 6, 15, 0),
+      };
+      mockUseChatRoom.mockReturnValue(
+        result({ remove, sections: [{ date: '2026년 7월 6일', messages: [recent] }] }),
+      );
+      await render(<ChatRoomPage roomId={7} onBack={onBack} />);
+
+      await fireEvent(screen.getByText('다시 지울 메시지'), 'longPress');
+      await fireEvent.press(screen.getByRole('menuitem', { name: '삭제' }));
+      const failure = '메시지를 삭제하지 못했어요. 잠시 후 다시 시도해 주세요.';
+      expect(await screen.findByText(failure)).toBeOnTheScreen();
+
+      await fireEvent(screen.getByText('다시 지울 메시지'), 'longPress');
+      await fireEvent.press(screen.getByRole('menuitem', { name: '삭제' }));
+
+      await waitFor(() => expect(remove).toHaveBeenCalledTimes(2));
+      await waitFor(() => expect(screen.queryByText(failure)).toBeNull());
     });
 
     it('삭제에 실패하면 문구를 보여 준다', async () => {

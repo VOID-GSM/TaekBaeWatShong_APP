@@ -9,8 +9,8 @@ export interface UseMessageActionsParams {
   send: (content: string) => Promise<void>;
   edit: (messageId: number, content: string) => Promise<void>;
   remove: (messageId: number) => Promise<void>;
-  /** 삭제에 실패했을 때 화면에 보일 문구 */
-  onError: (message: string) => void;
+  /** 삭제에 실패했을 때 화면에 보일 문구. 삭제에 성공하면 null 로 지운다. */
+  onError: (message: string | null) => void;
 }
 
 export interface UseMessageActionsResult {
@@ -47,6 +47,7 @@ export function useMessageActions({
       if (!confirmed) return;
       try {
         await remove(message.id);
+        onError(null);
         // 고치던 메시지를 지웠으면 수정도 끝낸다.
         setEditing((current) => (current?.id === message.id ? null : current));
       } catch (cause) {
