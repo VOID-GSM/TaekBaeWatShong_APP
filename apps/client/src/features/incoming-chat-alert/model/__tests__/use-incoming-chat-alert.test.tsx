@@ -1,5 +1,6 @@
 import type { ChatRoom } from '@taekbae/types';
 import { act, renderHook } from '@testing-library/react-native';
+import { AccessibilityInfo } from 'react-native';
 
 import { useActiveChatRoomStore } from '@/entities/chat';
 
@@ -19,7 +20,10 @@ beforeEach(() => {
   jest.useFakeTimers();
   useActiveChatRoomStore.setState({ roomId: null });
 });
-afterEach(() => jest.useRealTimers());
+afterEach(() => {
+  jest.useRealTimers();
+  jest.restoreAllMocks();
+});
 
 describe('useIncomingChatAlert', () => {
   it('새 메시지가 오면 보낸 사람·미리보기로 알리고 잠시 뒤 닫는다', async () => {
@@ -55,6 +59,23 @@ describe('useIncomingChatAlert', () => {
     expect(result.current.alert).toBeNull();
 
     await rerender({ rooms: [room(7, 1), room(8, 1)], suppressed: true });
+    expect(result.current.alert).toBeNull();
+  });
+
+  it('스크린 리더가 켜져 있으면 자동으로 닫지 않는다', async () => {
+    jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
+    const { result, rerender } = await renderHook(
+      ({ rooms }: { rooms: ChatRoom[] }) => useIncomingChatAlert(rooms),
+      { initialProps: { rooms: [room(7, 0)] } },
+    );
+
+    await rerender({ rooms: [room(7, 1)] });
+    await act(async () => {
+      jest.advanceTimersByTime(INCOMING_CHAT_BANNER_DURATION * 2);
+    });
+    expect(result.current.alert).toMatchObject({ roomId: 7 });
+
+    await act(async () => result.current.dismiss());
     expect(result.current.alert).toBeNull();
   });
 });
