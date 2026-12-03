@@ -9,8 +9,14 @@ describe('toChatMessages', () => {
         { ...base, id: 1, content: '안녕', isMine: false, createdAt: '2026-07-06T15:30:00' },
       ]),
     ).toEqual([
-      { id: 1, content: '안녕', isMine: false, createdAt: new Date(2026, 6, 6, 15, 30) },
-      { id: 2, content: '네', isMine: true, createdAt: new Date(2026, 6, 6, 15, 31) },
+      {
+        id: 1,
+        content: '안녕',
+        isMine: false,
+        isRead: true,
+        createdAt: new Date(2026, 6, 6, 15, 30),
+      },
+      { id: 2, content: '네', isMine: true, isRead: true, createdAt: new Date(2026, 6, 6, 15, 31) },
     ]);
   });
 });

@@ -11,8 +11,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
   ChatBubble,
-  type ChatBubbleMessage,
+  type ChatBubbleItem,
+  type ChatBubbleSender,
   ChatDateDivider,
+  toChatBubbleItems,
   toPartnerDisplay,
   useActiveChatRoom,
 } from '@/entities/chat';
@@ -30,18 +32,14 @@ export interface ChatRoomPageProps {
 
 interface DateSection {
   date: string;
-  data: ChatBubbleMessage[];
+  data: ChatBubbleItem[];
 }
-
-const renderItem: SectionListRenderItem<ChatBubbleMessage, DateSection> = ({ item }) => (
-  <ChatBubble message={item} />
-);
 
 /** 학생·선생님의 1:1 채팅방 (시안 C11). 채팅 목록에서 들어온다. */
 export function ChatRoomPage({ roomId, onBack }: ChatRoomPageProps) {
   const styles = useStyles();
   const { colors } = useTheme();
-  const listRef = useRef<SectionList<ChatBubbleMessage, DateSection>>(null);
+  const listRef = useRef<SectionList<ChatBubbleItem, DateSection>>(null);
   const isFocused = useScreenFocused();
   // 보고 있는 방의 새 메시지는 배너로 알리지 않는다.
   useActiveChatRoom(roomId, isFocused);
@@ -50,8 +48,20 @@ export function ChatRoomPage({ roomId, onBack }: ChatRoomPageProps) {
   const [sendError, setSendError] = useState<string | null>(null);
 
   const listSections = useMemo<DateSection[]>(
-    () => sections.map((section) => ({ date: section.date, data: section.messages })),
+    () =>
+      sections.map((section) => ({
+        date: section.date,
+        data: toChatBubbleItems(section.messages),
+      })),
     [sections],
+  );
+  const sender = useMemo<ChatBubbleSender | undefined>(
+    () => partner && { name: partner.name, isStaff: partner.isStaff },
+    [partner],
+  );
+  const renderItem = useCallback<SectionListRenderItem<ChatBubbleItem, DateSection>>(
+    ({ item }) => <ChatBubble item={item} sender={sender} />,
+    [sender],
   );
 
   // scrollToLocation 은 아직 렌더되지 않은 항목(getItemLayout 없음)으로는 실패하므로,
@@ -110,9 +120,11 @@ export function ChatRoomPage({ roomId, onBack }: ChatRoomPageProps) {
       <SectionList
         ref={listRef}
         sections={listSections}
-        keyExtractor={(item) => String(item.id)}
+        keyExtractor={(item) => String(item.message.id)}
         renderItem={renderItem}
-        renderSectionHeader={({ section }) => <ChatDateDivider label={section.date} />}
+        renderSectionHeader={({ section }) => (
+          <ChatDateDivider label={section.date} style={styles.dateDivider} />
+        )}
         stickySectionHeadersEnabled={false}
         contentContainerStyle={[styles.content, listSections.length === 0 && styles.grow]}
         keyboardShouldPersistTaps="handled"
@@ -159,7 +171,9 @@ export function ChatRoomPage({ roomId, onBack }: ChatRoomPageProps) {
 const useStyles = makeStyles(({ colors, spacing }) => ({
   screen: { flex: 1, backgroundColor: colors.bgApp },
   flex: { flex: 1 },
-  content: { gap: spacing.smPlus, padding: spacing.lg },
+  // 말풍선 사이 간격은 묶음(같은 사람의 연속 메시지)에 따라 말풍선이 정한다.
+  content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
+  dateDivider: { marginTop: spacing.lg },
   grow: { flexGrow: 1, justifyContent: 'center' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   message: { gap: spacing.sm, paddingHorizontal: spacing['2xl'] },

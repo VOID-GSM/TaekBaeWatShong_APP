@@ -4,6 +4,7 @@ const message = (id: number, createdAt: Date) => ({
   id,
   content: `m${id}`,
   isMine: id % 2 === 0,
+  isRead: true,
   createdAt,
 });
 

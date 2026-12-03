@@ -37,30 +37,36 @@ export function ChatListItem({ room, ...props }: ChatListItemProps) {
       style={({ pressed }) => [styles.container, pressed && styles.pressed]}
     >
       <ChatAvatar name={room.partnerName} size="m" />
+      {/* 이름·시각을 윗줄, 마지막 메시지·안 읽음 배지를 아랫줄에 두어 두 줄의 높이를 맞춘다. */}
       <View style={styles.texts}>
-        <Typography numberOfLines={1}>{title}</Typography>
-        {/* 안 읽은 메시지가 있으면 마지막 메시지를 진하게 보여 준다. */}
-        <Typography
-          variant="caption"
-          color={hasUnread ? 'textPrimary' : 'textSecondary'}
-          numberOfLines={1}
-        >
-          {lastMessage}
-        </Typography>
-      </View>
-      <View style={styles.meta}>
-        {room.lastMessageAt !== null && (
-          <Typography variant="micro" color="textTertiary">
-            {room.lastMessageAt}
+        <View style={styles.line}>
+          <Typography numberOfLines={1} style={styles.flex}>
+            {title}
           </Typography>
-        )}
-        {hasUnread && (
-          <BrandSurface style={styles.unread}>
-            <Typography variant="micro" color="textOnBrand">
-              {unreadLabel}
+          {room.lastMessageAt !== null && (
+            <Typography variant="micro" color="textTertiary">
+              {room.lastMessageAt}
             </Typography>
-          </BrandSurface>
-        )}
+          )}
+        </View>
+        <View style={styles.line}>
+          {/* 안 읽은 메시지가 있으면 마지막 메시지를 진하게 보여 준다. */}
+          <Typography
+            variant="caption"
+            color={hasUnread ? 'textPrimary' : 'textSecondary'}
+            numberOfLines={1}
+            style={styles.flex}
+          >
+            {lastMessage}
+          </Typography>
+          {hasUnread && (
+            <BrandSurface style={styles.unread}>
+              <Typography variant="micro" color="textOnBrand">
+                {unreadLabel}
+              </Typography>
+            </BrandSurface>
+          )}
+        </View>
       </View>
     </Pressable>
   );
@@ -79,7 +85,8 @@ const useStyles = makeStyles(({ colors, opacity, radius, shadow, size, spacing }
   },
   pressed: { opacity: opacity.pressed },
   texts: { flex: 1, gap: spacing['2xs'] },
-  meta: { alignItems: 'flex-end', gap: spacing.xsPlus },
+  line: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  flex: { flex: 1 },
   unread: {
     minWidth: size.unreadBadge,
     height: size.unreadBadge,

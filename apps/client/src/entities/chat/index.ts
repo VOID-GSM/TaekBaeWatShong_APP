@@ -1,14 +1,15 @@
-export { formatRelativeTime } from './lib/format';
+export { formatChatTime, formatRelativeTime } from './lib/format';
 export { STAFF_NAME, toChatMessages, toChatRoomSummary, toPartnerDisplay } from './lib/from-api';
 export { type ChatMessageSection, groupMessagesByDate } from './lib/group-by-date';
+export { toChatBubbleItems } from './lib/group-messages';
 export {
   getActiveChatRoomId,
   useActiveChatRoom,
   useActiveChatRoomStore,
 } from './model/active-chat-room';
-export type { ChatBubbleMessage } from './model/chat-message';
+export type { ChatBubbleItem, ChatBubbleMessage } from './model/chat-message';
 export type { ChatRoomSummary } from './model/chat-room';
 export { ChatAvatar, type ChatAvatarProps } from './ui/chat-avatar';
-export { ChatBubble, type ChatBubbleProps } from './ui/chat-bubble';
+export { ChatBubble, type ChatBubbleProps, type ChatBubbleSender } from './ui/chat-bubble';
 export { ChatDateDivider, type ChatDateDividerProps } from './ui/chat-date-divider';
 export { ChatListItem, type ChatListItemProps } from './ui/chat-list-item';
