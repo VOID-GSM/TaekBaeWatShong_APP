@@ -1,7 +1,7 @@
 import { chatKeys, configureApi, reportKeys } from '@taekbae/api';
 import type { AdminReport } from '@taekbae/types';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, renderHook } from '@testing-library/react-native';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
 import axios, { type AxiosAdapter, AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import type { PropsWithChildren } from 'react';
 
@@ -97,7 +97,8 @@ describe('useStartReportChat', () => {
     await act(async () => {
       await expect(result.current.start(report)).rejects.toThrow(message);
     });
-    expect(result.current.error?.message).toBe(message);
+    // mutation 상태는 notifyManager 가 다음 틱에 알려, 느린 CI 에서는 act 가 끝난 뒤에 반영될 수 있다.
+    await waitFor(() => expect(result.current.error?.message).toBe(message));
     expect(result.current.isPending).toBe(false);
   });
 });
