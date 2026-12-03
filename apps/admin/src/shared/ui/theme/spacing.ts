@@ -50,9 +50,11 @@ export const size = {
   avatarS: 36,
   /** 카드 안 버튼 높이 */
   buttonS: 40,
-  /** 하단 탭 바 항목의 알약 모양 배경 */
+  /** 화면에서 띄운 하단 탭 바(캡슐) 높이. 시안에 없는 값 — 디자이너 확인 필요. */
+  tabBar: 64,
+  /** 하단 탭 바 항목의 알약 모양 배경. 누름 영역 44 를 맞추려고 시안(30)보다 키웠다. */
   tabPillWidth: 56,
-  tabPillHeight: 30,
+  tabPillHeight: 44,
   /** 탭·세그먼트처럼 글자만 있는 누름 영역의 최소 높이 (iOS 권장 44) */
   touchTarget: 44,
   /** 안내 상자 아이콘 */
@@ -120,15 +122,16 @@ export const shadow = {
       },
     ],
   },
-  /** Figma `Shadow/Float-Up` — 하단 탭 바처럼 화면 아래에 붙은 면 */
-  floatUp: {
+  /** 화면에서 띄운 하단 탭 바. 시안에 없는 값 — 디자이너 확인 필요. */
+  floating: {
     boxShadow: [
+      { offsetX: 0, offsetY: 2, blurRadius: 6, spreadDistance: 0, color: 'rgba(15, 23, 41, 0.06)' },
       {
         offsetX: 0,
-        offsetY: -4,
-        blurRadius: 20,
-        spreadDistance: 0,
-        color: 'rgba(15, 23, 41, 0.08)',
+        offsetY: 10,
+        blurRadius: 28,
+        spreadDistance: -4,
+        color: 'rgba(15, 23, 41, 0.18)',
       },
     ],
   },

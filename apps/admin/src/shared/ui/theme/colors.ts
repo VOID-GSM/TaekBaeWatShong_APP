@@ -1,6 +1,8 @@
 /** Figma 변수(color/*) 원본 값. 컴포넌트에서는 아래 의미 토큰만 쓴다. */
 const palette = {
   white: '#ffffff',
+  white45: 'rgba(255, 255, 255, 0.45)',
+  white70: 'rgba(255, 255, 255, 0.7)',
   navy600: '#272e6e',
   navy700: '#20265a',
   navy900: '#1a1f4b',
@@ -31,6 +33,10 @@ const palette = {
 export const lightColors = {
   bgApp: palette.grey50,
   bgSurface: palette.white,
+  /** 블러 위에 덮는 반투명 흰 면 (하단 탭 바). 시안에 없는 값 — 디자이너 확인 필요. */
+  bgGlass: palette.white45,
+  /** 반투명 면의 가장자리 하이라이트 */
+  borderGlass: palette.white70,
   bgNavy: palette.navy700,
   bgBrandSoft: palette.indigo50,
   bgBrandSofter: palette.indigo100,
