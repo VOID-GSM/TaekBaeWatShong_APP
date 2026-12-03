@@ -14,6 +14,7 @@ import {
   type ChatBubbleMessage,
   ChatDateDivider,
   toPartnerDisplay,
+  useActiveChatRoom,
 } from '@/entities/chat';
 import { ChatInputBar } from '@/features/send-chat-message';
 import { useScreenFocused, useStickToBottom } from '@/shared/hooks';
@@ -42,6 +43,8 @@ export function ChatRoomPage({ roomId, onBack }: ChatRoomPageProps) {
   const { colors } = useTheme();
   const listRef = useRef<SectionList<ChatBubbleMessage, DateSection>>(null);
   const isFocused = useScreenFocused();
+  // 보고 있는 방의 새 메시지는 배너로 알리지 않는다.
+  useActiveChatRoom(roomId, isFocused);
   const { room, sections, isPending, error, send, refetch } = useChatRoom(roomId, isFocused);
   const partner = useMemo(() => (room ? toPartnerDisplay(room.partner) : undefined), [room]);
   const [sendError, setSendError] = useState<string | null>(null);
