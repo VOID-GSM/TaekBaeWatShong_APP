@@ -1,3 +1,4 @@
+export * from './action-sheet';
 export * from './badge';
 export * from './brand-surface';
 export * from './button';
