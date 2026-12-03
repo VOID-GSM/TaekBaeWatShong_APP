@@ -15,6 +15,7 @@ import {
   useNotificationList,
 } from '@/entities/notification';
 import { useReadNotification } from '@/features/read-notification';
+import { useBottomScrollInset } from '@/shared/hooks';
 import { Badge, Button, makeStyles, TopBar, Typography, useTheme } from '@/shared/ui';
 
 export interface NotificationsPageProps {
@@ -25,6 +26,7 @@ export interface NotificationsPageProps {
 /** 택배 상태 알림 목록. 시안이 없어 기존 토큰·컴포넌트로 구성했다 — 디자인 미대조. */
 export function NotificationsPage({ onOpenParcel }: NotificationsPageProps) {
   const styles = useStyles();
+  const bottomInset = useBottomScrollInset();
   const { colors } = useTheme();
   const {
     notifications,
@@ -102,7 +104,8 @@ export function NotificationsPage({ onOpenParcel }: NotificationsPageProps) {
         renderItem={renderItem}
         // 기준 시각이 바뀌면 데이터가 같아도 행을 다시 그려 상대 시각을 갱신한다.
         extraData={now}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, bottomInset.contentStyle]}
+        scrollIndicatorInsets={bottomInset.scrollIndicatorInsets}
         onEndReached={() => {
           // 다음 페이지가 실패했으면 자동으로 다시 부르지 않는다 — footer 의 다시 시도로만 재요청한다.
           if (!isFetchNextPageError) fetchNextPage();

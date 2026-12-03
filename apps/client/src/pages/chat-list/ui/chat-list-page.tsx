@@ -2,6 +2,7 @@ import { ActivityIndicator, FlatList, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ChatListItem, STAFF_NAME } from '@/entities/chat';
+import { useBottomScrollInset } from '@/shared/hooks';
 import { Button, makeStyles, TopBar, Typography, useTheme } from '@/shared/ui';
 
 import { useChatList } from '../model/use-chat-list';
@@ -13,6 +14,7 @@ export interface ChatListPageProps {
 /** 학생·선생님 채팅 목록. 방을 누르면 채팅방으로 들어간다. */
 export function ChatListPage({ onOpenRoom }: ChatListPageProps) {
   const styles = useStyles();
+  const bottomInset = useBottomScrollInset();
   const { colors } = useTheme();
   const { rooms, hasStaffRoom, isPending, error, refetch, startStaffChat, isStarting, startError } =
     useChatList();
@@ -57,7 +59,8 @@ export function ChatListPage({ onOpenRoom }: ChatListPageProps) {
       <FlatList
         data={rooms}
         keyExtractor={(room) => String(room.id)}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, bottomInset.contentStyle]}
+        scrollIndicatorInsets={bottomInset.scrollIndicatorInsets}
         renderItem={({ item }) => <ChatListItem room={item} onPress={() => onOpenRoom(item.id)} />}
         // 학생생활안전부와의 방이 아직 없으면 맨 위에서 대화를 시작할 수 있게 한다.
         ListHeaderComponent={

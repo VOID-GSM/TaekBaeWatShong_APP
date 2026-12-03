@@ -44,11 +44,6 @@ jest.mock('expo-router', () => {
   return { useRouter: () => router, router };
 });
 
-jest.mock('react-native-safe-area-context', () => {
-  const { View } = jest.requireActual('react-native');
-  return { SafeAreaView: View };
-});
-
 const { router } = jest.requireMock<{
   router: { back: jest.Mock; replace: jest.Mock; canGoBack: jest.Mock };
 }>('expo-router');

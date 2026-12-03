@@ -1,26 +1,74 @@
-import { Pressable, type PressableProps, View, type ViewProps } from 'react-native';
+import { BlurView } from 'expo-blur';
+import type { ComponentRef, RefObject } from 'react';
+import { Pressable, type PressableProps, StyleSheet, View, type ViewProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SvgXml } from 'react-native-svg';
 
-import { borderWidth, BrandSurface, makeStyles, useTheme } from '@/shared/ui';
+import { useKeyboardVisible } from '@/shared/hooks';
+import { borderWidth, BrandSurface, makeStyles, size, spacing, useTheme } from '@/shared/ui';
+
+/** 블러 세기(1~100). Android 는 `blurReductionFactor`(기본 4)로 나눠 iOS 와 비슷하게 맞춘다. */
+const BLUR_INTENSITY = 60;
+
+/** 탭 바 아래 끝과 화면 아래 끝 사이. 홈 인디케이터가 있으면 그 위, 없으면 최소 여백만 띄운다. */
+function barBottom(safeAreaBottom: number) {
+  return Math.max(safeAreaBottom - spacing.sm, spacing.md);
+}
 
 /**
- * 하단 탭 바 틀 (Figma `TabBar/Client`). expo-router 의 `<TabList asChild>` 안에 넣는다.
- * 시안의 홈 인디케이터 영역은 기기 SafeArea 아래 여백으로 대신한다.
+ * 떠 있는 탭 바가 화면 아래에서 차지하는 높이(탭 바 위 여백 포함).
+ * 탭 레이아웃이 이 값을 탭 화면의 SafeArea 아래 inset 으로 넘겨, 화면은 `useSafeAreaInsets().bottom` 만큼
+ * 스크롤 끝 여백을 두면 된다. 키보드가 떠 있으면 탭 바를 숨기므로 0 이다.
  */
-export function MainTabBar({ style, children, ...props }: ViewProps) {
-  const styles = useStyles();
-  const { spacing } = useTheme();
+export function useMainTabBarInset() {
   const insets = useSafeAreaInsets();
+  const keyboardVisible = useKeyboardVisible();
+
+  return keyboardVisible ? 0 : barBottom(insets.bottom) + size.tabBar + spacing.sm;
+}
+
+export interface MainTabBarProps extends ViewProps {
+  /**
+   * Android 에서 블러로 비칠 화면. 탭 화면을 감싼 `BlurTargetView` 의 ref 를 넘긴다.
+   * iOS 는 뒤에 그려진 것을 알아서 흐리게 해 쓰지 않는다.
+   */
+  blurTarget?: RefObject<ComponentRef<typeof View> | null>;
+}
+
+/**
+ * 하단 탭 바 (Figma `TabBar/Client`). expo-router 의 `<TabList asChild>` 안에 넣는다.
+ * 화면 가장자리에서 띄운 캡슐 모양이고, 반투명 블러 배경이라 뒤의 화면이 은은하게 비친다.
+ * 키보드가 떠 있는 동안에는 숨겨 입력창이 키보드 바로 위에 붙게 한다.
+ */
+export function MainTabBar({ style, children, blurTarget, ...props }: MainTabBarProps) {
+  const styles = useStyles();
+  const insets = useSafeAreaInsets();
+  const keyboardVisible = useKeyboardVisible();
 
   return (
     <View
       {...props}
       // TabList 가 넘기는 기본 스타일(가로 정렬)은 안쪽 row 가 맡으므로 바깥 틀 스타일로 덮는다.
-      style={[style, styles.bar, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}
+      style={[
+        style,
+        styles.container,
+        { bottom: barBottom(insets.bottom) },
+        keyboardVisible && styles.hidden,
+      ]}
     >
-      <View style={styles.row} accessibilityRole="tablist">
-        {children}
+      <View style={styles.bar}>
+        <BlurView
+          tint="systemUltraThinMaterialLight"
+          intensity={BLUR_INTENSITY}
+          blurTarget={blurTarget}
+          // Android 12 미만은 성능 문제로 블러 없이 반투명 면만 그린다.
+          blurMethod="dimezisBlurViewSdk31Plus"
+          style={StyleSheet.absoluteFill}
+        />
+        <View style={[StyleSheet.absoluteFill, styles.glass]} />
+        <View style={styles.row} accessibilityRole="tablist">
+          {children}
+        </View>
       </View>
     </View>
   );
@@ -50,14 +98,15 @@ export function MainTabButton({
   ...props
 }: MainTabButtonProps) {
   const styles = useStyles();
-  const { colors, size } = useTheme();
+  const { colors } = useTheme();
   const iconNode = (
     <>
       <SvgXml
         xml={icon}
         width={size.iconM}
         height={size.iconM}
-        color={isFocused ? colors.textOnBrand : colors.textTertiary}
+        // 반투명 면 위라 연한 회색(textTertiary)은 뒤 화면에 묻혀 한 단계 진한 색을 쓴다.
+        color={isFocused ? colors.textOnBrand : colors.textSecondary}
       />
       {showDot && <View style={styles.dot} />}
     </>
@@ -89,23 +138,34 @@ export function MainTabButton({
 
 // 점 지름 7 + 양쪽 테두리
 const DOT_SIZE = 7 + borderWidth.thick * 2;
+// 점 중심: 알약 가운데 놓인 아이콘의 오른쪽 위 모서리 근처
+const DOT_CENTER_X = (size.tabPillWidth + size.iconM) / 2 - 1;
+const DOT_CENTER_Y = (size.tabPillHeight - size.iconM) / 2 + 1;
 
 const useStyles = makeStyles(({ colors, opacity, radius, shadow, size, spacing }) => ({
-  bar: {
+  container: {
+    position: 'absolute',
+    left: spacing.lg,
+    right: spacing.lg,
     flexDirection: 'column',
     justifyContent: 'flex-start',
-    paddingTop: spacing.sm,
-    paddingHorizontal: spacing.sm,
-    borderTopWidth: 1,
-    borderColor: colors.borderDefault,
-    borderTopLeftRadius: radius.sheet,
-    borderTopRightRadius: radius.sheet,
-    backgroundColor: colors.bgSurface,
-    ...shadow.floatUp,
+    // boxShadow 가 캡슐 모양을 따라가도록 바깥 틀에도 같은 둥글기를 준다.
+    borderRadius: radius.full,
+    ...shadow.floating,
   },
-  // 아래 6 은 시안 값(변수 없음). 그 밑 홈 인디케이터 자리는 bar 의 SafeArea 여백이 맡는다.
-  row: { flexDirection: 'row', paddingTop: spacing.mdPlus, paddingBottom: 6 },
-  tab: { flex: 1, flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start' },
+  hidden: { display: 'none' },
+  bar: {
+    height: size.tabBar,
+    justifyContent: 'center',
+    borderRadius: radius.full,
+    borderWidth: borderWidth.thin,
+    borderColor: colors.borderGlass,
+    // 블러가 둥근 모서리 밖으로 새지 않게 자른다.
+    overflow: 'hidden',
+  },
+  glass: { backgroundColor: colors.bgGlass },
+  row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm },
+  tab: { flex: 1, flexDirection: 'column', alignItems: 'center', justifyContent: 'center' },
   pill: {
     width: size.tabPillWidth,
     height: size.tabPillHeight,
@@ -113,11 +173,10 @@ const useStyles = makeStyles(({ colors, opacity, radius, shadow, size, spacing }
     justifyContent: 'center',
     borderRadius: radius.full,
   },
-  // Figma `Pill` 의 Dot: 지름 7 + 흰 테두리 2, 알약 기준 중심 (37.5, 6.5)
   dot: {
     position: 'absolute',
-    top: 6.5 - DOT_SIZE / 2,
-    left: 37.5 - DOT_SIZE / 2,
+    top: DOT_CENTER_Y - DOT_SIZE / 2,
+    left: DOT_CENTER_X - DOT_SIZE / 2,
     width: DOT_SIZE,
     height: DOT_SIZE,
     borderRadius: radius.full,
