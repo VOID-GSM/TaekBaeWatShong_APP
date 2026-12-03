@@ -1,9 +1,11 @@
-import { notificationKeys } from '@taekbae/api';
+import { chatKeys, notificationKeys } from '@taekbae/api';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import * as Notifications from 'expo-notifications';
 import type { PropsWithChildren } from 'react';
 import { Platform } from 'react-native';
+
+import { useActiveChatRoomStore } from '@/entities/chat';
 
 import { configureForegroundNotifications, usePushNotificationHandling } from '../push-handling';
 
@@ -18,10 +20,13 @@ jest.mock('@taekbae/api', () => ({
 let mockLastResponse: Notifications.NotificationResponse | null | undefined;
 let mockReceivedListener: ((notification: Notifications.Notification) => void) | null = null;
 const mockRemove = jest.fn();
+let mockPresented: Notifications.Notification[] = [];
 
 jest.mock('expo-notifications', () => ({
   DEFAULT_ACTION_IDENTIFIER: 'expo.modules.notifications.actions.DEFAULT',
   setNotificationHandler: jest.fn(),
+  getPresentedNotificationsAsync: jest.fn(() => Promise.resolve(mockPresented)),
+  dismissNotificationAsync: jest.fn(() => Promise.resolve()),
   clearLastNotificationResponse: jest.fn(),
   useLastNotificationResponse: () => mockLastResponse,
   addNotificationReceivedListener: jest.fn((listener) => {
@@ -48,6 +53,7 @@ function response(
 }
 
 const serverData = { notificationId: 7, type: 'ARRIVED', parcelId: 3 };
+const chatData = { type: 'CHAT', roomId: 12 };
 
 async function setup() {
   const queryClient = new QueryClient({
@@ -58,14 +64,18 @@ async function setup() {
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );
   const onOpen = jest.fn();
-  const view = await renderHook(() => usePushNotificationHandling(onOpen), { wrapper });
-  return { invalidate, onOpen, view };
+  const onOpenChatRoom = jest.fn();
+  const view = await renderHook(() => usePushNotificationHandling(onOpen, onOpenChatRoom), {
+    wrapper,
+  });
+  return { invalidate, onOpen, onOpenChatRoom, view };
 }
 
 beforeEach(() => {
   jest.clearAllMocks();
   mockLastResponse = null;
   mockReceivedListener = null;
+  mockPresented = [];
   mockMarkRead.mockImplementation((_, options) => options?.onSettled?.());
 });
 
@@ -84,6 +94,15 @@ describe('usePushNotificationHandling — 받은 알림', () => {
     mockReceivedListener?.(notification('a', { hello: 'world' }));
 
     expect(invalidate).not.toHaveBeenCalled();
+  });
+
+  it('채팅 푸시를 받으면 채팅 목록을 바로 다시 받고 알림 목록은 건드리지 않는다', async () => {
+    const { invalidate } = await setup();
+
+    mockReceivedListener?.(notification('chat', chatData));
+
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: chatKeys.rooms(), exact: true });
+    expect(invalidate).not.toHaveBeenCalledWith({ queryKey: notificationKeys.list() });
   });
 
   it('언마운트하면 리스너를 해제한다', async () => {
@@ -150,11 +169,41 @@ describe('usePushNotificationHandling — 누른 알림', () => {
     expect(mockMarkRead).not.toHaveBeenCalled();
   });
 
+  it('채팅 푸시를 누르면 그 채팅방을 열고 알림 읽음 처리는 하지 않는다', async () => {
+    mockLastResponse = response('tap-chat', chatData);
+    const { onOpen, onOpenChatRoom } = await setup();
+
+    expect(onOpenChatRoom).toHaveBeenCalledWith(12);
+    expect(onOpen).not.toHaveBeenCalled();
+    expect(mockMarkRead).not.toHaveBeenCalled();
+  });
+
   it('누른 알림이 없으면 아무것도 하지 않는다', async () => {
     mockLastResponse = undefined;
     const { onOpen } = await setup();
 
     expect(onOpen).not.toHaveBeenCalled();
+  });
+});
+
+describe('usePushNotificationHandling — 알림창 정리', () => {
+  afterEach(() => useActiveChatRoomStore.setState({ roomId: null }));
+
+  it('채팅방에 들어가면 알림창에 남은 그 방의 채팅 알림만 지운다', async () => {
+    mockPresented = [
+      notification('room-12-a', chatData),
+      notification('room-12-b', chatData),
+      notification('room-13', { type: 'CHAT', roomId: 13 }),
+      notification('parcel', serverData),
+    ];
+    await setup();
+    expect(Notifications.getPresentedNotificationsAsync).not.toHaveBeenCalled();
+
+    await act(async () => useActiveChatRoomStore.setState({ roomId: 12 }));
+
+    await waitFor(() => expect(Notifications.dismissNotificationAsync).toHaveBeenCalledTimes(2));
+    expect(Notifications.dismissNotificationAsync).toHaveBeenCalledWith('room-12-a');
+    expect(Notifications.dismissNotificationAsync).toHaveBeenCalledWith('room-12-b');
   });
 });
 
@@ -185,7 +234,7 @@ describe('usePushNotificationHandling — 웹', () => {
 });
 
 describe('configureForegroundNotifications', () => {
-  it('앱을 쓰는 중에 온 알림도 배너·알림창으로 띄우고 배지는 건드리지 않는다', async () => {
+  it('앱을 쓰는 중에 온 알림도 배너·알림창으로 띄우고(채팅은 앱 배너로) 배지는 건드리지 않는다', async () => {
     jest.replaceProperty(Platform, 'OS', 'android');
     configureForegroundNotifications();
     configureForegroundNotifications();
@@ -198,5 +247,27 @@ describe('configureForegroundNotifications', () => {
       shouldPlaySound: true,
       shouldSetBadge: false,
     });
+
+    // 채팅 푸시는 시스템 배너 대신 앱 배너로 알리고, 보고 있는 방이면 알림창·소리도 끈다.
+    useActiveChatRoomStore.setState({ roomId: 3 });
+    await expect(
+      handler?.handleNotification(notification('a', { type: 'CHAT', roomId: 12 })),
+    ).resolves.toEqual({
+      shouldShowBanner: false,
+      shouldShowList: true,
+      shouldPlaySound: true,
+      shouldSetBadge: false,
+    });
+
+    useActiveChatRoomStore.setState({ roomId: 12 });
+    await expect(
+      handler?.handleNotification(notification('b', { type: 'CHAT', roomId: 12 })),
+    ).resolves.toEqual({
+      shouldShowBanner: false,
+      shouldShowList: false,
+      shouldPlaySound: false,
+      shouldSetBadge: false,
+    });
+    useActiveChatRoomStore.setState({ roomId: null });
   });
 });

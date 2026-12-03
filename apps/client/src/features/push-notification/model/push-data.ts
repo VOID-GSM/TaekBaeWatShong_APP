@@ -17,3 +17,21 @@ export function parsePushNotificationData(data: unknown): PushNotificationData |
   const result = pushDataSchema.safeParse(data);
   return result.success ? result.data : null;
 }
+
+/**
+ * 새 채팅 메시지 푸시의 `data`. 서버는 `type: 'CHAT'` 과 받은 채팅방 id 를 보낸다.
+ * 알림 목록에 쌓이는 알림이 아니라 `notificationId` 는 보지 않는다.
+ */
+const chatPushDataSchema = z.object({
+  type: z.literal('CHAT'),
+  // FCM·APNs 를 거치며 문자열로 올 수 있어 숫자로 바꿔 읽는다.
+  roomId: z.coerce.number().int().positive(),
+});
+
+export type ChatPushData = z.infer<typeof chatPushDataSchema>;
+
+/** 서버가 보낸 채팅 푸시가 아니면 null. */
+export function parseChatPushData(data: unknown): ChatPushData | null {
+  const result = chatPushDataSchema.safeParse(data);
+  return result.success ? result.data : null;
+}

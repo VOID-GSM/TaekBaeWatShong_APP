@@ -9,6 +9,12 @@ const bundleId = IS_DEV
     ? 'kr.hs.gsm.taekbaewatshong.admin.preview'
     : 'kr.hs.gsm.taekbaewatshong.admin';
 
+/**
+ * Android FCM 설정 파일(google-services.json). 사용자 앱과 같은 방식으로 넘긴다(apps/client/app.config.ts 참고).
+ * 없으면 넣지 않는다. 빌드는 되지만 Android 에서 Expo 푸시 토큰이 발급되지 않는다.
+ */
+const googleServicesFile = process.env.GOOGLE_SERVICES_JSON || undefined;
+
 const appName = IS_DEV
   ? '택배왔숑 관리자 (dev)'
   : IS_PREVIEW
@@ -52,6 +58,7 @@ const config: ExpoConfig = {
 
   android: {
     package: bundleId,
+    googleServicesFile,
     adaptiveIcon: {
       foregroundImage: './assets/android-icon-foreground.png',
       backgroundImage: './assets/android-icon-background.png',
@@ -69,6 +76,14 @@ const config: ExpoConfig = {
       {
         cameraPermission: '택배 송장의 QR·바코드를 스캔하기 위해 카메라 접근이 필요합니다.',
         recordAudioAndroid: false,
+      },
+    ],
+    [
+      'expo-notifications',
+      {
+        // 사용자 앱과 같은 흰 실루엣 아이콘·색을 쓴다(apps/client/app.config.ts 참고).
+        icon: './assets/notification-icon.png',
+        color: '#0066CC',
       },
     ],
     [

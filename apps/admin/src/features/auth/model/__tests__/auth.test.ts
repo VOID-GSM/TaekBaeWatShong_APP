@@ -2,7 +2,13 @@ import * as Linking from 'expo-linking';
 import * as SecureStore from 'expo-secure-store';
 import * as WebBrowser from 'expo-web-browser';
 
-import { initializeAdminAuthSession, loginAdmin, logoutAdmin, readAdminAccessToken } from '../auth';
+import {
+  initializeAdminAuthSession,
+  loginAdmin,
+  logoutAdmin,
+  readAdminAccessToken,
+  setLogoutCleanup,
+} from '../auth';
 import { useAdminAuthStore } from '../auth-store';
 
 jest.mock('expo-secure-store', () => ({
@@ -249,6 +255,56 @@ describe('admin sign-up and login', () => {
       jest.spyOn(Date, 'now').mockReturnValue((EXPIRES_AT_SECONDS + 1) * 1000);
 
       await expect(readAdminAccessToken()).rejects.toMatchObject({ status: 401 });
+    });
+  });
+
+  describe('로그아웃 정리 작업(푸시 토큰 해제)', () => {
+    afterEach(() => {
+      setLogoutCleanup(null);
+    });
+
+    it('세션을 지운 뒤 기다리지 않고 로그아웃한 세션의 토큰으로 정리 작업을 시작한다', async () => {
+      const order: string[] = [];
+      // 끝나지 않는 정리 작업 — 로그아웃이 기다리면 이 테스트가 시간 초과로 실패한다.
+      const cleanup = jest.fn(() => {
+        order.push('cleanup');
+        return new Promise<void>(() => {});
+      });
+      jest.mocked(SecureStore.deleteItemAsync).mockImplementation(async () => {
+        order.push('clear');
+      });
+      setLogoutCleanup(cleanup);
+      const token = createJwt(EXPIRES_AT_SECONDS);
+      mockCallback('code=one-time-code');
+      fetchMock
+        .mockResolvedValueOnce(jsonResponse({ token }))
+        .mockResolvedValueOnce(
+          jsonResponse({ id: 7, email: 'driver@example.test', name: '택배기사', role: 'ADMIN' }),
+        );
+      await loginAdmin('google');
+
+      await logoutAdmin();
+
+      expect(cleanup).toHaveBeenCalledWith(token);
+      expect(order).toEqual(['clear', 'cleanup']);
+      expect(useAdminAuthStore.getState()).toMatchObject({ status: 'unauthenticated', user: null });
+    });
+
+    it('앱을 꺼 둔 사이 만료된 세션을 버릴 때도 정리 작업을 시작한다', async () => {
+      const cleanup = jest.fn(async () => {});
+      setLogoutCleanup(cleanup);
+      jest.mocked(SecureStore.getItemAsync).mockResolvedValue(
+        JSON.stringify({
+          accessToken: 'expired-token',
+          expiresAt: Date.now() - 1,
+          user: { id: 1, email: 'admin@example.test', name: '홍길동', role: 'ADMIN' },
+        }),
+      );
+
+      await initializeAdminAuthSession();
+
+      expect(cleanup).toHaveBeenCalledWith('expired-token');
+      expect(useAdminAuthStore.getState().status).toBe('unauthenticated');
     });
   });
 });

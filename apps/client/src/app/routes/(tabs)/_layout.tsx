@@ -20,7 +20,8 @@ import { MainTabBar, MainTabButton, useMainTabBarInset } from '@/widgets/main-ta
 export default function TabsLayout() {
   const hasUnreadNotifications = useUnreadNotificationCount() > 0;
   const router = useRouter();
-  // 채팅 목록 화면과 같은 쿼리. 채팅 푸시가 없어, 다른 탭에 있어도 관리자 답장을 알 수 있게 폴링한다 (admin 과 동일).
+  // 채팅 목록 화면과 같은 쿼리. 다른 탭에 있어도 관리자 답장을 알 수 있게 폴링한다 (admin 과 동일).
+  // 채팅 푸시를 받으면 폴링을 기다리지 않고 바로 다시 받는다(usePushNotificationHandling).
   const { data: chatRooms } = useQuery({
     ...chatQueries.rooms(),
     refetchInterval: CHAT_POLL_INTERVAL.rooms,
@@ -37,7 +38,7 @@ export default function TabsLayout() {
   // 탭 레이아웃은 로그인한 동안만 마운트된다. 그래서 로그인 전에 누른 알림은 로그인한 뒤 이동한다.
   // 사용자용 택배 화면이 없어 누른 알림은 알림 탭으로 보낸다.
   const openNotifications = useCallback(() => router.navigate('/notifications'), [router]);
-  usePushNotificationHandling(openNotifications);
+  usePushNotificationHandling(openNotifications, openChatRoom);
 
   // 탭 바는 화면 위에 떠 있어 탭 화면이 그 뒤까지 그려진다. 탭 화면 안에서는 SafeArea 아래 inset 을
   // 탭 바가 차지하는 높이로 바꿔, 화면들이 useSafeAreaInsets().bottom 만큼 끝 여백을 두게 한다

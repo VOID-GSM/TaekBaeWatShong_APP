@@ -4,6 +4,7 @@ export {
   loginAdmin,
   logoutAdmin,
   readAdminAccessToken,
+  setLogoutCleanup,
 } from './model/auth';
 export { type AdminAuthStatus, useAdminAuthStore } from './model/auth-store';
 export type { OAuthProvider } from '@taekbae/api';

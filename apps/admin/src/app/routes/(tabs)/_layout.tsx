@@ -9,6 +9,7 @@ import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area
 
 import { useOpenLostReportCount } from '@/entities/lost-report';
 import { IncomingChatBanner, useIncomingChatAlert } from '@/features/incoming-chat-alert';
+import { usePushNotificationHandling } from '@/features/push-notification';
 import { chatXml } from '@/shared/assets/chat';
 import { flagXml } from '@/shared/assets/flag';
 import { homeXml } from '@/shared/assets/home';
@@ -41,6 +42,11 @@ export default function TabsLayout() {
       router.navigate({ pathname: '/chats/[roomId]', params: { roomId: String(roomId) } }),
     [router],
   );
+
+  // 탭 레이아웃은 로그인한 동안만 마운트된다. 그래서 로그인 전에 누른 알림은 로그인한 뒤 이동한다.
+  // 채팅 알림은 그 채팅방으로, 그 밖의 알림은 홈 탭의 알림 화면으로 보낸다.
+  const openNotifications = useCallback(() => router.navigate('/notifications'), [router]);
+  usePushNotificationHandling(openNotifications, openChatRoom);
 
   // 이미 홈 탭에 있으면 탭을 눌러도 이동하지 않으므로, 홈 안쪽 화면에서는 홈으로 되돌린다.
   const handleHomePress = () => {

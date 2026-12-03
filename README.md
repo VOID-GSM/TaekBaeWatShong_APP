@@ -5,10 +5,10 @@
 
 ## 구현 현황
 
-| 앱     | 서버 연동                                                                                                                                                     | 화면만 있음(목업·준비 중)                      |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| client | DataGSM 로그인·로그아웃, 홈 택배 목록·요약, 택배 등록, 택배 회수, 분실 신고, 알림 목록·읽음, 택배 약도·방치자 순위, 푸시 토큰 등록·해제·알림 수신, 채팅       | -                                              |
-| admin  | DataGSM·Google 로그인·로그아웃, 홈(도착·미도착·가져감 목록, 구역 배정), 구역·방치자 TOP 3, 알림 목록, 분실 신고 목록, 기사 QR 발급·인식, 택배 도착 스캔, 채팅 | 관리자 가입(`/signup`, 진입 경로·서버 연동 전) |
+| 앱     | 서버 연동                                                                                                                                                                                    | 화면만 있음(목업·준비 중)                      |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| client | DataGSM 로그인·로그아웃, 홈 택배 목록·요약, 택배 등록, 택배 회수, 분실 신고, 알림 목록·읽음, 택배 약도·방치자 순위, 푸시 토큰 등록·해제·알림 수신, 채팅                                      | -                                              |
+| admin  | DataGSM·Google 로그인·로그아웃, 홈(도착·미도착·가져감 목록, 구역 배정), 구역·방치자 TOP 3, 알림 목록, 분실 신고 목록, 기사 QR 발급·인식, 택배 도착 스캔, 채팅, 푸시 토큰 등록·해제·알림 수신 | 관리자 가입(`/signup`, 진입 경로·서버 연동 전) |
 
 ## 요구 사항
 
@@ -181,7 +181,9 @@ provider 와 관계없이 백엔드 `ADMIN_EMAILS` 에 등록된 이메일만 �
   일시적일 수 있어 저장값을 남기고 로그아웃 상태로만 시작합니다.
 - 로그아웃 버튼: 사용자 앱은 홈 이름 옆, 관리자 앱은 홈 탭에 있습니다.
 
-### 푸시 알림 (사용자 앱)
+### 푸시 알림
+
+사용자 앱과 관리자 앱이 같은 방식으로 동작합니다(`features/push-notification`).
 
 로그인하거나 세션을 복원하면 알림 권한을 확인하고, Expo 푸시 토큰을 `POST /notification/token` 으로 등록합니다.
 로그아웃하면(자동 로그아웃 포함) `DELETE /notification/token` 으로 지웁니다(만료된 토큰으로도 지움, SERVER#41). 웹·시뮬레이터나 권한을
@@ -190,19 +192,21 @@ provider 와 관계없이 백엔드 `ADMIN_EMAILS` 에 등록된 이메일만 �
 - 앱을 쓰는 중에 온 알림도 배너·알림창으로 띄우고, 알림을 받으면 알림 목록(탭 빨간 점 포함)을 다시 받습니다.
 - 알림을 누르면(앱이 꺼져 있었던 경우 포함) 알림 탭으로 이동하고 그 알림을 읽음 처리합니다. 로그인 전에 누른 알림은 로그인한 뒤 이동합니다.
 - 서버는 푸시 `data` 에 `{ notificationId, type, parcelId }` 를 넣어 보냅니다(SERVER#33). 이 형식이 아닌 알림은 처리하지 않습니다.
+- 채팅 푸시는 `data` 에 `{ type: 'CHAT', roomId }` 를 넣어 보냅니다. 누르면 그 채팅방으로 이동합니다. 앱을 쓰는 중에는 시스템 배너 대신
+  앱 안의 새 채팅 배너로 알리고, 지금 보고 있는 채팅방의 메시지는 알림창에도 남기지 않습니다.
 - 푸시 토큰은 Expo Go 로 받을 수 없어 development build 가 필요합니다.
 - iOS 는 EAS 프로젝트에 APNs 키가 등록돼 있어야 알림이 전달됩니다.
 - Android 는 앱에 Firebase 설정(`google-services.json`)이 들어가야 토큰이 발급되고, EAS 프로젝트에 FCM V1 서비스 계정 키가 등록돼 있어야 알림이 전달됩니다. 아래 "Android FCM 설정" 참고.
 
 #### Android FCM 설정
 
-1. Firebase 프로젝트 하나에 Android 앱 세 개를 등록합니다: `kr.hs.gsm.taekbaewatshong`, `kr.hs.gsm.taekbaewatshong.preview`, `kr.hs.gsm.taekbaewatshong.dev`. 그러면 `google-services.json` 하나에 세 앱이 모두 들어갑니다.
+1. Firebase 프로젝트 하나에 Android 앱 여섯 개를 등록합니다: 사용자 앱 `kr.hs.gsm.taekbaewatshong`(·`.preview`·`.dev`)와 관리자 앱 `kr.hs.gsm.taekbaewatshong.admin`(·`.preview`·`.dev`). 그러면 `google-services.json` 하나에 모든 앱이 들어갑니다. 관리자 앱은 EAS 프로젝트가 달라 환경 변수·FCM 키를 관리자 앱 EAS 프로젝트에도 등록해야 합니다.
 2. 공개 레포라 `google-services.json` 은 커밋하지 않습니다(`.gitignore` 에 등록됨). 대신 파일 경로를 `GOOGLE_SERVICES_JSON` 환경 변수로 넘깁니다.
    - EAS 빌드: EAS 프로젝트에 **파일** 타입 환경 변수 `GOOGLE_SERVICES_JSON` 을 만들어 development·preview·production 환경에 모두 올립니다.
      ```bash
      eas env:create --name GOOGLE_SERVICES_JSON --type file --value ./google-services.json --visibility secret --environment development --environment preview --environment production
      ```
-   - 로컬 빌드(`npx expo prebuild`·`npx expo run:android`): 파일을 `apps/client/google-services.json` 에 두고 `apps/client/.env` 에 `GOOGLE_SERVICES_JSON=./google-services.json` 을 추가합니다. `eas build --local` 은 `EXPO_NO_DOTENV=1` 때문에 `.env` 를 읽지 않으니 `GOOGLE_SERVICES_JSON=./google-services.json eas build --local ...` 처럼 셸 환경 변수로 넘깁니다.
+   - 로컬 빌드(`npx expo prebuild`·`npx expo run:android`): 파일을 `apps/client/google-services.json`(관리자 앱은 `apps/admin/`)에 두고 각 앱 `.env` 에 `GOOGLE_SERVICES_JSON=./google-services.json` 을 추가합니다. `eas build --local` 은 `EXPO_NO_DOTENV=1` 때문에 `.env` 를 읽지 않으니 `GOOGLE_SERVICES_JSON=./google-services.json eas build --local ...` 처럼 셸 환경 변수로 넘깁니다.
 3. Firebase 콘솔에서 서비스 계정 키(JSON)를 받아 `eas credentials` → Android → Google Service Account → FCM V1 으로 등록합니다(서버가 Expo Push 로 보낸 알림을 FCM 으로 전달하는 데 필요).
 4. `google-services.json` 이 없으면 빌드는 되지만, 앱을 켤 때 `Default FirebaseApp failed to initialize` 로그가 찍히고 Android 푸시 토큰이 발급되지 않습니다.
 
