@@ -10,7 +10,12 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ChatBubble, type ChatBubbleItem, toChatBubbleItems } from '@/entities/chat';
+import {
+  ChatBubble,
+  type ChatBubbleItem,
+  toChatBubbleItems,
+  useActiveChatRoom,
+} from '@/entities/chat';
 import { formatLostAt, formatReporter, formatWaybill } from '@/entities/lost-report';
 import { ChatInputBar } from '@/features/send-chat-message';
 import { useScreenFocused, useStickToBottom } from '@/shared/hooks';
@@ -39,6 +44,8 @@ export function ChatRoomPage({ roomId, reportId, onBack }: ChatRoomPageProps) {
   const { colors } = useTheme();
   const listRef = useRef<FlatList<ChatBubbleItem>>(null);
   const isFocused = useScreenFocused();
+  // 보고 있는 방의 새 메시지는 배너로 알리지 않는다.
+  useActiveChatRoom(roomId, isFocused);
   const { room, report, messages, isPending, error, send, refetch } = useChatRoom(
     roomId,
     reportId,
