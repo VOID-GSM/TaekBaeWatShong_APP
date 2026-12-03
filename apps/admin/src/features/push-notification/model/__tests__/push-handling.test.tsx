@@ -20,10 +20,13 @@ jest.mock('@taekbae/api', () => ({
 let mockLastResponse: Notifications.NotificationResponse | null | undefined;
 let mockReceivedListener: ((notification: Notifications.Notification) => void) | null = null;
 const mockRemove = jest.fn();
+let mockPresented: Notifications.Notification[] = [];
 
 jest.mock('expo-notifications', () => ({
   DEFAULT_ACTION_IDENTIFIER: 'expo.modules.notifications.actions.DEFAULT',
   setNotificationHandler: jest.fn(),
+  getPresentedNotificationsAsync: jest.fn(() => Promise.resolve(mockPresented)),
+  dismissNotificationAsync: jest.fn(() => Promise.resolve()),
   clearLastNotificationResponse: jest.fn(),
   useLastNotificationResponse: () => mockLastResponse,
   addNotificationReceivedListener: jest.fn((listener) => {
@@ -72,6 +75,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockLastResponse = null;
   mockReceivedListener = null;
+  mockPresented = [];
   mockMarkRead.mockImplementation((_, options) => options?.onSettled?.());
 });
 
@@ -179,6 +183,27 @@ describe('usePushNotificationHandling — 누른 알림', () => {
     const { onOpen } = await setup();
 
     expect(onOpen).not.toHaveBeenCalled();
+  });
+});
+
+describe('usePushNotificationHandling — 알림창 정리', () => {
+  afterEach(() => useActiveChatRoomStore.setState({ roomId: null }));
+
+  it('채팅방에 들어가면 알림창에 남은 그 방의 채팅 알림만 지운다', async () => {
+    mockPresented = [
+      notification('room-12-a', chatData),
+      notification('room-12-b', chatData),
+      notification('room-13', { type: 'CHAT', roomId: 13 }),
+      notification('parcel', serverData),
+    ];
+    await setup();
+    expect(Notifications.getPresentedNotificationsAsync).not.toHaveBeenCalled();
+
+    await act(async () => useActiveChatRoomStore.setState({ roomId: 12 }));
+
+    await waitFor(() => expect(Notifications.dismissNotificationAsync).toHaveBeenCalledTimes(2));
+    expect(Notifications.dismissNotificationAsync).toHaveBeenCalledWith('room-12-a');
+    expect(Notifications.dismissNotificationAsync).toHaveBeenCalledWith('room-12-b');
   });
 });
 
