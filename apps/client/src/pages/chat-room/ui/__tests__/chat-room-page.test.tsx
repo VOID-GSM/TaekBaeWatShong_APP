@@ -39,6 +39,7 @@ function result(overrides: Partial<UseChatRoomResult> = {}): UseChatRoomResult {
     error: null,
     send: jest.fn().mockResolvedValue(undefined),
     isSending: false,
+    edit: jest.fn().mockResolvedValue(undefined),
     refetch: jest.fn(),
     ...overrides,
   };
@@ -80,6 +81,7 @@ describe('ChatRoomPage', () => {
                 content: '패딩이 안 보여요',
                 isMine: true,
                 isRead: false,
+                isEdited: false,
                 createdAt: new Date(2026, 6, 6, 15, 12),
               },
               {
@@ -87,6 +89,7 @@ describe('ChatRoomPage', () => {
                 content: 'D구역으로 옮겨두었습니다',
                 isMine: false,
                 isRead: true,
+                isEdited: false,
                 createdAt: new Date(2026, 6, 6, 15, 30),
               },
               {
@@ -94,6 +97,7 @@ describe('ChatRoomPage', () => {
                 content: '확인 부탁드려요',
                 isMine: false,
                 isRead: true,
+                isEdited: false,
                 createdAt: new Date(2026, 6, 6, 15, 30),
               },
             ],
@@ -154,6 +158,64 @@ describe('ChatRoomPage', () => {
 
     expect(await screen.findByText('메시지를 보내지 못했어요. 네트워크 오류')).toBeOnTheScreen();
     expect(input).toHaveDisplayValue('안녕하세요');
+  });
+
+  it('내 말풍선을 길게 눌러 수정하면 기존 내용을 채우고, 고친 내용으로 edit 를 부른다', async () => {
+    const edit = jest.fn().mockResolvedValue(undefined);
+    const send = jest.fn().mockResolvedValue(undefined);
+    const mine = {
+      id: 11,
+      content: '패딩이 안 보여요',
+      isMine: true,
+      isRead: true,
+      isEdited: false,
+      createdAt: new Date(2026, 6, 6, 15, 12),
+    };
+    mockUseChatRoom.mockReturnValue(
+      result({ edit, send, sections: [{ date: '2026년 7월 6일', messages: [mine] }] }),
+    );
+    await render(<ChatRoomPage roomId={7} onBack={onBack} />);
+    await fireEvent.changeText(screen.getByLabelText('메시지 입력'), '쓰던 글');
+
+    await fireEvent(screen.getByText('패딩이 안 보여요'), 'longPress');
+    await fireEvent.press(screen.getByRole('menuitem', { name: '수정' }));
+
+    const input = screen.getByLabelText('수정할 메시지 입력');
+    expect(input).toHaveDisplayValue('패딩이 안 보여요');
+    expect(screen.getByText('메시지 수정 중')).toBeOnTheScreen();
+
+    await fireEvent.changeText(input, '패딩이 안 보여요 (C구역)');
+    await fireEvent.press(screen.getByRole('button', { name: '메시지 수정 완료' }));
+
+    expect(edit).toHaveBeenCalledWith(11, '패딩이 안 보여요 (C구역)');
+    expect(send).not.toHaveBeenCalled();
+    // 수정이 끝나면 수정 전에 쓰던 글을 되돌린다.
+    await waitFor(() => expect(screen.getByLabelText('메시지 입력')).toHaveDisplayValue('쓰던 글'));
+  });
+
+  it('수정을 취소하면 요청하지 않고 쓰던 글을 되돌린다', async () => {
+    const edit = jest.fn();
+    const mine = {
+      id: 11,
+      content: '패딩이 안 보여요',
+      isMine: true,
+      isRead: true,
+      isEdited: true,
+      createdAt: new Date(2026, 6, 6, 15, 12),
+    };
+    mockUseChatRoom.mockReturnValue(
+      result({ edit, sections: [{ date: '2026년 7월 6일', messages: [mine] }] }),
+    );
+    await render(<ChatRoomPage roomId={7} onBack={onBack} />);
+
+    // 수정된 메시지에는 (수정됨) 을 붙인다.
+    expect(screen.getByText('(수정됨)')).toBeOnTheScreen();
+    await fireEvent(screen.getByText('패딩이 안 보여요'), 'longPress');
+    await fireEvent.press(screen.getByRole('menuitem', { name: '수정' }));
+    await fireEvent.press(screen.getByRole('button', { name: '메시지 수정 취소' }));
+
+    expect(edit).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('메시지 입력')).toHaveDisplayValue('');
   });
 
   it('불러오는 중에는 로딩 표시를 보여 주고 입력을 막는다', async () => {
