@@ -18,6 +18,7 @@ import { logoutAdmin, useAdminAuthStore } from '@/features/auth';
 import { bellXml } from '@/shared/assets/bell';
 import { chevronRightXml } from '@/shared/assets/chevron-right';
 import { infoSmallXml } from '@/shared/assets/info-small';
+import { useBottomScrollInset } from '@/shared/hooks';
 import { confirmAsync } from '@/shared/lib';
 import {
   Badge,
@@ -56,6 +57,7 @@ type HomeRow =
 /** 관리자 홈 (시안 A3 도착 · A4 미도착 · A5 가져감). */
 export function HomePage() {
   const styles = useStyles();
+  const bottomInset = useBottomScrollInset();
   const { colors, size } = useTheme();
   const router = useRouter();
   const user = useAdminAuthStore((state) => state.user);
@@ -225,7 +227,8 @@ export function HomePage() {
         data={rows ?? []}
         keyExtractor={(row) => `${row.kind}-${row.parcel.id}`}
         renderItem={renderRow}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, bottomInset.contentStyle]}
+        scrollIndicatorInsets={bottomInset.scrollIndicatorInsets}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl

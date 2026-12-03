@@ -15,12 +15,13 @@ import {
   useNotificationList,
 } from '@/entities/notification';
 import { useReadNotification } from '@/features/read-notification';
-import { useGoBack } from '@/shared/hooks';
+import { useBottomScrollInset, useGoBack } from '@/shared/hooks';
 import { Badge, Button, makeStyles, TopBar, Typography, useTheme } from '@/shared/ui';
 
 /** 내 알림 목록 — 홈의 알림 버튼에서 들어온다. 시안이 없어 사용자 앱 알림 화면과 같게 구성했다 — 디자인 미대조. */
 export function NotificationsPage() {
   const styles = useStyles();
+  const bottomInset = useBottomScrollInset();
   const goBack = useGoBack();
   const { colors } = useTheme();
   const {
@@ -91,7 +92,8 @@ export function NotificationsPage() {
         renderItem={renderItem}
         // 기준 시각이 바뀌면 데이터가 같아도 행을 다시 그려 상대 시각을 갱신한다.
         extraData={now}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, bottomInset.contentStyle]}
+        scrollIndicatorInsets={bottomInset.scrollIndicatorInsets}
         onEndReached={() => {
           // 다음 페이지가 실패했으면 자동으로 다시 부르지 않는다 — footer 의 다시 시도로만 재요청한다.
           if (!isFetchNextPageError) fetchNextPage();
