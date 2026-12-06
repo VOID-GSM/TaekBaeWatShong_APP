@@ -1,8 +1,9 @@
 import { useFonts } from 'expo-font';
 import { SplashScreen, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
+import { useTermsAgreementStore } from '@/features/agree-terms';
 import { useAuthStore } from '@/features/auth';
 import { fontAssets } from '@/shared/ui';
 
@@ -17,11 +18,23 @@ void SplashScreen.preventAutoHideAsync().catch(() => {});
 function RootNavigator() {
   const [fontsLoaded, fontError] = useFonts(fontAssets);
   const status = useAuthStore((state) => state.status);
+  const termsStatus = useTermsAgreementStore((state) => state.status);
+  const [hasBooted, setHasBooted] = useState(false);
+
+  const isAuthenticated = status === 'authenticated' || DEV_SKIP_AUTH;
+  // 로그인 직후 약관 동의 여부를 읽는 동안에는 아직 로그인 화면에 둔다.
+  const isSignedIn = isAuthenticated && (termsStatus !== 'unknown' || DEV_SKIP_AUTH);
+  const hasAgreedTerms = termsStatus === 'agreed' || DEV_SKIP_AUTH;
 
   // 폰트 로드가 실패해도 앱은 시스템 폰트로 띄운다.
-  const isReady =
-    (fontsLoaded || fontError !== null) && (status !== 'initializing' || DEV_SKIP_AUTH);
-  const isAuthenticated = status === 'authenticated' || DEV_SKIP_AUTH;
+  // 저장된 세션으로 시작하면 약관 동의 여부까지 읽고 스플래시를 내린다 — 로그인 화면이 잠깐 보이지 않게.
+  const isBootReady =
+    (fontsLoaded || fontError !== null) &&
+    (status !== 'initializing' || DEV_SKIP_AUTH) &&
+    (!isAuthenticated || isSignedIn);
+  // 한 번 화면을 띄운 뒤에는 로그인 직후 약관 여부를 읽는 동안에도 내비게이터를 내리지 않는다.
+  if (isBootReady && !hasBooted) setHasBooted(true);
+  const isReady = hasBooted || isBootReady;
 
   useEffect(() => {
     if (isReady) {
@@ -37,12 +50,16 @@ function RootNavigator() {
   // OAuth 콜백 딥링크는 +native-intent 가 '/' 로 돌리고, 미인증이면 가드가 다시 /login 으로 보낸다.
   return (
     <Stack>
-      <Stack.Protected guard={isAuthenticated}>
+      <Stack.Protected guard={isSignedIn && hasAgreedTerms}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="report/[invoiceNumber]" options={{ headerShown: false }} />
         <Stack.Screen name="zone" options={{ headerShown: false }} />
       </Stack.Protected>
-      <Stack.Protected guard={!isAuthenticated}>
+      {/* 약관에 동의하기 전에는 이 화면만 열린다. 동의하면 가드가 홈으로 보낸다. */}
+      <Stack.Protected guard={isSignedIn && !hasAgreedTerms}>
+        <Stack.Screen name="terms" options={{ headerShown: false, gestureEnabled: false }} />
+      </Stack.Protected>
+      <Stack.Protected guard={!isSignedIn}>
         <Stack.Screen name="login" options={{ headerShown: false }} />
       </Stack.Protected>
     </Stack>
