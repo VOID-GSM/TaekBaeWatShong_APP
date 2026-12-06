@@ -52,6 +52,8 @@ export const lightColors = {
   /** 브랜드 그라디언트 시작·끝 (Figma 브랜드 채움) */
   bgBrandStart: palette.indigo500,
   bgBrandEnd: palette.indigo700,
+  /** 체크된 체크박스. 시안에 없어 브랜드 아이콘 색에 맞췄다 — 디자이너 확인 필요. */
+  bgControlChecked: palette.indigo600,
 
   textPrimary: palette.navy900,
   textSecondary: palette.slate500,
