@@ -4,7 +4,10 @@ import { Icon } from '../icon';
 import { makeStyles, type TypographyVariant, useTheme } from '../theme';
 import { Typography } from '../typography';
 
-export interface CheckboxProps extends Omit<PressableProps, 'children' | 'style' | 'onPress'> {
+export interface CheckboxProps extends Omit<
+  PressableProps,
+  'children' | 'style' | 'onPress' | 'accessibilityRole' | 'accessibilityState'
+> {
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
   label: string;
