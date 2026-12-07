@@ -17,7 +17,7 @@ import { scanBarcodeXml } from '@/shared/assets/scan-barcode';
 import { MainTabBar, MainTabButton, useMainTabBarInset } from '@/widgets/main-tab-bar';
 
 /**
- * 홈 탭을 누르면 홈으로 되돌릴 홈 스택 화면.
+ * 홈 탭을 누르면 홈으로 되돌릴 홈 스택 화면. 하위 경로(`/settings/licenses` 등)도 포함한다.
  * `/admin-invite` 는 넣지 않는다 — 발급한 코드는 다시 볼 수 없어, 복사하기 전에 홈 탭을 잘못 눌러 화면이 닫히지 않게 한다.
  */
 const HOME_STACK_PATHS = ['/zone', '/notifications', '/settings'];
@@ -47,7 +47,10 @@ export default function TabsLayout() {
 
   // 이미 홈 탭에 있으면 탭을 눌러도 이동하지 않으므로, 홈 안쪽 화면에서는 홈으로 되돌린다.
   const handleHomePress = () => {
-    if (HOME_STACK_PATHS.includes(pathname)) router.dismissTo('/');
+    const isHomeStack = HOME_STACK_PATHS.some(
+      (path) => pathname === path || pathname.startsWith(`${path}/`),
+    );
+    if (isHomeStack) router.dismissTo('/');
   };
 
   // 탭 바는 화면 위에 떠 있어 탭 화면이 그 뒤까지 그려진다. 탭 화면 안에서는 SafeArea 아래 inset 을
