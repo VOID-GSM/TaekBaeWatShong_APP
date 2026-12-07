@@ -64,7 +64,8 @@ export function SettingsPage() {
         <Card style={styles.group}>
           <ListRow
             title="관리자 초대"
-            description="새 관리자에게 줄 초대 코드를 만들어요"
+            // 서버는 첫 관리자만 발급을 허용하지만 앱은 첫 관리자인지 알 수 없어, 메뉴는 모두에게 보이고 문구로 알린다.
+            description="새 관리자에게 줄 초대 코드를 만들어요 (첫 관리자만)"
             showChevron
             accessibilityRole="link"
             onPress={() => router.push('/admin-invite')}
