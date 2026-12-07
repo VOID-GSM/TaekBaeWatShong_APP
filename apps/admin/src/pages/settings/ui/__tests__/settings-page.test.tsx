@@ -146,7 +146,7 @@ describe('SettingsPage', () => {
     await render(<SettingsPage />);
 
     await fireEvent.press(screen.getByRole('link', { name: '서비스 이용약관' }));
-    await fireEvent.press(screen.getByRole('link', { name: '개인정보 처리방침' }));
+    await fireEvent.press(screen.getByRole('link', { name: '개인정보 수집·이용 동의' }));
     await fireEvent.press(screen.getByRole('link', { name: '오픈소스 라이선스' }));
 
     expect(router.push).toHaveBeenCalledWith({
