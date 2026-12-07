@@ -3,19 +3,21 @@ import { SvgXml } from 'react-native-svg';
 
 import { ChatAvatar } from '@/entities/chat';
 import { chevronLeftXml } from '@/shared/assets/chevron-left';
-import { makeStyles, Typography, useTheme } from '@/shared/ui';
+import { Icon, makeStyles, Typography, useTheme } from '@/shared/ui';
 
 export interface ChatRoomHeaderProps {
   /** 상대를 아직 모르면(불러오는 중) 아바타·이름을 비운다. */
   partner?: { isStaff: boolean; name: string; label: string };
   onBack: () => void;
+  /** 있으면 오른쪽에 더보기(차단 메뉴) 버튼을 그린다. */
+  onOpenMenu?: () => void;
 }
 
 /**
  * 학생 채팅방 헤더 (시안 C11 `Chat header` + 뒤로가기). 위쪽 SafeArea 는 화면이 맡는다.
  * 시안의 "● 온라인"은 서버에 접속 상태가 없어 그리지 않는다.
  */
-export function ChatRoomHeader({ partner, onBack }: ChatRoomHeaderProps) {
+export function ChatRoomHeader({ partner, onBack, onOpenMenu }: ChatRoomHeaderProps) {
   const styles = useStyles();
   const { colors, size } = useTheme();
   const title = partner
@@ -48,6 +50,16 @@ export function ChatRoomHeader({ partner, onBack }: ChatRoomHeaderProps) {
       >
         {title}
       </Typography>
+      {onOpenMenu && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="채팅방 메뉴"
+          onPress={onOpenMenu}
+          style={({ pressed }) => [styles.menu, pressed && styles.pressed]}
+        >
+          <Icon name="more" />
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -70,6 +82,14 @@ const useStyles = makeStyles(({ borderWidth, colors, opacity, size, spacing }) =
     height: size.touchTarget,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  // 오른쪽 여백(spacing.lg)을 터치 영역이 대신 채우도록 바깥으로 민다.
+  menu: {
+    width: size.touchTarget,
+    height: size.touchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: -spacing.md,
   },
   pressed: { opacity: opacity.pressed },
   name: { flex: 1 },

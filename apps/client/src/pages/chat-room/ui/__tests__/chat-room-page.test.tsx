@@ -2,6 +2,7 @@ import { ApiError } from '@taekbae/api';
 import type { ChatRoom } from '@taekbae/types';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { useEffect as ReactUseEffect } from 'react';
+import { Platform } from 'react-native';
 
 import type { UseChatRoomResult } from '../../model/use-chat-room';
 import { ChatRoomPage } from '../chat-room-page';
@@ -18,13 +19,37 @@ jest.mock('../../model/use-chat-room', () => ({
   useChatRoom: (roomId: number) => mockUseChatRoom(roomId),
 }));
 
+// 신고·차단 mutation 은 요청만 흉내 낸다(요청·캐시는 chat-api 테스트에서 검증).
+const mockReport = jest.fn();
+const mockBlock = jest.fn().mockResolvedValue(undefined);
+const mockUnblock = jest.fn().mockResolvedValue(undefined);
+jest.mock('@taekbae/api', () => ({
+  ...jest.requireActual<object>('@taekbae/api'),
+  useReportChatMessageMutation: () => ({ mutate: mockReport, isPending: false }),
+  useBlockChatUserMutation: () => ({ mutateAsync: mockBlock, isPending: false }),
+  useUnblockChatUserMutation: () => ({ mutateAsync: mockUnblock, isPending: false }),
+}));
+
+const mockConfirm = jest.fn().mockResolvedValue(true);
+jest.mock('@/shared/lib', () => ({
+  ...jest.requireActual<object>('@/shared/lib'),
+  confirmAsync: (...args: unknown[]) => mockConfirm(...args),
+}));
+
 // 캐시가 없는 첫 실행에서는 첫 렌더가 RN 모듈을 지연 로드하느라 기본 5초를 넘길 수 있다.
 jest.setTimeout(10_000);
 
 const staffRoom: ChatRoom = {
   id: 7,
   type: 'DRIVER',
-  partner: { id: 2, name: '택배 관리자', role: 'ADMIN', studentNumber: null, withdrawn: false },
+  partner: {
+    id: 2,
+    name: '택배 관리자',
+    role: 'ADMIN',
+    studentNumber: null,
+    withdrawn: false,
+    blocked: false,
+  },
   lastMessage: null,
   lastMessageAt: null,
   unreadCount: 0,
@@ -46,7 +71,50 @@ function result(overrides: Partial<UseChatRoomResult> = {}): UseChatRoomResult {
 
 const onBack = jest.fn();
 
-beforeEach(() => onBack.mockClear());
+afterEach(() => jest.restoreAllMocks());
+
+beforeEach(() => {
+  onBack.mockClear();
+  mockReport.mockClear();
+  mockBlock.mockClear();
+  mockUnblock.mockClear();
+  mockConfirm.mockClear();
+});
+
+const studentRoom: ChatRoom = {
+  ...staffRoom,
+  type: 'CLIENT',
+  partner: {
+    id: 9,
+    name: '김민준',
+    role: 'STUDENT',
+    studentNumber: '20614',
+    withdrawn: false,
+    blocked: false,
+  },
+};
+
+/**
+ * 시트 항목을 누른다. iOS 는 시트(Modal)가 사라진 뒤(onDismiss) 동작을 부르는데 테스트 렌더러는
+ * onDismiss 를 부르지 않으므로, 시트 항목을 누르는 테스트는 바로 부르는 Android 로 돌린다.
+ */
+async function pressSheetItem(name: string) {
+  jest.replaceProperty(Platform, 'OS', 'android');
+  await fireEvent.press(screen.getByRole('menuitem', { name }));
+}
+
+const incomingSection = {
+  date: '2026년 7월 6일',
+  messages: [
+    {
+      id: 11,
+      content: '나쁜 말',
+      isMine: false,
+      isRead: true,
+      createdAt: new Date(2026, 6, 6, 15, 12),
+    },
+  ],
+};
 
 describe('ChatRoomPage', () => {
   it('선생님과의 방은 이름과 역할을 보여 주고, 뒤로가기를 누르면 onBack 을 부른다', async () => {
@@ -61,6 +129,7 @@ describe('ChatRoomPage', () => {
             role: 'TEACHER',
             studentNumber: null,
             withdrawn: false,
+            blocked: false,
           },
         },
       }),
@@ -196,6 +265,7 @@ describe('ChatRoomPage', () => {
             role: 'STUDENT',
             studentNumber: '20614',
             withdrawn: true,
+            blocked: false,
           },
         },
         sections: [
@@ -229,7 +299,7 @@ describe('ChatRoomPage', () => {
       result({
         room: {
           ...staffRoom,
-          partner: { ...staffRoom.partner, name: '탈퇴한 사용자', withdrawn: true },
+          partner: { ...staffRoom.partner, name: '탈퇴한 사용자', withdrawn: true, blocked: false },
         },
       }),
     );
@@ -238,5 +308,86 @@ describe('ChatRoomPage', () => {
     expect(screen.getByRole('header', { name: '탈퇴한 사용자' })).toBeOnTheScreen();
     expect(screen.queryByText('학생생활안전부')).toBeNull();
     expect(screen.queryByLabelText('메시지 입력')).toBeNull();
+  });
+
+  it('상대 메시지를 길게 눌러 사유를 고르면 신고하고 접수 문구를 보여 준다', async () => {
+    mockReport.mockImplementation((_vars, options: { onSuccess: () => void }) =>
+      options.onSuccess(),
+    );
+    mockUseChatRoom.mockReturnValue(result({ room: studentRoom, sections: [incomingSection] }));
+    await render(<ChatRoomPage roomId={7} onBack={onBack} />);
+
+    await fireEvent(screen.getByText('나쁜 말'), 'longPress');
+    await pressSheetItem('욕설·비방·괴롭힘');
+
+    expect(mockReport).toHaveBeenCalledWith({ messageId: 11, reason: 'ABUSE' }, expect.anything());
+    expect(
+      await screen.findByText('신고가 접수됐어요. 운영자가 확인한 뒤 조치할게요.'),
+    ).toBeOnTheScreen();
+  });
+
+  it('학생과의 방은 메뉴에서 확인 후 상대를 차단한다', async () => {
+    mockUseChatRoom.mockReturnValue(result({ room: studentRoom }));
+    await render(<ChatRoomPage roomId={7} onBack={onBack} />);
+
+    await fireEvent.press(screen.getByRole('button', { name: '채팅방 메뉴' }));
+    await pressSheetItem('차단하기');
+
+    await waitFor(() => expect(mockBlock).toHaveBeenCalledWith({ userId: 9, roomId: 7 }));
+    expect(mockConfirm).toHaveBeenCalledWith(
+      expect.objectContaining({ title: '이 사용자를 차단할까요?', destructive: true }),
+    );
+  });
+
+  it('차단을 확인하지 않으면 요청하지 않는다', async () => {
+    mockConfirm.mockResolvedValueOnce(false);
+    mockUseChatRoom.mockReturnValue(result({ room: studentRoom }));
+    await render(<ChatRoomPage roomId={7} onBack={onBack} />);
+
+    await fireEvent.press(screen.getByRole('button', { name: '채팅방 메뉴' }));
+    await pressSheetItem('차단하기');
+
+    await waitFor(() => expect(mockConfirm).toHaveBeenCalled());
+    expect(mockBlock).not.toHaveBeenCalled();
+  });
+
+  it('차단한 상대와의 방은 입력창 대신 안내를 보여 주고, 메뉴에서 차단을 해제한다', async () => {
+    mockUseChatRoom.mockReturnValue(
+      result({ room: { ...studentRoom, partner: { ...studentRoom.partner, blocked: true } } }),
+    );
+    await render(<ChatRoomPage roomId={7} onBack={onBack} />);
+
+    expect(
+      screen.getByText('차단한 사용자예요. 오른쪽 위 메뉴에서 차단을 해제할 수 있어요'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByLabelText('메시지 입력')).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: '채팅방 메뉴' }));
+    await pressSheetItem('차단 해제');
+
+    await waitFor(() => expect(mockUnblock).toHaveBeenCalledWith({ userId: 9, roomId: 7 }));
+  });
+
+  it('차단에 실패하면 실패 문구를 보여 준다', async () => {
+    mockBlock.mockRejectedValueOnce(new ApiError('네트워크 오류'));
+    mockUseChatRoom.mockReturnValue(result({ room: studentRoom }));
+    await render(<ChatRoomPage roomId={7} onBack={onBack} />);
+
+    await fireEvent.press(screen.getByRole('button', { name: '채팅방 메뉴' }));
+    await pressSheetItem('차단하기');
+
+    expect(await screen.findByText('차단하지 못했어요. 네트워크 오류')).toBeOnTheScreen();
+  });
+
+  it('학생생활안전부·탈퇴한 상대와의 방에는 차단 메뉴가 없다', async () => {
+    mockUseChatRoom.mockReturnValue(result());
+    const { rerender } = await render(<ChatRoomPage roomId={7} onBack={onBack} />);
+    expect(screen.queryByRole('button', { name: '채팅방 메뉴' })).toBeNull();
+
+    mockUseChatRoom.mockReturnValue(
+      result({ room: { ...studentRoom, partner: { ...studentRoom.partner, withdrawn: true } } }),
+    );
+    await rerender(<ChatRoomPage roomId={7} onBack={onBack} />);
+    expect(screen.queryByRole('button', { name: '채팅방 메뉴' })).toBeNull();
   });
 });

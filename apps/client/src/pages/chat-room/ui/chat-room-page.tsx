@@ -18,9 +18,11 @@ import {
   toPartnerDisplay,
   useActiveChatRoom,
 } from '@/entities/chat';
+import { useBlockChatUser } from '@/features/block-chat-user';
+import { ReportMessageSheet, useReportChatMessage } from '@/features/report-chat-message';
 import { ChatInputBar, ChatInputNotice } from '@/features/send-chat-message';
 import { useScreenFocused, useStickToBottom } from '@/shared/hooks';
-import { Button, makeStyles, Typography, useTheme } from '@/shared/ui';
+import { ActionSheet, Button, makeStyles, Typography, useTheme } from '@/shared/ui';
 
 import { useChatRoom } from '../model/use-chat-room';
 import { ChatRoomHeader } from './chat-room-header';
@@ -31,6 +33,7 @@ export interface ChatRoomPageProps {
 }
 
 const WITHDRAWN_PARTNER_NOTICE = '탈퇴한 사용자와는 채팅할 수 없어요';
+const BLOCKED_PARTNER_NOTICE = '차단한 사용자예요. 오른쪽 위 메뉴에서 차단을 해제할 수 있어요';
 
 interface DateSection {
   date: string;
@@ -50,6 +53,13 @@ export function ChatRoomPage({ roomId, onBack }: ChatRoomPageProps) {
   const { room, sections, isPending, error, send, refetch } = useChatRoom(roomId, isFocused);
   const partner = useMemo(() => (room ? toPartnerDisplay(room.partner) : undefined), [room]);
   const [sendError, setSendError] = useState<string | null>(null);
+  const [isMenuOpen, setMenuOpen] = useState(false);
+  const reportMessage = useReportChatMessage();
+  const { open: openReport } = reportMessage;
+  const isBlocked = partner?.blocked === true;
+  const blockUser = useBlockChatUser({ partnerId: room?.partner.id, roomId, blocked: isBlocked });
+  // 학생생활안전부는 운영 창구라 차단하지 않는다(메시지 신고는 된다). 탈퇴한 상대는 차단할 대상이 없다.
+  const canBlock = partner !== undefined && !partner.isStaff && !partner.withdrawn;
 
   const listSections = useMemo<DateSection[]>(
     () =>
@@ -64,8 +74,15 @@ export function ChatRoomPage({ roomId, onBack }: ChatRoomPageProps) {
     [partner],
   );
   const renderItem = useCallback<SectionListRenderItem<ChatBubbleItem, DateSection>>(
-    ({ item }) => <ChatBubble item={item} sender={sender} />,
-    [sender],
+    ({ item }) => (
+      <ChatBubble
+        item={item}
+        sender={sender}
+        // 상대 메시지는 길게 눌러 신고한다(App Store 심사 지침 1.2).
+        onLongPress={item.message.isMine ? undefined : () => openReport(item.message.id)}
+      />
+    ),
+    [sender, openReport],
   );
 
   // scrollToLocation 은 아직 렌더되지 않은 항목(getItemLayout 없음)으로는 실패하므로,
@@ -151,13 +168,37 @@ export function ChatRoomPage({ roomId, onBack }: ChatRoomPageProps) {
   return (
     // 아래 여백은 입력창 영역이 탭 바 높이만큼 둔다.
     <SafeAreaView style={styles.screen} edges={['top']}>
-      <ChatRoomHeader partner={partner} onBack={onBack} />
+      <ChatRoomHeader
+        partner={partner}
+        onBack={onBack}
+        onOpenMenu={canBlock ? () => setMenuOpen(true) : undefined}
+      />
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         {renderBody()}
-        {sendError !== null && !isWithdrawn && (
+        {reportMessage.notice !== null && (
+          <Typography
+            variant="caption"
+            color={reportMessage.notice.tone === 'error' ? 'textDanger' : 'textSecondary'}
+            accessibilityRole="alert"
+            style={styles.sendError}
+          >
+            {reportMessage.notice.message}
+          </Typography>
+        )}
+        {blockUser.error !== null && (
+          <Typography
+            variant="caption"
+            color="textDanger"
+            accessibilityRole="alert"
+            style={styles.sendError}
+          >
+            {blockUser.error}
+          </Typography>
+        )}
+        {sendError !== null && !isWithdrawn && !isBlocked && (
           <Typography
             variant="caption"
             color="textDanger"
@@ -171,11 +212,28 @@ export function ChatRoomPage({ roomId, onBack }: ChatRoomPageProps) {
           {isWithdrawn ? (
             // 탈퇴한 상대와의 대화는 읽기만 할 수 있다(서버도 전송을 403 으로 막는다).
             <ChatInputNotice message={WITHDRAWN_PARTNER_NOTICE} />
+          ) : isBlocked ? (
+            // 차단한 상대에게는 보낼 수 없다(서버도 403 으로 막는다).
+            <ChatInputNotice message={BLOCKED_PARTNER_NOTICE} />
           ) : (
             <ChatInputBar onSend={handleSend} disabled={!canSend} />
           )}
         </View>
       </KeyboardAvoidingView>
+      <ActionSheet
+        visible={isMenuOpen}
+        options={[
+          isBlocked
+            ? { label: '차단 해제', onPress: () => void blockUser.toggle() }
+            : { label: '차단하기', tone: 'danger', onPress: () => void blockUser.toggle() },
+        ]}
+        onClose={() => setMenuOpen(false)}
+      />
+      <ReportMessageSheet
+        visible={reportMessage.targetId !== null}
+        onSelect={reportMessage.report}
+        onClose={reportMessage.close}
+      />
     </SafeAreaView>
   );
 }
