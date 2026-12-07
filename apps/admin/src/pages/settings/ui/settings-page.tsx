@@ -160,7 +160,7 @@ export function SettingsPage() {
             }
           />
           <ListRow
-            title="개인정보 처리방침"
+            title="개인정보 수집·이용 동의"
             showChevron
             accessibilityRole="link"
             onPress={() =>
