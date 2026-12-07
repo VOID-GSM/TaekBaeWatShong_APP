@@ -8,6 +8,11 @@ export const NO_STAFF_MESSAGE = '지금은 채팅할 수 있는 담당자가 없
 const PARTNER_PAGE_SIZE = 50;
 const MAX_PARTNER_PAGES = 20;
 
+/** 채팅할 수 있는 담당자. 탈퇴한 관리자와의 방은 남아 있어도 메시지를 보낼 수 없어(서버 403) 고르지 않는다. */
+function isStaff(partner: ChatPartner): boolean {
+  return partner.role === 'ADMIN' && !partner.withdrawn;
+}
+
 export interface FindOrCreateStaffRoomOptions {
   queryClient: QueryClient;
   createRoom: (partnerId: number) => Promise<ChatRoom>;
@@ -28,7 +33,7 @@ export async function findOrCreateStaffRoom({
 
   const cachedRoomId = queryClient
     .getQueryData(chatQueries.rooms().queryKey)
-    ?.rooms.find((room) => room.partner.role === 'ADMIN')?.id;
+    ?.rooms.find((room) => isStaff(room.partner))?.id;
   if (cachedRoomId !== undefined) return cachedRoomId;
 
   // 상대 목록은 이름순이라 선생님이 많으면 관리자가 첫 페이지에 없을 수 있다 — 찾을 때까지 넘긴다.
@@ -38,7 +43,7 @@ export async function findOrCreateStaffRoom({
     const { partners, hasNext } = await queryClient.fetchQuery(
       chatQueries.partners({ page, size: PARTNER_PAGE_SIZE }),
     );
-    staff = partners.find((partner) => partner.role === 'ADMIN');
+    staff = partners.find(isStaff);
     if (!hasNext) break;
   }
   if (!staff) throw new ApiError(NO_STAFF_MESSAGE);

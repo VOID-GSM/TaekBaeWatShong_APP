@@ -2,7 +2,7 @@ import type { ChatMessage, ChatPartner, ChatRoom } from '@taekbae/types';
 import { localDateTimeToDate } from '@taekbae/utils';
 
 import type { ChatBubbleMessage } from '../model/chat-message';
-import type { ChatRoomSummary } from '../model/chat-room';
+import type { ChatRoomSummary, PartnerDisplay } from '../model/chat-room';
 import { formatRelativeTime } from './format';
 
 /** 관리자(ADMIN)는 개인 이름 대신 부서 이름으로 보여 준다(시안 C11). */
@@ -21,16 +21,19 @@ function toDate(value: string): Date {
 }
 
 /** 채팅 상대를 화면에 보일 이름·꼬리표로 바꾼다. */
-export function toPartnerDisplay(partner: ChatPartner): {
-  isStaff: boolean;
-  name: string;
-  label: string;
-} {
-  if (partner.role === 'ADMIN') return { isStaff: true, name: STAFF_NAME, label: '' };
+export function toPartnerDisplay(partner: ChatPartner): PartnerDisplay {
+  // 탈퇴한 상대는 서버가 준 이름("탈퇴한 사용자")만 보인다 — 관리자였어도 부서 이름으로 바꾸지 않는다.
+  if (partner.withdrawn) {
+    return { isStaff: false, name: partner.name, label: '', withdrawn: true };
+  }
+  if (partner.role === 'ADMIN') {
+    return { isStaff: true, name: STAFF_NAME, label: '', withdrawn: false };
+  }
   return {
     isStaff: false,
     name: partner.name,
     label: partner.studentNumber || (ROLE_LABEL[partner.role] ?? ''),
+    withdrawn: false,
   };
 }
 

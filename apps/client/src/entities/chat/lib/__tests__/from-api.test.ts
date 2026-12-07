@@ -1,4 +1,39 @@
-import { toChatMessages } from '../from-api';
+import type { ChatPartner } from '@taekbae/types';
+
+import { STAFF_NAME, toChatMessages, toPartnerDisplay } from '../from-api';
+
+describe('toPartnerDisplay', () => {
+  const student: ChatPartner = {
+    id: 1,
+    name: '김민준',
+    role: 'STUDENT',
+    studentNumber: '20614',
+    withdrawn: false,
+  };
+
+  it('학생은 이름과 학번, 관리자는 학생생활안전부로 보여 준다', () => {
+    expect(toPartnerDisplay(student)).toEqual({
+      isStaff: false,
+      name: '김민준',
+      label: '20614',
+      withdrawn: false,
+    });
+    expect(toPartnerDisplay({ ...student, role: 'ADMIN', studentNumber: null })).toEqual({
+      isStaff: true,
+      name: STAFF_NAME,
+      label: '',
+      withdrawn: false,
+    });
+  });
+
+  it('탈퇴한 상대는 서버 이름만 보이고, 관리자였어도 학생생활안전부로 바꾸지 않는다', () => {
+    const withdrawn = { ...student, name: '탈퇴한 사용자', withdrawn: true };
+    const expected = { isStaff: false, name: '탈퇴한 사용자', label: '', withdrawn: true };
+
+    expect(toPartnerDisplay(withdrawn)).toEqual(expected);
+    expect(toPartnerDisplay({ ...withdrawn, role: 'ADMIN' })).toEqual(expected);
+  });
+});
 
 describe('toChatMessages', () => {
   it('최신 먼저 온 메시지를 오래된 순으로 뒤집고 서버 시각을 기기 로컬로 읽는다', () => {

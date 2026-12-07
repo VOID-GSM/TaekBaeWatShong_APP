@@ -33,7 +33,9 @@ export function useChatList(): UseChatListResult {
     const now = new Date(dataUpdatedAt);
     return (data?.rooms ?? []).map((room) => toChatRoomSummary(room, now));
   }, [data, dataUpdatedAt]);
-  const staffRoomId = data?.rooms.find((room) => room.partner.role === 'ADMIN')?.id;
+  const staffRoomId = data?.rooms.find(
+    (room) => room.partner.role === 'ADMIN' && !room.partner.withdrawn,
+  )?.id;
 
   const { startStaffChat, isStarting, error: startError } = useStartStaffChat({ staffRoomId });
 

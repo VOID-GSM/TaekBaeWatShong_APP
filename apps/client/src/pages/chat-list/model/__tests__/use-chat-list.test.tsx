@@ -111,6 +111,28 @@ describe('useChatList', () => {
     await unmount();
   });
 
+  it('탈퇴한 관리자와의 방은 담당자 방으로 보지 않고 새 담당자와 방을 만든다', async () => {
+    const withdrawnAdmin = { id: 3, name: '탈퇴한 사용자', role: 'ADMIN', withdrawn: true };
+    serve({
+      'GET /chat/rooms': () => ({
+        data: { totalUnreadCount: 0, rooms: [{ ...room(), id: 4, partner: withdrawnAdmin }] },
+      }),
+      'GET /chat/partners': () => ({ data: { partners: [admin], hasNext: false } }),
+      'POST /chat/rooms': (config) => {
+        expect(JSON.parse(String(config.data))).toEqual({ partnerId: 9 });
+        return { data: room() };
+      },
+    });
+    const { result, unmount } = await setup();
+
+    await waitFor(() => expect(result.current.isPending).toBe(false));
+    expect(result.current.hasStaffRoom).toBe(false);
+    await act(async () => {
+      await expect(result.current.startStaffChat()).resolves.toBe(7);
+    });
+    await unmount();
+  });
+
   it('첫 페이지에 관리자가 없으면 다음 페이지를 넘겨 찾는다', async () => {
     const pages: unknown[] = [];
     serve({

@@ -20,7 +20,10 @@ export function toChatRoomSummary(room: ChatRoom, now: Date = new Date()): ChatR
   return {
     id: room.id,
     partnerName: room.partner.name,
-    partnerLabel: room.partner.studentNumber || (ROLE_LABEL[room.partner.role] ?? ''),
+    // 탈퇴한 상대는 서버가 준 이름("탈퇴한 사용자")만 보인다.
+    partnerLabel: room.partner.withdrawn
+      ? ''
+      : room.partner.studentNumber || (ROLE_LABEL[room.partner.role] ?? ''),
     lastMessage: room.lastMessage ?? '',
     lastMessageAt: room.lastMessageAt ? formatRelativeTime(toDate(room.lastMessageAt), now) : null,
     unreadCount: room.unreadCount,

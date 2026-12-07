@@ -8,7 +8,7 @@ export {
   useActiveChatRoomStore,
 } from './model/active-chat-room';
 export type { ChatBubbleItem, ChatBubbleMessage } from './model/chat-message';
-export type { ChatRoomSummary } from './model/chat-room';
+export type { ChatRoomSummary, PartnerDisplay } from './model/chat-room';
 export { ChatAvatar, type ChatAvatarProps } from './ui/chat-avatar';
 export { ChatBubble, type ChatBubbleProps, type ChatBubbleSender } from './ui/chat-bubble';
 export { ChatDateDivider, type ChatDateDividerProps } from './ui/chat-date-divider';

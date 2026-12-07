@@ -171,4 +171,34 @@ describe('ChatRoomPage', () => {
 
     expect(refetch).toHaveBeenCalledTimes(1);
   });
+
+  it('탈퇴한 상대와의 방은 서버 이름만 보여 주고 입력창 대신 안내를 보여 준다', async () => {
+    mockUseChatRoom.mockReturnValue(
+      result({
+        room: {
+          ...room,
+          partner: { ...room.partner, name: '탈퇴한 사용자', withdrawn: true },
+        },
+        messages: [
+          {
+            id: 1,
+            content: '지난 대화',
+            isMine: false,
+            isRead: true,
+            createdAt: new Date(),
+          },
+        ],
+      }),
+    );
+
+    await render(<ChatRoomPage roomId={1} onBack={jest.fn()} />);
+
+    expect(screen.getByRole('header', { name: '탈퇴한 사용자' })).toBeOnTheScreen();
+    expect(screen.queryByText('탈퇴한 사용자 · 20614')).toBeNull();
+    // 지난 대화는 읽을 수 있다.
+    expect(screen.getByText('지난 대화')).toBeOnTheScreen();
+    expect(screen.getByText('탈퇴한 사용자와는 채팅할 수 없어요')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('메시지 입력')).toBeNull();
+    expect(screen.queryByRole('button', { name: '메시지 보내기' })).toBeNull();
+  });
 });

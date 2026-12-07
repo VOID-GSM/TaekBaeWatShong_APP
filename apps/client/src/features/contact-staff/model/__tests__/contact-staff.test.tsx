@@ -38,6 +38,13 @@ const admin = {
   withdrawn: false,
 };
 const teacher = { id: 5, name: '이선생', role: 'TEACHER', studentNumber: null, withdrawn: false };
+const withdrawnAdmin = {
+  id: 4,
+  name: '탈퇴한 사용자',
+  role: 'ADMIN',
+  studentNumber: null,
+  withdrawn: true,
+};
 const room = {
   id: 7,
   type: 'DRIVER',
@@ -101,6 +108,45 @@ describe('useStartStaffChat', () => {
         expect(JSON.parse(String(config.data))).toEqual({ partnerId: 9 });
         return { data: room };
       },
+    });
+    const { wrapper } = createWrapper();
+    const { result, unmount } = await renderHook(() => useStartStaffChat(), { wrapper });
+
+    await act(async () => {
+      await expect(result.current.startStaffChat()).resolves.toBe(7);
+    });
+    await unmount();
+  });
+
+  it('탈퇴한 관리자와의 방·상대는 건너뛰고 채팅할 수 있는 관리자와 방을 만든다', async () => {
+    serve({
+      'GET /chat/partners': () => ({
+        data: { partners: [withdrawnAdmin, teacher, admin], hasNext: false },
+      }),
+      'POST /chat/rooms': (config) => {
+        expect(JSON.parse(String(config.data))).toEqual({ partnerId: 9 });
+        return { data: room };
+      },
+    });
+    const { queryClient, wrapper } = createWrapper();
+    queryClient.setQueryData(chatQueries.rooms().queryKey, {
+      totalUnreadCount: 0,
+      rooms: [{ ...room, id: 3, partner: withdrawnAdmin }],
+    });
+    const { result, unmount } = await renderHook(() => useStartStaffChat(), { wrapper });
+
+    await act(async () => {
+      await expect(result.current.startStaffChat()).resolves.toBe(7);
+    });
+    expect(calls).toEqual(['GET /chat/partners', 'POST /chat/rooms']);
+    await unmount();
+  });
+
+  it('withdrawn 이 없는 구버전 응답의 관리자도 담당자로 본다', async () => {
+    const { withdrawn: _withdrawn, ...legacyAdmin } = admin;
+    serve({
+      'GET /chat/partners': () => ({ data: { partners: [legacyAdmin], hasNext: false } }),
+      'POST /chat/rooms': () => ({ data: { ...room, partner: legacyAdmin } }),
     });
     const { wrapper } = createWrapper();
     const { result, unmount } = await renderHook(() => useStartStaffChat(), { wrapper });
