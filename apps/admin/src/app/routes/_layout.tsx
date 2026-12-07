@@ -30,7 +30,7 @@ function RootNavigator() {
   }
 
   // 로그인 중(status === 'loading')에는 로그인 화면을 그대로 둔다.
-  // OAuth 콜백 딥링크는 +native-intent 가 '/' 로 돌리고, 미인증이면 가드가 다시 /login 으로 보낸다.
+  // OAuth 콜백 딥링크는 +native-intent 가 앱이 떠 있으면 무시하고(지금 화면 유지), 콜드 스타트면 '/' 로 돌린다.
   return (
     <Stack>
       <Stack.Protected guard={isAuthenticated}>
