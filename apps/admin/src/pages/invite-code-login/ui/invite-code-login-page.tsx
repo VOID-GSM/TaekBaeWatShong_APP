@@ -1,5 +1,5 @@
 import { useNavigation, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BackHandler, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -30,6 +30,8 @@ export function InviteCodeLoginPage() {
   const setError = useAdminAuthStore((state) => state.setError);
   const [code, setCode] = useState('');
   const [pendingProvider, setPendingProvider] = useState<OAuthProvider | null>(null);
+  // 바뀌기 직전의 커서 위치. 하이픈을 지운 것인지, 하이픈 없는 코드를 붙여넣은 것인지 텍스트만으로는 구분할 수 없다.
+  const selectionRef = useRef({ start: 0, end: 0 });
   const isLoading = status === 'loading';
   const isComplete = isInviteCodeComplete(code);
 
@@ -58,8 +60,15 @@ export function InviteCodeLoginPage() {
 
   const handleChangeCode = (text: string) => {
     const next = formatInviteCodeInput(text);
-    // 하이픈만 지웠으면 다시 붙어 지워지지 않으므로, 하이픈 앞 글자를 지운다.
-    if (text.length < code.length && next === code) {
+    // 커서를 하이픈 바로 뒤에 두고 지우면 하이픈이 다시 붙어 지워지지 않으므로, 하이픈 앞 글자를 지운다.
+    // 전체 선택 후 하이픈 없는 코드를 붙여넣은 경우는 선택 영역이 있어 여기에 걸리지 않는다.
+    const { start, end } = selectionRef.current;
+    const isHyphenBackspace =
+      start === end &&
+      end === HYPHEN_INDEX + 1 &&
+      code[HYPHEN_INDEX] === '-' &&
+      text === code.slice(0, HYPHEN_INDEX) + code.slice(HYPHEN_INDEX + 1);
+    if (isHyphenBackspace) {
       const raw = normalizeInviteCode(code);
       setCode(formatInviteCodeInput(raw.slice(0, HYPHEN_INDEX - 1) + raw.slice(HYPHEN_INDEX)));
       return;
@@ -102,6 +111,9 @@ export function InviteCodeLoginPage() {
             placeholder="XXXX-XXXX"
             value={code}
             onChangeText={handleChangeCode}
+            onSelectionChange={(event) => {
+              selectionRef.current = event.nativeEvent.selection;
+            }}
             autoCapitalize="characters"
             autoCorrect={false}
             autoComplete="off"

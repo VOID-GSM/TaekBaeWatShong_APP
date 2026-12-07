@@ -67,13 +67,29 @@ describe('InviteCodeLoginPage', () => {
     await fireEvent.changeText(codeInput(), 'K7Q2M');
     expect(codeInput()).toHaveDisplayValue('K7Q2-M');
 
-    // 'K7Q2-M' 에서 하이픈만 지운 입력
+    // 'K7Q2-M' 에서 커서를 하이픈 뒤(5)에 두고 지운 입력
+    await fireEvent(codeInput(), 'selectionChange', {
+      nativeEvent: { selection: { start: 5, end: 5 } },
+    });
     await fireEvent.changeText(codeInput(), 'K7Q2M');
     expect(codeInput()).toHaveDisplayValue('K7QM');
 
     // 끝 글자를 지우는 보통의 삭제는 그대로
     await fireEvent.changeText(codeInput(), 'K7Q');
     expect(codeInput()).toHaveDisplayValue('K7Q');
+  });
+
+  it('전체 선택 후 하이픈 없는 코드를 붙여넣으면 코드를 바꾸지 않는다', async () => {
+    await render(<InviteCodeLoginPage />);
+
+    await fireEvent.changeText(codeInput(), 'K7Q2M9XA');
+    expect(codeInput()).toHaveDisplayValue('K7Q2-M9XA');
+
+    await fireEvent(codeInput(), 'selectionChange', {
+      nativeEvent: { selection: { start: 0, end: 9 } },
+    });
+    await fireEvent.changeText(codeInput(), 'K7Q2M9XA');
+    expect(codeInput()).toHaveDisplayValue('K7Q2-M9XA');
   });
 
   it.each([
