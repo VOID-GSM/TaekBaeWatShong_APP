@@ -180,10 +180,6 @@ const privacyConsent: TermsDocument = {
 
 export const termsDocuments: readonly TermsDocument[] = [serviceTerms, privacyConsent];
 
-export function isTermsDocumentId(id: string): id is TermsDocumentId {
-  return termsDocuments.some((document) => document.id === id);
-}
-
 /** 라우트 파라미터 같은 문자열로 약관 문서를 찾는다. 없으면 undefined. */
 export function getTermsDocument(id: string): TermsDocument | undefined {
   return termsDocuments.find((document) => document.id === id);
