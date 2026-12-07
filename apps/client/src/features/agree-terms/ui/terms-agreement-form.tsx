@@ -14,10 +14,12 @@ const SAVE_ERROR_MESSAGE = '동의 내용을 저장하지 못했습니다. 잠�
 export interface TermsAgreementFormProps {
   /** 동의하지 않고 나가기. 보통 로그아웃이다. */
   onDecline: () => void;
+  /** 나가기(로그아웃)에 실패했을 때 보여 줄 문구. */
+  declineError?: string | null;
 }
 
 /** 필수 약관 동의 목록 + 하단 동의 버튼. 동의하면 스토어 상태가 agreed 로 바뀌고, 라우트 가드가 홈으로 보낸다. */
-export function TermsAgreementForm({ onDecline }: TermsAgreementFormProps) {
+export function TermsAgreementForm({ onDecline, declineError = null }: TermsAgreementFormProps) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { spacing } = useTheme();
@@ -28,6 +30,8 @@ export function TermsAgreementForm({ onDecline }: TermsAgreementFormProps) {
   const [expanded, setExpanded] = useState<DocumentId | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const errorMessage = error ?? declineError;
 
   const isAllChecked = termsDocuments.every((document) => checked[document.id]);
   const canSubmit = termsDocuments.every((document) => !document.required || checked[document.id]);
@@ -92,9 +96,9 @@ export function TermsAgreementForm({ onDecline }: TermsAgreementFormProps) {
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.lg }]}>
-        {error !== null && (
+        {errorMessage !== null && (
           <Typography variant="caption" color="textDanger" align="center" accessibilityRole="alert">
-            {error}
+            {errorMessage}
           </Typography>
         )}
         <Button
