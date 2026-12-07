@@ -24,16 +24,23 @@ function toDate(value: string): Date {
 export function toPartnerDisplay(partner: ChatPartner): PartnerDisplay {
   // 탈퇴한 상대는 서버가 준 이름("탈퇴한 사용자")만 보인다 — 관리자였어도 부서 이름으로 바꾸지 않는다.
   if (partner.withdrawn) {
-    return { isStaff: false, name: partner.name, label: '', withdrawn: true };
+    return { isStaff: false, name: partner.name, label: '', withdrawn: true, blocked: false };
   }
   if (partner.role === 'ADMIN') {
-    return { isStaff: true, name: STAFF_NAME, label: '', withdrawn: false };
+    return {
+      isStaff: true,
+      name: STAFF_NAME,
+      label: '',
+      withdrawn: false,
+      blocked: partner.blocked,
+    };
   }
   return {
     isStaff: false,
     name: partner.name,
     label: partner.studentNumber || (ROLE_LABEL[partner.role] ?? ''),
     withdrawn: false,
+    blocked: partner.blocked,
   };
 }
 
