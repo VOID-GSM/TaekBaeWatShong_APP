@@ -6,6 +6,11 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import {
+  loadTermsAgreement,
+  resetTermsAgreement,
+  useTermsAgreementStore,
+} from '@/features/agree-terms';
+import {
   initializeAuthSession,
   logout,
   readAppAccessToken,
@@ -71,11 +76,24 @@ export function AppProviders({ children }: PropsWithChildren) {
     return createQueryClient();
   });
 
-  // 로그인하거나 저장된 세션을 복원하면 이 기기의 푸시 토큰을 등록한다. 실패하면 다음 앱 실행 때 다시 시도한다.
+  // 로그인하거나 저장된 세션을 복원하면 그 사용자가 약관에 동의했는지 읽는다. 로그아웃하면 비운다.
+  // 세션 복원은 같은 사용자로 여러 번 불릴 수 있어 사용자가 바뀔 때만 다시 읽는다.
   useEffect(
     () =>
       useAuthStore.subscribe((state, prev) => {
-        if (prev.user === null && state.user !== null) {
+        const userId = state.user?.id ?? null;
+        if (userId === (prev.user?.id ?? null)) return;
+        if (userId === null) resetTermsAgreement();
+        else void loadTermsAgreement(userId);
+      }),
+    [],
+  );
+
+  // 푸시 토큰은 개인정보 동의 항목이라 약관에 동의한 뒤에 등록한다. 실패하면 다음 앱 실행 때 다시 시도한다.
+  useEffect(
+    () =>
+      useTermsAgreementStore.subscribe((state, prev) => {
+        if (prev.status !== 'agreed' && state.status === 'agreed') {
           registerPushToken().catch((error: unknown) => console.warn('푸시 토큰 등록 실패', error));
         }
       }),
