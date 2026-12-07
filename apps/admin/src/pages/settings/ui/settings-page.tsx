@@ -18,8 +18,12 @@ export function SettingsPage() {
   const authError = useAdminAuthStore((state) => state.error);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
-  // 로그아웃 실패 문구는 이 화면에서만 의미가 있어, 떠날 때 지워 다시 들어왔을 때 지난 문구가 보이지 않게 한다.
-  useEffect(() => () => useAdminAuthStore.getState().setError(null), []);
+  // 이 화면의 문구는 여기서 누른 로그아웃의 결과만 보여 준다. 들어올 때·떠날 때 지워
+  // 홈에 떠 있던 자동 로그아웃 실패 문구나 지난 실패 문구가 남지 않게 한다.
+  useEffect(() => {
+    useAdminAuthStore.getState().setError(null);
+    return () => useAdminAuthStore.getState().setError(null);
+  }, []);
 
   const handleLogout = async () => {
     // 로그아웃하면 OAuth 로그인을 처음부터 다시 해야 해서 한 번 확인한다.

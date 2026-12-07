@@ -267,6 +267,17 @@ describe('관리자 HomePage', () => {
     expect(router.push).toHaveBeenCalledWith('/settings');
   });
 
+  it('자동 로그아웃 실패 문구가 있으면 홈에서 알린다', async () => {
+    useAdminAuthStore.setState({
+      error: '로그아웃 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.',
+    });
+    await renderPage();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      '로그아웃 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.',
+    );
+  });
+
   it('안 읽은 알림이 없으면 점이 없다', async () => {
     await renderPage();
     await screen.findByLabelText('도착 3개');

@@ -62,6 +62,8 @@ export function HomePage() {
   const { colors, size } = useTheme();
   const router = useRouter();
   const user = useAdminAuthStore((state) => state.user);
+  // 401 로 인한 자동 로그아웃은 어느 화면에서나 일어난다. 저장값 삭제에 실패한 문구를 첫 화면에서 바로 알린다.
+  const authError = useAdminAuthStore((state) => state.error);
   const [tab, setTab] = useState<HomeTab>('arrived');
 
   const overviewQuery = useAdminParcelOverview();
@@ -147,6 +149,11 @@ export function HomePage() {
           <Typography variant="titlePage" accessibilityRole="header" numberOfLines={1}>
             {user ? `${user.name}님` : '관리자님'}
           </Typography>
+          {authError !== null && (
+            <Typography variant="caption" color="textDanger" accessibilityRole="alert">
+              {authError}
+            </Typography>
+          )}
         </View>
         <Pressable
           accessibilityRole="link"
