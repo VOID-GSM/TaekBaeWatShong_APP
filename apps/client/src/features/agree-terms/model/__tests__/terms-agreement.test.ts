@@ -1,6 +1,6 @@
+import { TERMS_VERSION } from '@taekbae/legal';
 import * as SecureStore from 'expo-secure-store';
 
-import { TERMS_VERSION } from '../../config/terms';
 import {
   agreeToTerms,
   loadTermsAgreement,

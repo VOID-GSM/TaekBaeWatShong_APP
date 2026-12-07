@@ -1,7 +1,7 @@
+import { TERMS_VERSION } from '@taekbae/legal';
 import { create } from 'zustand';
 
 import { readAgreedTermsVersion, storeAgreedTermsVersion } from '../api/terms-agreement-storage';
-import { TERMS_VERSION } from '../config/terms';
 
 /** unknown: 아직 확인 전(로그아웃 상태 포함) · required: 동의 필요 · agreed: 현재 버전에 동의함 */
 export type TermsAgreementStatus = 'unknown' | 'required' | 'agreed';

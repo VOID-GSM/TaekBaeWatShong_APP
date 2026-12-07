@@ -8,6 +8,7 @@ export * from './chip';
 export * from './date-time-field';
 export * from './icon';
 export * from './icon-button';
+export * from './legal-document';
 export * from './logo-mark';
 export * from './screen-header';
 export * from './select-menu';

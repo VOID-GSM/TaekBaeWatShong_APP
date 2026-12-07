@@ -1,10 +1,18 @@
+import { type TermsDocument, termsDocuments } from '@taekbae/legal';
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button, Checkbox, Icon, makeStyles, Typography, useTheme } from '@/shared/ui';
+import {
+  Button,
+  Checkbox,
+  Icon,
+  LegalDocumentBody,
+  makeStyles,
+  Typography,
+  useTheme,
+} from '@/shared/ui';
 
-import { type TermsDocument, termsDocuments } from '../config/terms';
 import { agreeToTerms } from '../model/terms-agreement';
 
 type DocumentId = TermsDocument['id'];
@@ -88,7 +96,7 @@ export function TermsAgreementForm({ onDecline, declineError = null }: TermsAgre
                     <Icon name={isExpanded ? 'chevronDown' : 'chevronRight'} />
                   </Pressable>
                 </View>
-                {isExpanded && <TermsDocumentBody document={document} />}
+                {isExpanded && <LegalDocumentBody document={document} style={styles.body} />}
               </View>
             );
           })}
@@ -123,27 +131,6 @@ export function TermsAgreementForm({ onDecline, declineError = null }: TermsAgre
   );
 }
 
-function TermsDocumentBody({ document }: { document: TermsDocument }) {
-  const styles = useStyles();
-
-  return (
-    <View style={styles.body}>
-      {document.sections.map((section, index) => (
-        <View key={section.heading ?? index} style={styles.section}>
-          {section.heading !== undefined && (
-            <Typography variant="bodyMStrong">{section.heading}</Typography>
-          )}
-          {section.lines.map((line) => (
-            <Typography key={line} variant="caption" color="textSecondary">
-              {line}
-            </Typography>
-          ))}
-        </View>
-      ))}
-    </View>
-  );
-}
-
 const useStyles = makeStyles(({ borderWidth, colors, opacity, radius, size, spacing }) => ({
   container: { flex: 1 },
   content: {
@@ -166,16 +153,7 @@ const useStyles = makeStyles(({ borderWidth, colors, opacity, radius, size, spac
     gap: spacing['2xs'],
     minHeight: size.touchTarget,
   },
-  body: {
-    gap: spacing.md,
-    marginBottom: spacing.sm,
-    padding: spacing.lg,
-    borderRadius: radius.sm,
-    borderWidth: borderWidth.thin,
-    borderColor: colors.borderDefault,
-    backgroundColor: colors.bgSubtle,
-  },
-  section: { gap: spacing.xs },
+  body: { marginBottom: spacing.sm },
   footer: {
     gap: spacing.md,
     paddingTop: spacing.lg,
