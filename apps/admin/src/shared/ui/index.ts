@@ -3,6 +3,8 @@ export * from './brand-surface';
 export * from './button';
 export * from './card';
 export * from './google-icon';
+export * from './icon-button';
+export * from './list-row';
 export * from './logo-mark';
 export * from './section-status';
 export * from './segmented-control';
