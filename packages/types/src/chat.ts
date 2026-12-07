@@ -22,6 +22,11 @@ export const chatPartnerSchema = z.object({
   name: z.string(),
   role: z.string(),
   studentNumber: z.string().nullish(),
+  /**
+   * 탈퇴한 사용자인지. true 면 `name` 이 "탈퇴한 사용자"로 오고, 그 방에는 메시지를 보낼 수 없다(서버 403).
+   * 이 필드가 없는 구버전 서버 응답도 받도록 기본값 false.
+   */
+  withdrawn: z.boolean().optional().default(false),
 });
 
 /** `GET /chat/rooms/{roomId}`, `POST /chat/rooms` 응답. */

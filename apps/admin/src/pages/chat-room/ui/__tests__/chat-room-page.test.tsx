@@ -24,7 +24,7 @@ jest.setTimeout(10_000);
 const room: ChatRoom = {
   id: 1,
   type: 'DRIVER',
-  partner: { id: 7, name: '김민준', role: 'STUDENT', studentNumber: '20614' },
+  partner: { id: 7, name: '김민준', role: 'STUDENT', studentNumber: '20614', withdrawn: false },
   lastMessage: '패딩이 안 보여요',
   lastMessageAt: '2026-07-06T15:31:00',
   unreadCount: 1,

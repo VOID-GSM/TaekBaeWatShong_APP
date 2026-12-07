@@ -41,7 +41,7 @@ const lastConfig = () => adapter.mock.calls.at(-1)?.[0];
 const room = {
   id: 7,
   type: 'DRIVER',
-  partner: { id: 1, name: '김민준', role: 'STUDENT', studentNumber: '20614' },
+  partner: { id: 1, name: '김민준', role: 'STUDENT', studentNumber: '20614', withdrawn: false },
   lastMessage: '안녕하세요',
   lastMessageAt: '2026-07-06T15:31:00.123456',
   unreadCount: 1,
@@ -83,7 +83,13 @@ describe('chat 스키마', () => {
     expect(
       chatRoomSchema.safeParse({
         ...room,
-        partner: { id: 3, name: '이선생님', role: 'TEACHER', studentNumber: null },
+        partner: {
+          id: 3,
+          name: '이선생님',
+          role: 'TEACHER',
+          studentNumber: null,
+          withdrawn: false,
+        },
         lastMessage: null,
         lastMessageAt: null,
       }).success,

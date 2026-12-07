@@ -31,8 +31,14 @@ function serve(routes: Record<string, Route>) {
   });
 }
 
-const admin = { id: 9, name: '학생생활안전부', role: 'ADMIN', studentNumber: null };
-const teacher = { id: 5, name: '이선생', role: 'TEACHER', studentNumber: null };
+const admin = {
+  id: 9,
+  name: '학생생활안전부',
+  role: 'ADMIN',
+  studentNumber: null,
+  withdrawn: false,
+};
+const teacher = { id: 5, name: '이선생', role: 'TEACHER', studentNumber: null, withdrawn: false };
 const room = {
   id: 7,
   type: 'DRIVER',

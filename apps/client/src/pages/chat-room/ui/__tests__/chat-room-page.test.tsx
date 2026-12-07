@@ -24,7 +24,7 @@ jest.setTimeout(10_000);
 const staffRoom: ChatRoom = {
   id: 7,
   type: 'DRIVER',
-  partner: { id: 2, name: '택배 관리자', role: 'ADMIN', studentNumber: null },
+  partner: { id: 2, name: '택배 관리자', role: 'ADMIN', studentNumber: null, withdrawn: false },
   lastMessage: null,
   lastMessageAt: null,
   unreadCount: 0,
@@ -55,7 +55,13 @@ describe('ChatRoomPage', () => {
         room: {
           ...staffRoom,
           type: 'CLIENT',
-          partner: { id: 5, name: '이선생', role: 'TEACHER', studentNumber: null },
+          partner: {
+            id: 5,
+            name: '이선생',
+            role: 'TEACHER',
+            studentNumber: null,
+            withdrawn: false,
+          },
         },
       }),
     );
