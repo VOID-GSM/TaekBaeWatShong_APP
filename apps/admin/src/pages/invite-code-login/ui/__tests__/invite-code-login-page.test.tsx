@@ -4,10 +4,10 @@ import { loginAdmin, useAdminAuthStore } from '@/features/auth';
 
 import { InviteCodeLoginPage } from '../invite-code-login-page';
 
-jest.mock('@/features/auth', () => ({
-  ...jest.requireActual('@/features/auth/model/invite-code'),
+// 로그인 요청만 막고, 화면이 쓰는 훅·버튼·스토어는 실제 구현을 쓴다.
+jest.mock('@/features/auth/model/auth', () => ({
+  ...jest.requireActual('@/features/auth/model/auth'),
   loginAdmin: jest.fn(),
-  useAdminAuthStore: jest.requireActual('@/features/auth/model/auth-store').useAdminAuthStore,
 }));
 
 jest.mock('expo-router', () => {
@@ -46,6 +46,16 @@ describe('InviteCodeLoginPage', () => {
 
     await fireEvent.changeText(codeInput(), 'k7q2m9x');
 
+    expect(screen.getByRole('button', { name: DATAGSM_LABEL })).toBeDisabled();
+    expect(screen.getByRole('button', { name: GOOGLE_LABEL })).toBeDisabled();
+  });
+
+  it('서버가 쓰지 않는 0·O·1·I 가 있으면 바로 안내하고 버튼을 켜지 않는다', async () => {
+    await render(<InviteCodeLoginPage />);
+
+    await fireEvent.changeText(codeInput(), 'K7Q2M9XO');
+
+    expect(screen.getByText(/0·O·1·I/)).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: DATAGSM_LABEL })).toBeDisabled();
     expect(screen.getByRole('button', { name: GOOGLE_LABEL })).toBeDisabled();
   });

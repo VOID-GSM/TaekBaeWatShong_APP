@@ -4,9 +4,10 @@ import { loginAdmin, useAdminAuthStore } from '@/features/auth';
 
 import { LoginPage } from '../login-page';
 
-jest.mock('@/features/auth', () => ({
+// 로그인 요청만 막고, 화면이 쓰는 훅·버튼·스토어는 실제 구현을 쓴다.
+jest.mock('@/features/auth/model/auth', () => ({
+  ...jest.requireActual('@/features/auth/model/auth'),
   loginAdmin: jest.fn(),
-  useAdminAuthStore: jest.requireActual('@/features/auth/model/auth-store').useAdminAuthStore,
 }));
 
 jest.mock('expo-router', () => {
@@ -40,7 +41,8 @@ describe('LoginPage', () => {
     await fireEvent.press(screen.getByRole('button', { name: label }));
 
     expect(loginAdmin).toHaveBeenCalledTimes(1);
-    expect(loginAdmin).toHaveBeenCalledWith(provider);
+    // 로그인 화면은 초대 코드 없이 로그인한다.
+    expect(loginAdmin).toHaveBeenCalledWith(provider, undefined);
   });
 
   it('로그인이 실패하면 에러 문구를 보여준다', async () => {
