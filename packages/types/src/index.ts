@@ -1,3 +1,4 @@
+export * from './admin-invite';
 export * from './chat';
 export * from './device-token';
 export * from './driver';

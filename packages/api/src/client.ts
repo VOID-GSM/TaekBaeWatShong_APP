@@ -18,6 +18,8 @@ export class ApiError extends Error {
     message: string,
     readonly status?: number,
     readonly code?: string,
+    /** 서버가 본문 `message` 로 준 문구. 없으면 undefined — `message` 가 기본 문구인지 구분할 때 쓴다. */
+    readonly serverMessage?: string,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -62,7 +64,9 @@ export function configureApi(config: ApiConfig) {
       const status = error.response?.status;
       if (status === 401) config.onUnauthorized?.();
       const body = readErrorBody(error.response?.data);
-      return Promise.reject(new ApiError(getErrorMessage(error, body), status, body.code));
+      return Promise.reject(
+        new ApiError(getErrorMessage(error, body), status, body.code, body.message),
+      );
     },
   );
 }
