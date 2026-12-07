@@ -1,4 +1,5 @@
 import type { ColorToken } from '../ui/theme';
+import { settingsXml } from './settings';
 
 interface IconAsset {
   width: number;
@@ -111,6 +112,13 @@ export const icons = {
     xml: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
 <path d="M3.33333 8.33333L6.33333 11.3333L12.6667 5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>
 </svg>`,
+  },
+  // 홈 헤더의 설정 버튼. 시안 없음 — admin 과 같은 Lucide `settings` 모양을 알림 아이콘 크기(20)로 그린다.
+  settings: {
+    color: 'iconStrong',
+    width: 20,
+    height: 20,
+    xml: settingsXml,
   },
 } as const satisfies Record<string, IconAsset>;
 

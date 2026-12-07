@@ -25,6 +25,8 @@ export const spacing = {
 export const radius = {
   /** 말풍선 꼬리 쪽 모서리. 시안은 space/xs(4) 변수를 radius 로 썼다. */
   xs: 4,
+  /** 약관 전문 상자. client radius.sm 과 같은 값 — 시안 없음, 디자인 미대조. */
+  sm: 10,
   md: 16,
   lg: 22,
   xl: 26,
