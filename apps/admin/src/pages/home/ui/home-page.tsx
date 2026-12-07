@@ -14,15 +14,16 @@ import {
   useListedParcels,
 } from '@/entities/parcel';
 import { useAssignedZones, useZoneAssignment } from '@/features/assign-parcel-zone';
-import { logoutAdmin, useAdminAuthStore } from '@/features/auth';
+import { useAdminAuthStore } from '@/features/auth';
 import { bellXml } from '@/shared/assets/bell';
 import { chevronRightXml } from '@/shared/assets/chevron-right';
 import { infoSmallXml } from '@/shared/assets/info-small';
+import { settingsXml } from '@/shared/assets/settings';
 import { useBottomScrollInset } from '@/shared/hooks';
-import { confirmAsync } from '@/shared/lib';
 import {
   Badge,
   borderWidth,
+  IconButton,
   makeStyles,
   SectionStatus,
   SegmentedControl,
@@ -61,8 +62,8 @@ export function HomePage() {
   const { colors, size } = useTheme();
   const router = useRouter();
   const user = useAdminAuthStore((state) => state.user);
+  // 401 로 인한 자동 로그아웃은 어느 화면에서나 일어난다. 저장값 삭제에 실패한 문구를 첫 화면에서 바로 알린다.
   const authError = useAdminAuthStore((state) => state.error);
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [tab, setTab] = useState<HomeTab>('arrived');
 
   const overviewQuery = useAdminParcelOverview();
@@ -99,21 +100,6 @@ export function HomePage() {
     } finally {
       setIsPullRefreshing(false);
     }
-  };
-
-  const handleLogout = async () => {
-    // 이름 옆 작은 링크라 잘못 누르기 쉽고, 로그아웃하면 OAuth 로그인을 처음부터 다시 해야 해서 한 번 확인한다.
-    const confirmed = await confirmAsync({
-      title: '로그아웃할까요?',
-      confirmLabel: '로그아웃',
-      destructive: true,
-    });
-    if (!confirmed) return;
-
-    setIsLoggingOut(true);
-    // 성공하면 가드가 로그인 화면으로 보낸다. 실패 문구는 스토어의 error 로 표시한다.
-    await logoutAdmin().catch(() => {});
-    setIsLoggingOut(false);
   };
 
   const renderRow = ({ item }: { item: HomeRow }) => {
@@ -160,29 +146,9 @@ export function HomePage() {
           <Typography variant="bodyL" color="textSecondary">
             안녕하세요 👋
           </Typography>
-          <View style={styles.nameRow}>
-            <Typography
-              variant="titlePage"
-              accessibilityRole="header"
-              numberOfLines={1}
-              style={styles.shrink}
-            >
-              {user ? `${user.name}님` : '관리자님'}
-            </Typography>
-            {/* 설정 화면이 없어 이름 옆에 눈에 덜 띄는 링크로 둔다 (client 홈과 같은 방식). */}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ disabled: isLoggingOut, busy: isLoggingOut }}
-              disabled={isLoggingOut}
-              onPress={() => void handleLogout()}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              style={({ pressed }) => [pressed && styles.pressed, isLoggingOut && styles.disabled]}
-            >
-              <Typography variant="caption" color="textTertiary">
-                로그아웃
-              </Typography>
-            </Pressable>
-          </View>
+          <Typography variant="titlePage" accessibilityRole="header" numberOfLines={1}>
+            {user ? `${user.name}님` : '관리자님'}
+          </Typography>
           {authError !== null && (
             <Typography variant="caption" color="textDanger" accessibilityRole="alert">
               {authError}
@@ -205,6 +171,12 @@ export function HomePage() {
             color={colors.textTertiary}
           />
         </Pressable>
+        {/* 로그아웃·관리자 초대는 설정 화면에 있다. */}
+        <IconButton
+          icon={settingsXml}
+          accessibilityLabel="설정"
+          onPress={() => router.push('/settings')}
+        />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={hasUnreadNotifications ? '알림, 안 읽은 알림 있음' : '알림'}
@@ -299,7 +271,6 @@ const useStyles = makeStyles(({ colors, opacity, radius, shadow, size, spacing }
     paddingBottom: spacing.sm,
     paddingHorizontal: spacing.lg,
   },
-  nameRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   zoneLink: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -347,7 +318,5 @@ const useStyles = makeStyles(({ colors, opacity, radius, shadow, size, spacing }
   claimed: { alignItems: 'flex-end', gap: spacing.xs },
   empty: { paddingVertical: spacing['2xl'] },
   pressed: { opacity: opacity.pressed },
-  disabled: { opacity: opacity.disabled },
-  shrink: { flexShrink: 1 },
   flex: { flex: 1 },
 }));

@@ -57,16 +57,6 @@ jest.mock('@taekbae/api', () => {
   };
 });
 
-jest.mock('@/features/auth', () => ({
-  ...jest.requireActual('@/features/auth'),
-  logoutAdmin: jest.fn(() => Promise.resolve()),
-}));
-
-jest.mock('@/shared/lib', () => ({
-  ...jest.requireActual('@/shared/lib'),
-  confirmAsync: jest.fn(() => Promise.resolve(true)),
-}));
-
 jest.mock('expo-router', () => {
   const router = { push: jest.fn() };
   return { useRouter: () => router, router };
@@ -265,6 +255,27 @@ describe('관리자 HomePage', () => {
     await fireEvent.press(bell);
 
     expect(router.push).toHaveBeenCalledWith('/notifications');
+  });
+
+  it('설정 버튼을 누르면 설정 화면으로 이동하고, 홈에는 로그아웃 링크가 없다', async () => {
+    await renderPage();
+    await screen.findByLabelText('도착 3개');
+
+    expect(screen.queryByText('로그아웃')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: '설정' }));
+
+    expect(router.push).toHaveBeenCalledWith('/settings');
+  });
+
+  it('자동 로그아웃 실패 문구가 있으면 홈에서 알린다', async () => {
+    useAdminAuthStore.setState({
+      error: '로그아웃 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.',
+    });
+    await renderPage();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      '로그아웃 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.',
+    );
   });
 
   it('안 읽은 알림이 없으면 점이 없다', async () => {

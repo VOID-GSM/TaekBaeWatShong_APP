@@ -2,7 +2,12 @@ import { tokenResponseSchema, type User, userSchema } from '@taekbae/types';
 
 export type OAuthProvider = 'google' | 'datagsm';
 
-export type OAuthLoginTarget = { audience: 'client' | 'admin'; provider: OAuthProvider };
+export type OAuthLoginTarget = {
+  audience: 'client' | 'admin';
+  provider: OAuthProvider;
+  /** 관리자 첫 등록용 초대 코드. 비어 있으면 보내지 않는다. */
+  inviteCode?: string;
+};
 
 export class AuthError extends Error {
   constructor(
@@ -30,7 +35,8 @@ export function resolveApiBaseUrl(apiUrl: string | undefined): string {
 
 export function buildOAuthLoginUrl(baseUrl: string, target: OAuthLoginTarget): string {
   const path = target.audience === 'admin' ? '/auth/admin/login' : '/auth/login';
-  return `${baseUrl}${path}?provider=${encodeURIComponent(target.provider)}`;
+  const url = `${baseUrl}${path}?provider=${encodeURIComponent(target.provider)}`;
+  return target.inviteCode ? `${url}&inviteCode=${encodeURIComponent(target.inviteCode)}` : url;
 }
 
 async function readJson(response: Response): Promise<unknown> {

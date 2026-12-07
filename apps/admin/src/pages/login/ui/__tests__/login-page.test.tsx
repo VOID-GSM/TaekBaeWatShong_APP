@@ -4,13 +4,22 @@ import { loginAdmin, useAdminAuthStore } from '@/features/auth';
 
 import { LoginPage } from '../login-page';
 
-jest.mock('@/features/auth', () => ({
+// 로그인 요청만 막고, 화면이 쓰는 훅·버튼·스토어는 실제 구현을 쓴다.
+jest.mock('@/features/auth/model/auth', () => ({
+  ...jest.requireActual('@/features/auth/model/auth'),
   loginAdmin: jest.fn(),
-  useAdminAuthStore: jest.requireActual('@/features/auth/model/auth-store').useAdminAuthStore,
 }));
+
+jest.mock('expo-router', () => {
+  const router = { push: jest.fn() };
+  return { useRouter: () => router, router };
+});
+
+const { router } = jest.requireMock<{ router: { push: jest.Mock } }>('expo-router');
 
 const DATAGSM_LABEL = 'DataGSM으로 계속하기';
 const GOOGLE_LABEL = 'Google로 계속하기';
+const INVITE_LINK_LABEL = '초대 코드로 처음 등록하기';
 
 // 캐시가 없는 첫 실행에서는 첫 렌더가 RN 모듈을 지연 로드하느라 기본 5초를 넘길 수 있다.
 jest.setTimeout(10_000);
@@ -18,6 +27,7 @@ jest.setTimeout(10_000);
 describe('LoginPage', () => {
   beforeEach(() => {
     jest.mocked(loginAdmin).mockReset();
+    router.push.mockClear();
     useAdminAuthStore.setState({ status: 'unauthenticated', user: null, error: null });
   });
 
@@ -31,7 +41,8 @@ describe('LoginPage', () => {
     await fireEvent.press(screen.getByRole('button', { name: label }));
 
     expect(loginAdmin).toHaveBeenCalledTimes(1);
-    expect(loginAdmin).toHaveBeenCalledWith(provider);
+    // 로그인 화면은 초대 코드 없이 로그인한다.
+    expect(loginAdmin).toHaveBeenCalledWith(provider, undefined);
   });
 
   it('로그인이 실패하면 에러 문구를 보여준다', async () => {
@@ -73,5 +84,14 @@ describe('LoginPage', () => {
 
     await fireEvent.press(dataGsm);
     expect(loginAdmin).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('link', { name: INVITE_LINK_LABEL })).toBeDisabled();
+  });
+
+  it('"초대 코드로 처음 등록하기"를 누르면 초대 코드 화면으로 이동한다', async () => {
+    await render(<LoginPage />);
+
+    await fireEvent.press(screen.getByRole('link', { name: INVITE_LINK_LABEL }));
+
+    expect(router.push).toHaveBeenCalledWith('/invite-code-login');
   });
 });

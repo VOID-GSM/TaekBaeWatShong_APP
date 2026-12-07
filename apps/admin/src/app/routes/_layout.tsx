@@ -30,7 +30,7 @@ function RootNavigator() {
   }
 
   // 로그인 중(status === 'loading')에는 로그인 화면을 그대로 둔다.
-  // OAuth 콜백 딥링크는 +native-intent 가 '/' 로 돌리고, 미인증이면 가드가 다시 /login 으로 보낸다.
+  // OAuth 콜백 딥링크는 +native-intent 가 앱이 떠 있으면 무시하고(지금 화면 유지), 콜드 스타트면 '/' 로 돌린다.
   return (
     <Stack>
       <Stack.Protected guard={isAuthenticated}>
@@ -38,6 +38,8 @@ function RootNavigator() {
       </Stack.Protected>
       <Stack.Protected guard={!isAuthenticated}>
         <Stack.Screen name="login" options={{ headerShown: false }} />
+        {/* 초대 코드로 처음 관리자 등록. 로그인 중에는 화면이 직접 스와이프 뒤로가기를 막는다. */}
+        <Stack.Screen name="invite-code-login" options={{ headerShown: false }} />
         {/* 가입 API·진입 조건이 정해지지 않아 로그인 흐름에서 자동으로 열리지 않는다. 미인증일 때만 진입할 수 있다. */}
         <Stack.Screen name="signup" options={{ headerShown: false }} />
       </Stack.Protected>

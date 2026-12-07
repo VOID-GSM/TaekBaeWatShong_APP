@@ -1,20 +1,23 @@
 import {
   ApiError,
   assignParcelZone,
+  buildOAuthLoginUrl,
   configureApi,
   createSessionExpiredError,
   fetchAllParcels,
   fetchAllReports,
   fetchMyParcels,
   fetchParcelsByZone,
+  issueAdminInviteCode,
   parcelKeys,
   parcelQueries,
   useAssignParcelZoneMutation,
   useCreateReportMutation,
+  useIssueAdminInviteCodeMutation,
   useRegisterParcelMutation,
 } from '@taekbae/api';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, renderHook } from '@testing-library/react-native';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
 import axios, { type AxiosAdapter, AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import type { PropsWithChildren } from 'react';
 
@@ -93,16 +96,22 @@ describe('fetchMyParcels', () => {
 
     const error = await fetchMyParcels().catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ApiError);
-    expect(error).toMatchObject({ message: '택배를 찾을 수 없습니다.', status: 404 });
+    expect(error).toMatchObject({
+      message: '택배를 찾을 수 없습니다.',
+      status: 404,
+      serverMessage: '택배를 찾을 수 없습니다.',
+    });
   });
 
-  it('message 가 없는 에러 바디는 기본 문구를 쓴다', async () => {
+  it('message 가 없는 에러 바디는 기본 문구를 쓰고 serverMessage 는 비운다', async () => {
     respond(403, { status: 403, error: 'Forbidden' });
 
-    await expect(fetchMyParcels()).rejects.toMatchObject({
+    const error = await fetchMyParcels().catch((e: unknown) => e);
+    expect(error).toMatchObject({
       message: '요청을 처리하지 못했습니다. (HTTP 403)',
       status: 403,
     });
+    expect((error as ApiError).serverMessage).toBeUndefined();
   });
 
   it('401 이면 onUnauthorized 를 부른다', async () => {
@@ -435,5 +444,94 @@ describe('assignParcelZone', () => {
 
       expect(invalidate).toHaveBeenCalledWith({ queryKey: parcelKeys.all });
     });
+  });
+});
+
+describe('buildOAuthLoginUrl', () => {
+  const baseUrl = 'https://api.example.test';
+
+  it('초대 코드가 없으면 provider 만 붙인다', () => {
+    expect(buildOAuthLoginUrl(baseUrl, { audience: 'admin', provider: 'google' })).toBe(
+      'https://api.example.test/auth/admin/login?provider=google',
+    );
+    expect(buildOAuthLoginUrl(baseUrl, { audience: 'client', provider: 'datagsm' })).toBe(
+      'https://api.example.test/auth/login?provider=datagsm',
+    );
+  });
+
+  it('초대 코드를 inviteCode 쿼리로 붙인다', () => {
+    expect(
+      buildOAuthLoginUrl(baseUrl, {
+        audience: 'admin',
+        provider: 'datagsm',
+        inviteCode: 'K7Q2M9XA',
+      }),
+    ).toBe('https://api.example.test/auth/admin/login?provider=datagsm&inviteCode=K7Q2M9XA');
+  });
+
+  it('초대 코드를 URL 인코딩한다', () => {
+    expect(
+      buildOAuthLoginUrl(baseUrl, { audience: 'admin', provider: 'google', inviteCode: 'A B&C=1' }),
+    ).toBe('https://api.example.test/auth/admin/login?provider=google&inviteCode=A%20B%26C%3D1');
+  });
+
+  it('빈 초대 코드는 보내지 않는다', () => {
+    expect(
+      buildOAuthLoginUrl(baseUrl, { audience: 'admin', provider: 'google', inviteCode: '' }),
+    ).toBe('https://api.example.test/auth/admin/login?provider=google');
+  });
+});
+
+describe('issueAdminInviteCode', () => {
+  const issued = { code: 'K7Q2-M9XA', expiresAt: '2026-11-27T12:00:00', maxUses: 3 };
+
+  it('POST /admin/invite-codes 에 maxUses 를 보내고 응답을 파싱한다', async () => {
+    respond(201, issued);
+
+    await expect(issueAdminInviteCode({ maxUses: 3 })).resolves.toEqual(issued);
+
+    const config = adapter.mock.calls[0]?.[0];
+    expect(config?.method).toBe('post');
+    expect(config?.url).toBe('/admin/invite-codes');
+    expect(JSON.parse(String(config?.data))).toEqual({ maxUses: 3 });
+    expect(config?.headers.Authorization).toBe('Bearer token-1');
+  });
+
+  it('인자가 없으면 빈 본문을 보낸다(서버 기본 1명)', async () => {
+    respond(201, { ...issued, maxUses: 1 });
+
+    await issueAdminInviteCode();
+
+    expect(JSON.parse(String(adapter.mock.calls[0]?.[0]?.data))).toEqual({});
+  });
+
+  it('응답 형식이 다르면 ApiError 로 실패한다', async () => {
+    respond(201, { code: 'K7Q2-M9XA', maxUses: '3' });
+
+    await expect(issueAdminInviteCode({ maxUses: 3 })).rejects.toMatchObject({
+      message: '서버 응답 형식이 올바르지 않습니다.',
+    });
+  });
+
+  it('useIssueAdminInviteCodeMutation 은 403 서버 문구를 serverMessage 로 넘긴다', async () => {
+    const message = '초대 코드는 첫 관리자 계정만 발급할 수 있습니다.';
+    respond(403, { message });
+    const queryClient = new QueryClient({
+      defaultOptions: { mutations: { retry: false, gcTime: Infinity } },
+    });
+    const wrapper = ({ children }: PropsWithChildren) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+    const { result } = await renderHook(() => useIssueAdminInviteCodeMutation(), { wrapper });
+
+    await act(async () => {
+      await expect(result.current.mutateAsync({ maxUses: 1 })).rejects.toMatchObject({
+        status: 403,
+        message,
+        serverMessage: message,
+      });
+    });
+    // mutation 상태는 notifyManager 의 타이머로 늦게 반영되므로 기다린다.
+    await waitFor(() => expect(result.current.error?.serverMessage).toBe(message));
   });
 });

@@ -16,8 +16,11 @@ import { qrXml } from '@/shared/assets/qr';
 import { scanBarcodeXml } from '@/shared/assets/scan-barcode';
 import { MainTabBar, MainTabButton, useMainTabBarInset } from '@/widgets/main-tab-bar';
 
-/** 홈 탭 스택에서 홈 위에 쌓이는 화면. */
-const HOME_STACK_PATHS = ['/zone', '/notifications'];
+/**
+ * 홈 탭을 누르면 홈으로 되돌릴 홈 스택 화면.
+ * `/admin-invite` 는 넣지 않는다 — 발급한 코드는 다시 볼 수 없어, 복사하기 전에 홈 탭을 잘못 눌러 화면이 닫히지 않게 한다.
+ */
+const HOME_STACK_PATHS = ['/zone', '/notifications', '/settings'];
 
 export default function TabsLayout() {
   // 신고 탭과 같은 쿼리를 써서, 목록을 새로고침하면 점도 함께 갱신된다.
