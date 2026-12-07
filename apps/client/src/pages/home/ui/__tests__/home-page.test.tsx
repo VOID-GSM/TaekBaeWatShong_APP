@@ -1,17 +1,11 @@
 import { ApiError } from '@taekbae/api';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { useUnreadNotificationCount } from '@/entities/notification';
 import { type Parcel, useMyParcels, type UseMyParcelsResult } from '@/entities/parcel';
-import { logout, useAuthStore } from '@/features/auth';
-import { confirmAsync } from '@/shared/lib';
+import { useAuthStore } from '@/features/auth';
 
 import { HomePage } from '../home-page';
-
-jest.mock('@/features/auth', () => ({
-  ...jest.requireActual('@/features/auth'),
-  logout: jest.fn(() => Promise.resolve()),
-}));
 
 jest.mock('@/entities/parcel', () => ({
   ...jest.requireActual('@/entities/parcel'),
@@ -21,11 +15,6 @@ jest.mock('@/entities/parcel', () => ({
 jest.mock('@/entities/notification', () => ({
   ...jest.requireActual('@/entities/notification'),
   useUnreadNotificationCount: jest.fn(() => 0),
-}));
-
-jest.mock('@/shared/lib', () => ({
-  ...jest.requireActual('@/shared/lib'),
-  confirmAsync: jest.fn(() => Promise.resolve(true)),
 }));
 
 jest.mock('expo-router', () => {
@@ -87,8 +76,6 @@ describe('HomePage', () => {
   beforeEach(() => {
     router.push.mockClear();
     router.navigate.mockClear();
-    jest.mocked(logout).mockClear();
-    jest.mocked(confirmAsync).mockClear();
     useAuthStore.setState({ error: null });
     jest.mocked(useMyParcels).mockReturnValue(parcelsResult());
     jest.mocked(useUnreadNotificationCount).mockReturnValue(0);
@@ -191,51 +178,28 @@ describe('HomePage', () => {
     expect(screen.getByTestId('icon-button-dot')).toBeOnTheScreen();
   });
 
-  it('이름 옆 "로그아웃"을 누르면 확인을 받은 뒤 로그아웃한다', async () => {
+  it('설정 버튼을 누르면 설정 화면으로 이동한다', async () => {
     await render(<HomePage />);
 
-    await fireEvent.press(screen.getByRole('button', { name: '로그아웃' }));
+    await fireEvent.press(screen.getByRole('button', { name: '설정' }));
 
-    expect(confirmAsync).toHaveBeenCalledWith(
-      expect.objectContaining({ title: '로그아웃할까요?', destructive: true }),
-    );
-    expect(logout).toHaveBeenCalledTimes(1);
+    expect(router.push).toHaveBeenCalledWith('/settings');
   });
 
-  it('확인 창에서 취소하면 로그아웃하지 않는다', async () => {
-    jest.mocked(confirmAsync).mockResolvedValueOnce(false);
+  it('로그아웃 링크는 없다 (설정 화면으로 옮김)', async () => {
     await render(<HomePage />);
 
-    await fireEvent.press(screen.getByRole('button', { name: '로그아웃' }));
-
-    expect(confirmAsync).toHaveBeenCalledTimes(1);
-    expect(logout).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: '로그아웃' })).toBeNull();
   });
 
-  it('로그아웃 중에는 링크를 비활성화하고, 실패하면 문구를 보여준다', async () => {
-    let fail: (error: Error) => void = () => {};
-    jest.mocked(logout).mockImplementationOnce(
-      () =>
-        new Promise((_, reject) => {
-          fail = reject;
-        }),
-    );
-    await render(<HomePage />);
-    const link = screen.getByRole('button', { name: '로그아웃' });
-
-    await fireEvent.press(link);
-    await fireEvent.press(link);
-    expect(logout).toHaveBeenCalledTimes(1);
-    expect(link).toBeDisabled();
-
+  it('자동 로그아웃이 실패하면 스토어의 문구를 홈에 보여준다', async () => {
     useAuthStore.setState({
       error: '로그아웃 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.',
     });
-    await act(async () => fail(new Error('SecureStore')));
+    await render(<HomePage />);
 
     expect(screen.getByRole('alert')).toHaveTextContent('로그아웃 중 문제가 발생했습니다', {
       exact: false,
     });
-    expect(link).toBeEnabled();
   });
 });
