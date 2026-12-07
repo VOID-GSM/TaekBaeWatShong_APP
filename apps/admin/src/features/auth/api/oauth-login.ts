@@ -2,15 +2,26 @@ import { AuthError, buildOAuthLoginUrl, type OAuthProvider, resolveApiBaseUrl } 
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 
+import { toAdminLoginErrorMessage } from '../model/login-error';
+
 export const OAUTH_REDIRECT_PATH = 'oauth2/redirect';
 
 // 백엔드의 ADMIN_OAUTH2_REDIRECT_URI 와 정확히 같아야 한다.
 const OAUTH_REDIRECT_URI = `taekbaewatshong-admin://${OAUTH_REDIRECT_PATH}`;
 
-export async function requestOAuthCode(provider: OAuthProvider): Promise<string | null> {
+export interface OAuthCodeRequestOptions {
+  /** 정규화된 초대 코드. 비어 있으면 보내지 않는다. */
+  inviteCode?: string;
+}
+
+export async function requestOAuthCode(
+  provider: OAuthProvider,
+  options: OAuthCodeRequestOptions = {},
+): Promise<string | null> {
   const loginUrl = buildOAuthLoginUrl(resolveApiBaseUrl(process.env.EXPO_PUBLIC_API_URL), {
     audience: 'admin',
     provider,
+    inviteCode: options.inviteCode,
   });
   const result = await WebBrowser.openAuthSessionAsync(loginUrl, OAUTH_REDIRECT_URI);
 
@@ -21,7 +32,7 @@ export async function requestOAuthCode(provider: OAuthProvider): Promise<string 
   const { code, error } = Linking.parse(result.url).queryParams ?? {};
 
   if (typeof error === 'string' && error) {
-    throw new AuthError(error);
+    throw new AuthError(toAdminLoginErrorMessage(error));
   }
 
   if (typeof code !== 'string' || !code) {

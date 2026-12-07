@@ -19,6 +19,7 @@ import {
   storeAdminSession,
 } from '../api/session-storage';
 import { useAdminAuthStore } from './auth-store';
+import { normalizeInviteCode } from './invite-code';
 
 /** API 요청마다 SecureStore 를 읽지 않도록 로그인·복원한 세션을 메모리에 둔다. */
 let currentSession: AdminSession | null = null;
@@ -84,13 +85,22 @@ async function restoreSession(): Promise<AdminSession | null> {
   }
 }
 
-export async function loginAdmin(provider: OAuthProvider): Promise<boolean> {
+export interface AdminLoginOptions {
+  /** 처음 등록할 때 쓰는 초대 코드. 정규화해 보내고, 비어 있으면 코드 없이 로그인한다. */
+  inviteCode?: string;
+}
+
+export async function loginAdmin(
+  provider: OAuthProvider,
+  options: AdminLoginOptions = {},
+): Promise<boolean> {
+  const inviteCode = normalizeInviteCode(options.inviteCode ?? '');
   const { status, user } = useAdminAuthStore.getState();
   useAdminAuthStore.getState().setStatus('loading');
   useAdminAuthStore.getState().setError(null);
 
   try {
-    const code = await requestOAuthCode(provider);
+    const code = await requestOAuthCode(provider, inviteCode ? { inviteCode } : {});
 
     if (code === null) {
       useAdminAuthStore.setState({ status, user });

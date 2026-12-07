@@ -90,18 +90,74 @@ describe('admin sign-up and login', () => {
     },
   );
 
-  it('surfaces the backend rejection for an account that is not allowed', async () => {
-    const message = '관리자 계정이 아닙니다';
-    mockCallback(`error=${encodeURIComponent(message)}`);
+  it('surfaces the backend rejection for an account that is not allowed as the app message', async () => {
+    const appMessage =
+      "관리자로 등록되지 않은 계정이에요. 처음이라면 '초대 코드로 처음 등록하기'를 눌러 주세요.";
+    mockCallback(`error=${encodeURIComponent('관리자 계정이 아닙니다')}`);
 
-    await expect(loginAdmin('datagsm')).rejects.toThrow(message);
+    await expect(loginAdmin('datagsm')).rejects.toThrow(appMessage);
 
     expect(fetchMock).not.toHaveBeenCalled();
     expect(useAdminAuthStore.getState()).toMatchObject({
       status: 'unauthenticated',
-      error: message,
+      error: appMessage,
     });
   });
+
+  it.each([
+    [
+      '유효하지 않은 초대 코드입니다. 만료되었거나 사용 인원이 다 찬 코드일 수 있습니다.',
+      '사용할 수 없는 초대 코드예요. 만료됐거나 인원이 다 찼을 수 있으니 새 코드를 받아 주세요.',
+    ],
+    [
+      '초대 코드 형식이 올바르지 않습니다',
+      '초대 코드 형식이 맞지 않아요. 8자리 코드를 다시 확인해 주세요.',
+    ],
+    ['알 수 없는 서버 오류입니다.', '알 수 없는 서버 오류입니다.'],
+  ])('maps the login error %j into the store error', async (serverMessage, appMessage) => {
+    mockCallback(`error=${encodeURIComponent(serverMessage)}`);
+
+    await expect(loginAdmin('google', { inviteCode: 'K7Q2-M9XA' })).rejects.toThrow(appMessage);
+
+    expect(useAdminAuthStore.getState()).toMatchObject({
+      status: 'unauthenticated',
+      error: appMessage,
+    });
+  });
+
+  it('sends the normalized invite code with the admin login', async () => {
+    mockCallback('code=one-time-code');
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ token: createJwt(EXPIRES_AT_SECONDS) }))
+      .mockResolvedValueOnce(
+        jsonResponse({ id: 7, email: 'admin@example.test', name: '관리자', role: 'ADMIN' }),
+      );
+
+    await expect(
+      loginAdmin('datagsm', { inviteCode: '택배왔숑 관리자 초대 코드예요:  k7q2-m9xa ' }),
+    ).resolves.toBe(true);
+
+    expect(WebBrowser.openAuthSessionAsync).toHaveBeenCalledWith(
+      'https://api.example.test/auth/admin/login?provider=datagsm&inviteCode=K7Q2M9XA',
+      'taekbaewatshong-admin://oauth2/redirect',
+    );
+  });
+
+  it.each(['', '  -  '])(
+    'omits an invite code %j that is empty after normalizing',
+    async (inviteCode) => {
+      jest.mocked(WebBrowser.openAuthSessionAsync).mockResolvedValue({
+        type: 'cancel' as WebBrowser.WebBrowserResultType,
+      });
+
+      await expect(loginAdmin('google', { inviteCode })).resolves.toBe(false);
+
+      expect(WebBrowser.openAuthSessionAsync).toHaveBeenCalledWith(
+        'https://api.example.test/auth/admin/login?provider=google',
+        'taekbaewatshong-admin://oauth2/redirect',
+      );
+    },
+  );
 
   it('rejects a non-admin account and never stores its session', async () => {
     mockCallback('code=one-time-code');
