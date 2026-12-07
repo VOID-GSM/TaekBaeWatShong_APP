@@ -9,8 +9,16 @@ jest.mock('@/features/auth', () => ({
   useAdminAuthStore: jest.requireActual('@/features/auth/model/auth-store').useAdminAuthStore,
 }));
 
+jest.mock('expo-router', () => {
+  const router = { push: jest.fn() };
+  return { useRouter: () => router, router };
+});
+
+const { router } = jest.requireMock<{ router: { push: jest.Mock } }>('expo-router');
+
 const DATAGSM_LABEL = 'DataGSM으로 계속하기';
 const GOOGLE_LABEL = 'Google로 계속하기';
+const INVITE_LINK_LABEL = '초대 코드로 처음 등록하기';
 
 // 캐시가 없는 첫 실행에서는 첫 렌더가 RN 모듈을 지연 로드하느라 기본 5초를 넘길 수 있다.
 jest.setTimeout(10_000);
@@ -18,6 +26,7 @@ jest.setTimeout(10_000);
 describe('LoginPage', () => {
   beforeEach(() => {
     jest.mocked(loginAdmin).mockReset();
+    router.push.mockClear();
     useAdminAuthStore.setState({ status: 'unauthenticated', user: null, error: null });
   });
 
@@ -73,5 +82,14 @@ describe('LoginPage', () => {
 
     await fireEvent.press(dataGsm);
     expect(loginAdmin).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('link', { name: INVITE_LINK_LABEL })).toBeDisabled();
+  });
+
+  it('"초대 코드로 처음 등록하기"를 누르면 초대 코드 화면으로 이동한다', async () => {
+    await render(<LoginPage />);
+
+    await fireEvent.press(screen.getByRole('link', { name: INVITE_LINK_LABEL }));
+
+    expect(router.push).toHaveBeenCalledWith('/invite-code-login');
   });
 });

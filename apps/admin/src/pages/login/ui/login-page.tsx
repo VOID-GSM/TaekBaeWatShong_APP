@@ -1,5 +1,6 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { loginAdmin, type OAuthProvider, useAdminAuthStore } from '@/features/auth';
@@ -7,6 +8,7 @@ import { Badge, Button, GoogleIcon, LogoMark, makeStyles, Typography } from '@/s
 
 export function LoginPage() {
   const styles = useStyles();
+  const router = useRouter();
   const status = useAdminAuthStore((state) => state.status);
   const error = useAdminAuthStore((state) => state.error);
   const [pendingProvider, setPendingProvider] = useState<OAuthProvider | null>(null);
@@ -60,6 +62,22 @@ export function LoginPage() {
             택배 기사님
           </Typography>
         </View>
+        {/* 관리자로 처음 등록하는 사람은 초대 코드가 있어야 한다. */}
+        <Pressable
+          accessibilityRole="link"
+          accessibilityState={{ disabled: isLoading }}
+          disabled={isLoading}
+          onPress={() => router.push('/invite-code-login')}
+          style={({ pressed }) => [
+            styles.inviteLink,
+            pressed && styles.pressed,
+            isLoading && styles.disabled,
+          ]}
+        >
+          <Typography variant="bodyMStrong" color="textBrand">
+            초대 코드로 처음 등록하기
+          </Typography>
+        </Pressable>
         {error !== null && (
           <Typography variant="caption" color="textDanger" align="center" accessibilityRole="alert">
             {error}
@@ -70,7 +88,7 @@ export function LoginPage() {
   );
 }
 
-const useStyles = makeStyles(({ colors, size, spacing }) => ({
+const useStyles = makeStyles(({ colors, opacity, size, spacing }) => ({
   screen: { flex: 1, backgroundColor: colors.bgSurface },
   content: {
     flex: 1,
@@ -89,6 +107,14 @@ const useStyles = makeStyles(({ colors, size, spacing }) => ({
   },
   titles: { alignItems: 'center', gap: spacing.md },
   option: { gap: spacing.sm },
+  inviteLink: {
+    alignSelf: 'center',
+    justifyContent: 'center',
+    minHeight: size.touchTarget,
+    paddingHorizontal: spacing.md,
+  },
+  pressed: { opacity: opacity.pressed },
+  disabled: { opacity: opacity.disabled },
   actions: {
     gap: spacing.mdPlus,
     paddingTop: spacing['3xl'],
