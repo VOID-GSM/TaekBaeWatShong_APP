@@ -9,7 +9,6 @@ import { SettingsPage } from '../settings-page';
 
 jest.mock('@/features/auth', () => ({
   logout: jest.fn(),
-  readAppAccessToken: jest.fn(),
   useAuthStore: jest.requireActual('@/features/auth/model/auth-store').useAuthStore,
 }));
 
@@ -52,6 +51,7 @@ jest.setTimeout(10_000);
 
 const pushPreference = (overrides: Partial<PushPreference> = {}): PushPreference => ({
   enabled: true,
+  isLoading: false,
   isUpdating: false,
   error: null,
   permissionDenied: false,
@@ -111,6 +111,13 @@ describe('SettingsPage (client)', () => {
 
     expect(screen.getByRole('switch', { name: '푸시 알림' })).toBeDisabled();
     expect(screen.getByText('이 기기에서는 푸시 알림을 받을 수 없어요')).toBeOnTheScreen();
+  });
+
+  it('알림 설정을 처음 불러오는 동안 스위치를 비활성화한다', async () => {
+    jest.mocked(usePushPreference).mockReturnValue(pushPreference({ isLoading: true }));
+    await render(<SettingsPage />);
+
+    expect(screen.getByRole('switch', { name: '푸시 알림' })).toBeDisabled();
   });
 
   it('OS 알림 권한이 꺼져 있으면 "설정 열기"를 보여주고 누르면 시스템 설정을 연다', async () => {

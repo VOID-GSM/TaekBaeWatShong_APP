@@ -1,40 +1,34 @@
+import { ApiError, notificationQueries, useUpdateNotificationSettingMutation } from '@taekbae/api';
+import { useQuery } from '@tanstack/react-query';
 import { getPermissionsAsync } from 'expo-notifications';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking } from 'react-native';
 
-import { loadPushPreference, savePushPreference, usePushPreferenceStore } from './push-preference';
-import { isPushSupported, registerPushToken, unregisterPushToken } from './push-token';
-
-export type PushPreferenceUpdate =
-  { status: 'enabled' } | { status: 'disabled' } | { status: 'denied' } | { status: 'unsupported' };
+import { isPushSupported, registerPushToken } from './push-token';
 
 export interface PushPreference {
-  /** 저장값. 기본 true 이고, 저장값을 읽기 전에도 true */
+  /** 서버에 저장된 수신 여부(계정 단위). 조회 전에는 마지막 캐시, 그것도 없으면 true(서버 기본값) */
   enabled: boolean;
+  /** 첫 조회 중. 이때는 스위치를 막는다. */
+  isLoading: boolean;
   isUpdating: boolean;
-  /** 켜기·끄기 요청이 실패했을 때 보여 줄 문구 */
+  /** 설정을 불러오거나 바꾸지 못했을 때 보여 줄 문구 */
   error: string | null;
   /** 기기 설정에서 알림이 막혀 있는지(마지막 켜기 시도가 거부됐거나, 다시 물을 수 없게 거부된 상태). "설정 열기"를 보여 준다. */
   permissionDenied: boolean;
-  /** 웹·시뮬레이터처럼 푸시를 받을 수 없는 기기 */
+  /** 웹·시뮬레이터처럼 푸시를 받을 수 없는 기기. 스위치는 서버 설정만 바꾼다. */
   unsupported: boolean;
   setEnabled: (next: boolean) => void;
   /** 기기 설정의 이 앱 화면을 연다. */
   openSystemSettings: () => void;
 }
 
-export interface UsePushPreferenceOptions {
-  /** 끌 때 서버에서 토큰을 지우는 데 쓴다. 로그아웃 상태거나 만료됐으면 null 또는 던짐 — 그때는 저장값만 바꾼다. */
-  getAccessToken: () => Promise<string | null>;
-}
-
+export const PUSH_LOAD_ERROR_MESSAGE = '알림 설정을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.';
 export const PUSH_ENABLE_ERROR_MESSAGE = '푸시 알림을 켜지 못했어요. 잠시 후 다시 시도해 주세요.';
-export const PUSH_DISABLE_ERROR_MESSAGE =
-  '서버에 알림 해제를 알리지 못했어요. 알림이 계속 오면 다시 켰다가 꺼 주세요.';
 export const PUSH_SAVE_ERROR_MESSAGE = '알림 설정을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.';
 
-/** 끄기에서 서버 요청 전, 기기 저장부터 실패했음을 구분한다 — 이때는 서버에 아무것도 보내지 않았다. */
-class PushPreferenceSaveError extends Error {}
+/** 기기 토큰 등록(권한 확인 포함) 단계의 실패. 서버 설정 변경 실패와 문구를 나누려고 구분한다. */
+class PushRegistrationError extends Error {}
 
 /** 알림 권한이 거부돼 앱에서 다시 물을 수 없는지. 확인하지 못하면 false. */
 async function isPermissionBlocked(): Promise<boolean> {
@@ -46,22 +40,27 @@ async function isPermissionBlocked(): Promise<boolean> {
   }
 }
 
+function saveErrorMessage(error: unknown): string {
+  // 서버가 준 사유(예: 409 "알림 설정을 저장하는 중입니다…")가 있으면 그대로, 없으면 일반 문구.
+  return error instanceof ApiError && error.serverMessage
+    ? error.serverMessage
+    : PUSH_SAVE_ERROR_MESSAGE;
+}
+
 /**
- * 설정 화면의 "푸시 알림" 스위치. 끄면 서버에서 이 기기의 토큰을 지우고, 켜면 다시 등록한다.
- * 설정값은 기기에 저장해 다음 로그인 때도 지킨다(`registerPushTokenIfEnabled`).
+ * 설정 화면의 "푸시 알림" 스위치. 수신 여부는 서버(`/notification/settings`)에 계정 단위로 저장된다.
+ * - 켜기: 받을 수 있는 기기면 먼저 권한을 받고 토큰을 등록한다. 권한이 거부되면 서버 설정은 바꾸지 않는다.
+ * - 끄기: 서버 설정만 바꾼다. 토큰은 그대로 둔다(서버가 보내지 않을 뿐이라 다시 켜면 바로 온다).
  */
-export function usePushPreference({ getAccessToken }: UsePushPreferenceOptions): PushPreference {
-  const enabled = usePushPreferenceStore((state) => state.enabled);
+export function usePushPreference(): PushPreference {
+  const setting = useQuery(notificationQueries.settings());
+  const { mutateAsync: updateSetting } = useUpdateNotificationSettingMutation();
   const [isUpdating, setIsUpdating] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [updateError, setUpdateError] = useState<string | null>(null);
   const [permissionDenied, setPermissionDenied] = useState(false);
   const [unsupported, setUnsupported] = useState(() => !isPushSupported());
   // 연타해도 요청이 겹치지 않게 렌더를 기다리지 않고 막는다.
   const isUpdatingRef = useRef(false);
-
-  useEffect(() => {
-    void loadPushPreference();
-  }, []);
 
   // 기기 설정에서 알림을 막았는지 확인한다. 설정 앱에 다녀오면 다시 확인한다.
   useEffect(() => {
@@ -83,53 +82,44 @@ export function usePushPreference({ getAccessToken }: UsePushPreferenceOptions):
   }, [unsupported]);
 
   const update = useCallback(
-    async (next: boolean): Promise<PushPreferenceUpdate> => {
-      if (!next) {
-        // 서버 요청이 실패해도 끈 상태로 둔다 — 다음 로그인 때 다시 등록하지 않는다.
-        await savePushPreference(false).catch((cause: unknown) => {
-          // 저장도 서버 해제도 안 됐으니 켜진 상태로 되돌려, 화면과 실제(알림이 계속 옴)를 맞춘다.
-          usePushPreferenceStore.setState({ enabled: true });
-          throw new PushPreferenceSaveError('push preference save failed', { cause });
+    async (next: boolean): Promise<void> => {
+      if (next && !unsupported) {
+        const registration = await registerPushToken().catch((cause: unknown) => {
+          throw new PushRegistrationError('push token registration failed', { cause });
         });
-        const accessToken = await getAccessToken().catch(() => null);
-        if (accessToken !== null) await unregisterPushToken(accessToken);
-        return { status: 'disabled' };
+        if (registration.status === 'denied') {
+          setPermissionDenied(true);
+          return;
+        }
+        if (registration.status === 'registered') setPermissionDenied(false);
+        if (registration.status === 'unsupported') setUnsupported(true);
       }
-
-      const registration = await registerPushToken();
-      if (registration.status === 'registered') {
-        await savePushPreference(true);
-        return { status: 'enabled' };
-      }
-      await savePushPreference(false);
-      return { status: registration.status };
+      await updateSetting(next);
     },
-    [getAccessToken],
+    [unsupported, updateSetting],
   );
 
   const setEnabled = useCallback(
     (next: boolean) => {
-      if (isUpdatingRef.current || unsupported) return;
+      if (isUpdatingRef.current) return;
       isUpdatingRef.current = true;
       setIsUpdating(true);
-      setError(null);
+      setUpdateError(null);
 
       update(next)
-        .then((result) => {
-          if (result.status === 'enabled') setPermissionDenied(false);
-          if (result.status === 'denied') setPermissionDenied(true);
-          if (result.status === 'unsupported') setUnsupported(true);
-        })
         .catch((reason: unknown) => {
-          if (reason instanceof PushPreferenceSaveError) setError(PUSH_SAVE_ERROR_MESSAGE);
-          else setError(next ? PUSH_ENABLE_ERROR_MESSAGE : PUSH_DISABLE_ERROR_MESSAGE);
+          setUpdateError(
+            reason instanceof PushRegistrationError
+              ? PUSH_ENABLE_ERROR_MESSAGE
+              : saveErrorMessage(reason),
+          );
         })
         .finally(() => {
           isUpdatingRef.current = false;
           setIsUpdating(false);
         });
     },
-    [unsupported, update],
+    [update],
   );
 
   const openSystemSettings = useCallback(() => {
@@ -139,9 +129,11 @@ export function usePushPreference({ getAccessToken }: UsePushPreferenceOptions):
   }, []);
 
   return {
-    enabled,
+    enabled: setting.data?.pushEnabled ?? true,
+    isLoading: setting.isLoading,
     isUpdating,
-    error,
+    // 받아 둔 값이 있으면 재조회 실패는 알리지 않는다 — 그 값으로 계속 쓸 수 있다.
+    error: updateError ?? (setting.isLoadingError ? PUSH_LOAD_ERROR_MESSAGE : null),
     permissionDenied,
     unsupported,
     setEnabled,

@@ -4,7 +4,7 @@ import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { UserRole } from '@/entities/user';
-import { logout, readAppAccessToken, useAuthStore } from '@/features/auth';
+import { logout, useAuthStore } from '@/features/auth';
 import { useRequestWithdrawal } from '@/features/contact-staff';
 import { usePushPreference } from '@/features/push-notification';
 import { SUPPORT_EMAIL } from '@/shared/constants';
@@ -26,7 +26,7 @@ export function SettingsPage() {
   const bottomInset = useBottomScrollInset();
   const user = useAuthStore((state) => state.user);
   const authError = useAuthStore((state) => state.error);
-  const push = usePushPreference({ getAccessToken: readAppAccessToken });
+  const push = usePushPreference();
   const withdrawal = useRequestWithdrawal();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [mailError, setMailError] = useState<string | null>(null);
@@ -114,7 +114,7 @@ export function SettingsPage() {
                 accessibilityHint={pushDescription}
                 value={push.enabled && !push.unsupported}
                 onValueChange={push.setEnabled}
-                disabled={push.unsupported}
+                disabled={push.unsupported || push.isLoading}
                 busy={push.isUpdating}
               />
             }
