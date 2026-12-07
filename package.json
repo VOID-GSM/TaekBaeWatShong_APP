@@ -23,6 +23,7 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "test:watch": "turbo run test:watch",
+    "licenses:generate": "node scripts/generate-licenses.mjs",
     "clean": "turbo run clean && rimraf node_modules",
     "prepare": "husky",
     "eas": "eas",
