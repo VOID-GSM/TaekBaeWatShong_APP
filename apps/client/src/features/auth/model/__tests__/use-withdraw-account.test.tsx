@@ -5,7 +5,7 @@ import axios, { type AxiosAdapter, AxiosError } from 'axios';
 import type { PropsWithChildren } from 'react';
 
 import { useAuthStore } from '../auth-store';
-import { useWithdrawAccount } from '../use-withdraw-account';
+import { useWithdrawAccount, WITHDRAW_ERROR_MESSAGE } from '../use-withdraw-account';
 
 jest.mock('expo-secure-store', () => ({
   setItemAsync: jest.fn(),
@@ -77,6 +77,21 @@ describe('useWithdrawAccount', () => {
 
     await waitFor(() => expect(result.current.error).toBe(message));
     expect(result.current.isWithdrawing).toBe(false);
+    expect(useAuthStore.getState().status).toBe('authenticated');
+    await unmount();
+  });
+
+  it('서버 문구 없이 실패하면 일반 문구를 error 에 둔다', async () => {
+    respond(500);
+    const { result, unmount } = await renderHook(() => useWithdrawAccount(), {
+      wrapper: createWrapper(),
+    });
+
+    await act(async () => {
+      await expect(result.current.withdraw()).resolves.toBe(false);
+    });
+
+    await waitFor(() => expect(result.current.error).toBe(WITHDRAW_ERROR_MESSAGE));
     expect(useAuthStore.getState().status).toBe('authenticated');
     await unmount();
   });
