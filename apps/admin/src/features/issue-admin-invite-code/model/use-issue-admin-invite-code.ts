@@ -1,6 +1,6 @@
 import { useIssueAdminInviteCodeMutation } from '@taekbae/api';
 import type { AdminInviteCode } from '@taekbae/types';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { INVITE_MAX_USES_MAX, INVITE_MAX_USES_MIN } from './invite-code-format';
 
@@ -30,6 +30,22 @@ export function useIssueAdminInviteCode(): UseIssueAdminInviteCodeResult {
   const [inviteCode, setInviteCode] = useState<AdminInviteCode | null>(null);
   const mutation = useIssueAdminInviteCodeMutation();
   const { error } = mutation;
+  // isPending 은 다음 렌더에야 반영돼, 빠르게 두 번 누르면 코드가 두 개 발급되고 하나는 다시 볼 수 없게 된다.
+  const isIssuingRef = useRef(false);
+
+  const issue = () => {
+    if (isIssuingRef.current) return;
+    isIssuingRef.current = true;
+    mutation.mutate(
+      { maxUses },
+      {
+        onSuccess: setInviteCode,
+        onSettled: () => {
+          isIssuingRef.current = false;
+        },
+      },
+    );
+  };
 
   const errorMessage = error
     ? (error.serverMessage ?? (error.status === 403 ? FORBIDDEN_MESSAGE : error.message))
@@ -38,7 +54,7 @@ export function useIssueAdminInviteCode(): UseIssueAdminInviteCodeResult {
   return {
     maxUses,
     setMaxUses: (value) => setMaxUsesState(clampMaxUses(value)),
-    issue: () => mutation.mutate({ maxUses }, { onSuccess: setInviteCode }),
+    issue,
     inviteCode,
     errorMessage,
     isPending: mutation.isPending,

@@ -97,6 +97,25 @@ describe('useIssueAdminInviteCode', () => {
     await waitFor(() => expect(result.current.inviteCode).toEqual(next));
   });
 
+  it('발급 중에 다시 누르면 요청을 한 번만 보낸다', async () => {
+    respond(201, issued);
+    const result = await setup();
+
+    await act(async () => {
+      result.current.issue();
+      result.current.issue();
+    });
+
+    await waitFor(() => expect(result.current.inviteCode).toEqual(issued));
+    expect(adapter).toHaveBeenCalledTimes(1);
+
+    // 끝난 뒤에는 다시 발급할 수 있다.
+    respond(201, { ...issued, code: 'ABCD-EFGH' });
+    await act(async () => result.current.issue());
+    await waitFor(() => expect(result.current.inviteCode?.code).toBe('ABCD-EFGH'));
+    expect(adapter).toHaveBeenCalledTimes(2);
+  });
+
   it('실패하면 이전 결과를 그대로 두고 문구를 보여준다', async () => {
     const message = '초대 코드는 첫 관리자 계정만 발급할 수 있습니다.';
     respond(201, issued);
