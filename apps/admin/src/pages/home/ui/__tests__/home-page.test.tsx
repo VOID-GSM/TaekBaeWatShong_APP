@@ -57,16 +57,6 @@ jest.mock('@taekbae/api', () => {
   };
 });
 
-jest.mock('@/features/auth', () => ({
-  ...jest.requireActual('@/features/auth'),
-  logoutAdmin: jest.fn(() => Promise.resolve()),
-}));
-
-jest.mock('@/shared/lib', () => ({
-  ...jest.requireActual('@/shared/lib'),
-  confirmAsync: jest.fn(() => Promise.resolve(true)),
-}));
-
 jest.mock('expo-router', () => {
   const router = { push: jest.fn() };
   return { useRouter: () => router, router };
@@ -265,6 +255,16 @@ describe('관리자 HomePage', () => {
     await fireEvent.press(bell);
 
     expect(router.push).toHaveBeenCalledWith('/notifications');
+  });
+
+  it('설정 버튼을 누르면 설정 화면으로 이동하고, 홈에는 로그아웃 링크가 없다', async () => {
+    await renderPage();
+    await screen.findByLabelText('도착 3개');
+
+    expect(screen.queryByText('로그아웃')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: '설정' }));
+
+    expect(router.push).toHaveBeenCalledWith('/settings');
   });
 
   it('안 읽은 알림이 없으면 점이 없다', async () => {

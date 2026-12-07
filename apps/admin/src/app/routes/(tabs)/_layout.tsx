@@ -17,7 +17,7 @@ import { scanBarcodeXml } from '@/shared/assets/scan-barcode';
 import { MainTabBar, MainTabButton, useMainTabBarInset } from '@/widgets/main-tab-bar';
 
 /** 홈 탭 스택에서 홈 위에 쌓이는 화면. */
-const HOME_STACK_PATHS = ['/zone', '/notifications'];
+const HOME_STACK_PATHS = ['/zone', '/notifications', '/settings', '/admin-invite'];
 
 export default function TabsLayout() {
   // 신고 탭과 같은 쿼리를 써서, 목록을 새로고침하면 점도 함께 갱신된다.
