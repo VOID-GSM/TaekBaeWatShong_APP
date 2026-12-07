@@ -36,14 +36,23 @@ const admin = {
   role: 'ADMIN',
   studentNumber: null,
   withdrawn: false,
+  blocked: false,
 };
-const teacher = { id: 5, name: '이선생', role: 'TEACHER', studentNumber: null, withdrawn: false };
+const teacher = {
+  id: 5,
+  name: '이선생',
+  role: 'TEACHER',
+  studentNumber: null,
+  withdrawn: false,
+  blocked: false,
+};
 const withdrawnAdmin = {
   id: 4,
   name: '탈퇴한 사용자',
   role: 'ADMIN',
   studentNumber: null,
   withdrawn: true,
+  blocked: false,
 };
 const room = {
   id: 7,

@@ -1,5 +1,6 @@
 import {
   ApiError,
+  blockChatUser,
   chatKeys,
   configureApi,
   createChatRoom,
@@ -7,8 +8,11 @@ import {
   fetchChatPartners,
   fetchChatRooms,
   markChatRoomRead,
+  reportChatMessage,
   reportKeys,
   sendChatMessage,
+  unblockChatUser,
+  useBlockChatUserMutation,
   useMarkChatRoomReadMutation,
   useSendChatMessageMutation,
 } from '@taekbae/api';
@@ -41,7 +45,14 @@ const lastConfig = () => adapter.mock.calls.at(-1)?.[0];
 const room = {
   id: 7,
   type: 'DRIVER',
-  partner: { id: 1, name: '김민준', role: 'STUDENT', studentNumber: '20614', withdrawn: false },
+  partner: {
+    id: 1,
+    name: '김민준',
+    role: 'STUDENT',
+    studentNumber: '20614',
+    withdrawn: false,
+    blocked: false,
+  },
   lastMessage: '안녕하세요',
   lastMessageAt: '2026-07-06T15:31:00.123456',
   unreadCount: 1,
@@ -94,6 +105,11 @@ describe('chat 스키마', () => {
         lastMessageAt: null,
       }).success,
     ).toBe(true);
+  });
+
+  it('blocked 가 없는 응답(차단 API 이전 서버)은 차단하지 않은 것으로 본다', () => {
+    const { blocked: _blocked, ...partner } = room.partner;
+    expect(chatRoomSchema.parse({ ...room, partner }).partner.blocked).toBe(false);
   });
 });
 
@@ -156,6 +172,29 @@ describe('chat 요청 함수', () => {
   });
 });
 
+describe('채팅 신고·차단 요청 함수', () => {
+  it('POST /chat/messages/{id}/reports 에 사유를 보낸다', async () => {
+    respond(null);
+    await reportChatMessage(11, 'ABUSE');
+    expect(lastConfig()?.method).toBe('post');
+    expect(lastConfig()?.url).toBe('/chat/messages/11/reports');
+    expect(JSON.parse(String(lastConfig()?.data))).toEqual({ reason: 'ABUSE' });
+  });
+
+  it('차단은 POST /chat/blocks, 해제는 DELETE /chat/blocks/{userId}', async () => {
+    respond(null);
+    await blockChatUser(3);
+    expect(lastConfig()?.method).toBe('post');
+    expect(lastConfig()?.url).toBe('/chat/blocks');
+    expect(JSON.parse(String(lastConfig()?.data))).toEqual({ userId: 3 });
+
+    respond(null);
+    await unblockChatUser(3);
+    expect(lastConfig()?.method).toBe('delete');
+    expect(lastConfig()?.url).toBe('/chat/blocks/3');
+  });
+});
+
 describe('chat mutation 훅', () => {
   it('메시지를 보내면 응답을 목록 맨 앞에 넣고 그 방 메시지와 방 목록을 무효화한다', async () => {
     respond(message);
@@ -192,5 +231,21 @@ describe('chat mutation 훅', () => {
     });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: chatKeys.rooms(), exact: true });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: chatKeys.room(7), exact: true });
+  });
+
+  it('차단하면 방 목록·그 방·그 방 메시지를 무효화한다', async () => {
+    respond(null);
+    const queryClient = newQueryClient();
+    const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
+    const { result } = await renderHook(() => useBlockChatUserMutation(), {
+      wrapper: wrapperWith(queryClient),
+    });
+
+    await act(async () => {
+      await result.current.mutateAsync({ userId: 3, roomId: 7 });
+    });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: chatKeys.rooms(), exact: true });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: chatKeys.room(7), exact: true });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: chatKeys.messages(7), exact: true });
   });
 });

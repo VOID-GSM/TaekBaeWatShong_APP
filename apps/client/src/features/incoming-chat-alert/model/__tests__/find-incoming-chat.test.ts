@@ -11,6 +11,7 @@ const room = (id: number, unreadCount: number, lastMessageAt: string): ChatRoom 
     role: 'STUDENT',
     studentNumber: null,
     withdrawn: false,
+    blocked: false,
   },
   lastMessage: `m${id}`,
   lastMessageAt,

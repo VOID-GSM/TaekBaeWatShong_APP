@@ -5,7 +5,14 @@ import { toChatMessages, toChatRoomSummary } from '../from-api';
 const room: ChatRoom = {
   id: 7,
   type: 'DRIVER',
-  partner: { id: 1, name: '김민준', role: 'STUDENT', studentNumber: '20614', withdrawn: false },
+  partner: {
+    id: 1,
+    name: '김민준',
+    role: 'STUDENT',
+    studentNumber: '20614',
+    withdrawn: false,
+    blocked: false,
+  },
   lastMessage: '겨울 패딩 택배가 C구역에 안 보여요',
   lastMessageAt: '2026-07-06T15:18:00',
   unreadCount: 2,
@@ -28,7 +35,10 @@ describe('toChatRoomSummary', () => {
 
   it('탈퇴한 상대는 서버 이름만 보이고 학번·역할을 붙이지 않는다', () => {
     const summary = toChatRoomSummary(
-      { ...room, partner: { ...room.partner, name: '탈퇴한 사용자', withdrawn: true } },
+      {
+        ...room,
+        partner: { ...room.partner, name: '탈퇴한 사용자', withdrawn: true, blocked: false },
+      },
       now,
     );
 
@@ -46,6 +56,7 @@ describe('toChatRoomSummary', () => {
           role: 'TEACHER',
           studentNumber: null,
           withdrawn: false,
+          blocked: false,
         },
         lastMessage: null,
         lastMessageAt: null,

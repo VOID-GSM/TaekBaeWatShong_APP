@@ -24,7 +24,14 @@ jest.setTimeout(10_000);
 const room: ChatRoom = {
   id: 1,
   type: 'DRIVER',
-  partner: { id: 7, name: '김민준', role: 'STUDENT', studentNumber: '20614', withdrawn: false },
+  partner: {
+    id: 7,
+    name: '김민준',
+    role: 'STUDENT',
+    studentNumber: '20614',
+    withdrawn: false,
+    blocked: false,
+  },
   lastMessage: '패딩이 안 보여요',
   lastMessageAt: '2026-07-06T15:31:00',
   unreadCount: 1,
@@ -177,7 +184,7 @@ describe('ChatRoomPage', () => {
       result({
         room: {
           ...room,
-          partner: { ...room.partner, name: '탈퇴한 사용자', withdrawn: true },
+          partner: { ...room.partner, name: '탈퇴한 사용자', withdrawn: true, blocked: false },
         },
         messages: [
           {

@@ -112,7 +112,13 @@ describe('useChatList', () => {
   });
 
   it('탈퇴한 관리자와의 방은 담당자 방으로 보지 않고 새 담당자와 방을 만든다', async () => {
-    const withdrawnAdmin = { id: 3, name: '탈퇴한 사용자', role: 'ADMIN', withdrawn: true };
+    const withdrawnAdmin = {
+      id: 3,
+      name: '탈퇴한 사용자',
+      role: 'ADMIN',
+      withdrawn: true,
+      blocked: false,
+    };
     serve({
       'GET /chat/rooms': () => ({
         data: { totalUnreadCount: 0, rooms: [{ ...room(), id: 4, partner: withdrawnAdmin }] },
