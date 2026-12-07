@@ -5,7 +5,7 @@ import { splitChatRooms } from '../split-rooms';
 const room = (id: number, unreadCount: number): ChatRoom => ({
   id,
   type: 'DRIVER',
-  partner: { id, name: `학생${id}`, role: 'STUDENT', studentNumber: null },
+  partner: { id, name: `학생${id}`, role: 'STUDENT', studentNumber: null, withdrawn: false },
   lastMessage: null,
   lastMessageAt: null,
   unreadCount,

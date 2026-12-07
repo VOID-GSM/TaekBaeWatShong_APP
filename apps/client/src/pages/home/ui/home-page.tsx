@@ -13,9 +13,8 @@ import {
   ParcelSummaryCard,
   useMyParcels,
 } from '@/entities/parcel';
-import { logout, useAuthStore } from '@/features/auth';
+import { useAuthStore } from '@/features/auth';
 import { useBottomScrollInset } from '@/shared/hooks';
-import { confirmAsync } from '@/shared/lib';
 import {
   Button,
   Card,
@@ -34,26 +33,10 @@ export function HomePage() {
   const userName = useAuthStore((state) => state.user?.name);
   const error = useAuthStore((state) => state.error);
   const [filter, setFilter] = useState<ParcelFilter>('latest');
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const router = useRouter();
   const myParcels = useMyParcels();
   const parcels = myParcels.parcels ? filterParcels(myParcels.parcels, filter) : [];
   const hasUnreadNotifications = useUnreadNotificationCount() > 0;
-
-  const handleLogout = async () => {
-    // 이름 옆 작은 링크라 잘못 누르기 쉽고, 로그아웃하면 DataGSM 로그인을 처음부터 다시 해야 해서 한 번 확인한다.
-    const confirmed = await confirmAsync({
-      title: '로그아웃할까요?',
-      confirmLabel: '로그아웃',
-      destructive: true,
-    });
-    if (!confirmed) return;
-
-    setIsLoggingOut(true);
-    // 성공하면 가드가 로그인 화면으로 보낸다. 실패 문구는 스토어의 error 로 표시한다.
-    await logout().catch(() => {});
-    setIsLoggingOut(false);
-  };
 
   // 분실 신고 화면은 운송장 번호(숫자만)로 내 택배를 찾는다.
   const openReportLost = (trackingNumber: string) =>
@@ -69,28 +52,10 @@ export function HomePage() {
           <Typography variant="bodyL" color="textSecondary">
             안녕하세요 👋
           </Typography>
-          <View style={styles.nameRow}>
-            <Typography variant="titlePage" accessibilityRole="header">
-              {userName ?? '회원'}님
-            </Typography>
-            {/* 마이페이지·설정 시안이 없어 이름 옆에 눈에 덜 띄는 링크로 둔다. */}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ disabled: isLoggingOut, busy: isLoggingOut }}
-              disabled={isLoggingOut}
-              onPress={() => void handleLogout()}
-              hitSlop={{ left: 8, right: 8 }}
-              style={({ pressed }) => [
-                styles.logoutLink,
-                pressed && styles.pressed,
-                isLoggingOut && styles.disabled,
-              ]}
-            >
-              <Typography variant="caption" color="textTertiary">
-                로그아웃
-              </Typography>
-            </Pressable>
-          </View>
+          <Typography variant="titlePage" accessibilityRole="header">
+            {userName ?? '회원'}님
+          </Typography>
+          {/* 로그아웃은 설정 화면으로 옮겼다. 여기에는 자동 로그아웃(토큰 만료 등) 실패 문구만 남는다. */}
           {error !== null && (
             <Typography variant="caption" color="textDanger" accessibilityRole="alert">
               {error}
@@ -114,6 +79,12 @@ export function HomePage() {
           accessibilityLabel={hasUnreadNotifications ? '알림, 안 읽은 알림 있음' : '알림'}
           showDot={hasUnreadNotifications}
           onPress={() => router.push('/notifications')}
+        />
+        {/* 설정 시안이 없어 알림 버튼 옆에 같은 모양의 톱니 버튼으로 둔다 — 디자인 미대조. */}
+        <IconButton
+          icon="settings"
+          accessibilityLabel="설정"
+          onPress={() => router.push('/settings')}
         />
       </View>
 
@@ -209,8 +180,6 @@ const useStyles = makeStyles(({ colors, opacity, size, spacing }) => ({
   listHeader: { flexDirection: 'row', alignItems: 'center' },
   status: { alignItems: 'center', justifyContent: 'center', minHeight: 120 },
   statusMessage: { alignItems: 'center', gap: spacing.sm },
-  nameRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  logoutLink: { justifyContent: 'center', minHeight: size.touchTarget },
   zoneLink: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -218,6 +187,5 @@ const useStyles = makeStyles(({ colors, opacity, size, spacing }) => ({
     minHeight: size.touchTarget,
   },
   pressed: { opacity: opacity.pressed },
-  disabled: { opacity: opacity.disabled },
   flex: { flex: 1 },
 }));

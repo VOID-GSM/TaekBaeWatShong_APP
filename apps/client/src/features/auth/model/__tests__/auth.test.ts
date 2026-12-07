@@ -1,3 +1,4 @@
+import { ApiError, withdrawCurrentUser } from '@taekbae/api';
 import * as Linking from 'expo-linking';
 import * as SecureStore from 'expo-secure-store';
 import * as WebBrowser from 'expo-web-browser';
@@ -9,8 +10,14 @@ import {
   logout,
   readAppAccessToken,
   setLogoutCleanup,
+  withdraw,
 } from '../auth';
 import { useAuthStore } from '../auth-store';
+
+jest.mock('@taekbae/api', () => ({
+  ...jest.requireActual<object>('@taekbae/api'),
+  withdrawCurrentUser: jest.fn(),
+}));
 
 jest.mock('expo-secure-store', () => ({
   setItemAsync: jest.fn(),
@@ -386,6 +393,77 @@ describe('client DataGSM login', () => {
       await logout();
 
       expect(cleanup).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('withdraw', () => {
+    async function login(): Promise<string> {
+      const token = createJwt(EXPIRES_AT_SECONDS);
+      mockCallback('code=one-time-code');
+      fetchMock
+        .mockResolvedValueOnce(jsonResponse({ token }))
+        .mockResolvedValueOnce(
+          jsonResponse({ id: 1, email: 's25048@gsm.hs.kr', name: '홍길동', role: 'STUDENT' }),
+        );
+      await loginWithDataGsm();
+      return token;
+    }
+
+    afterEach(() => {
+      setLogoutCleanup(null);
+    });
+
+    it('deletes the account, then clears the session without the logout cleanup', async () => {
+      const cleanup = jest.fn(async () => {});
+      setLogoutCleanup(cleanup);
+      await login();
+      jest.mocked(withdrawCurrentUser).mockResolvedValue();
+
+      await withdraw();
+
+      expect(withdrawCurrentUser).toHaveBeenCalledTimes(1);
+      expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith(SESSION_KEY);
+      expect(useAuthStore.getState()).toMatchObject({ status: 'unauthenticated', user: null });
+      await expect(readAppAccessToken()).resolves.toBeNull();
+      // 서버가 탈퇴하면서 기기 토큰을 이미 지웠다 — 401 이 날 요청을 보내지 않는다.
+      expect(cleanup).not.toHaveBeenCalled();
+    });
+
+    it('keeps the session when the server refuses (409)', async () => {
+      const token = await login();
+      const refusal = new ApiError(
+        '도착했지만 아직 찾아가지 않은 택배가 있습니다. 택배를 수령한 뒤 탈퇴해주세요.',
+        409,
+      );
+      jest.mocked(withdrawCurrentUser).mockRejectedValue(refusal);
+
+      await expect(withdraw()).rejects.toBe(refusal);
+
+      expect(SecureStore.deleteItemAsync).not.toHaveBeenCalled();
+      expect(useAuthStore.getState().status).toBe('authenticated');
+      await expect(readAppAccessToken()).resolves.toBe(token);
+    });
+
+    it('treats 404 (already withdrawn by an overlapping request) as done', async () => {
+      await login();
+      jest
+        .mocked(withdrawCurrentUser)
+        .mockRejectedValue(new ApiError('사용자를 찾을 수 없습니다.', 404));
+
+      await expect(withdraw()).resolves.toBeUndefined();
+
+      expect(useAuthStore.getState().status).toBe('unauthenticated');
+    });
+
+    it('still signs out when the stored session cannot be cleared', async () => {
+      await login();
+      jest.mocked(withdrawCurrentUser).mockResolvedValue();
+      jest.mocked(SecureStore.deleteItemAsync).mockRejectedValue(new Error('locked'));
+
+      await expect(withdraw()).resolves.toBeUndefined();
+
+      expect(useAuthStore.getState()).toMatchObject({ status: 'unauthenticated', user: null });
+      await expect(readAppAccessToken()).resolves.toBeNull();
     });
   });
 });

@@ -54,6 +54,10 @@ function RootNavigator() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="report/[invoiceNumber]" options={{ headerShown: false }} />
         <Stack.Screen name="zone" options={{ headerShown: false }} />
+        <Stack.Screen name="settings/index" options={{ headerShown: false }} />
+        <Stack.Screen name="settings/terms/[documentId]" options={{ headerShown: false }} />
+        <Stack.Screen name="settings/licenses/index" options={{ headerShown: false }} />
+        <Stack.Screen name="settings/licenses/[licenseId]" options={{ headerShown: false }} />
       </Stack.Protected>
       {/* 약관에 동의하기 전에는 이 화면만 열린다. 동의하면 가드가 홈으로 보낸다. */}
       <Stack.Protected guard={isSignedIn && !hasAgreedTerms}>

@@ -24,7 +24,7 @@ jest.setTimeout(10_000);
 const staffRoom: ChatRoom = {
   id: 7,
   type: 'DRIVER',
-  partner: { id: 2, name: '택배 관리자', role: 'ADMIN', studentNumber: null },
+  partner: { id: 2, name: '택배 관리자', role: 'ADMIN', studentNumber: null, withdrawn: false },
   lastMessage: null,
   lastMessageAt: null,
   unreadCount: 0,
@@ -55,7 +55,13 @@ describe('ChatRoomPage', () => {
         room: {
           ...staffRoom,
           type: 'CLIENT',
-          partner: { id: 5, name: '이선생', role: 'TEACHER', studentNumber: null },
+          partner: {
+            id: 5,
+            name: '이선생',
+            role: 'TEACHER',
+            studentNumber: null,
+            withdrawn: false,
+          },
         },
       }),
     );
@@ -176,5 +182,61 @@ describe('ChatRoomPage', () => {
     await fireEvent.press(screen.getByRole('button', { name: '다시 시도' }));
 
     expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('탈퇴한 상대와의 방은 서버 이름만 보여 주고 입력창 대신 안내를 보여 준다', async () => {
+    mockUseChatRoom.mockReturnValue(
+      result({
+        room: {
+          ...staffRoom,
+          type: 'CLIENT',
+          partner: {
+            id: 9,
+            name: '탈퇴한 사용자',
+            role: 'STUDENT',
+            studentNumber: '20614',
+            withdrawn: true,
+          },
+        },
+        sections: [
+          {
+            date: '2026년 7월 6일',
+            messages: [
+              {
+                id: 1,
+                content: '지난 대화',
+                isMine: false,
+                isRead: true,
+                createdAt: new Date(2026, 6, 6, 15, 12),
+              },
+            ],
+          },
+        ],
+      }),
+    );
+    await render(<ChatRoomPage roomId={7} onBack={onBack} />);
+
+    expect(screen.getByRole('header', { name: '탈퇴한 사용자' })).toBeOnTheScreen();
+    // 지난 대화는 읽을 수 있다.
+    expect(screen.getByText('지난 대화')).toBeOnTheScreen();
+    expect(screen.getByText('탈퇴한 사용자와는 채팅할 수 없어요')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('메시지 입력')).toBeNull();
+    expect(screen.queryByRole('button', { name: '메시지 보내기' })).toBeNull();
+  });
+
+  it('탈퇴한 관리자와의 방은 학생생활안전부로 바꾸지 않는다', async () => {
+    mockUseChatRoom.mockReturnValue(
+      result({
+        room: {
+          ...staffRoom,
+          partner: { ...staffRoom.partner, name: '탈퇴한 사용자', withdrawn: true },
+        },
+      }),
+    );
+    await render(<ChatRoomPage roomId={7} onBack={onBack} />);
+
+    expect(screen.getByRole('header', { name: '탈퇴한 사용자' })).toBeOnTheScreen();
+    expect(screen.queryByText('학생생활안전부')).toBeNull();
+    expect(screen.queryByLabelText('메시지 입력')).toBeNull();
   });
 });

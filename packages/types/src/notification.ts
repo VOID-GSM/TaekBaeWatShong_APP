@@ -43,11 +43,22 @@ export const notificationReadResponseSchema = z.object({
   unreadCount: z.number(),
 });
 
+/** `GET`·`PATCH /notification/settings` 응답. 계정 단위 설정이고, 한 번도 바꾼 적이 없으면 `pushEnabled` 는 true. */
+export const notificationSettingSchema = z.object({
+  pushEnabled: z.boolean(),
+});
+
 export type NotificationType = z.infer<typeof notificationTypeSchema>;
 // `Notification` 이 아닌 이유: DOM 전역 `Notification` 타입·expo-notifications 와 헷갈리지 않게.
 export type ParcelNotification = z.infer<typeof parcelNotificationSchema>;
 export type NotificationListResponse = z.infer<typeof notificationListResponseSchema>;
 export type NotificationReadResponse = z.infer<typeof notificationReadResponseSchema>;
+export type NotificationSetting = z.infer<typeof notificationSettingSchema>;
+
+/** `PATCH /notification/settings` 요청. false 면 이 계정의 모든 기기로 푸시를 보내지 않는다(알림 목록에는 계속 쌓인다). */
+export interface NotificationSettingUpdateRequest {
+  pushEnabled: boolean;
+}
 
 /** `GET /notification` 쿼리. `cursor` 는 이전 응답의 `nextCursor`, `size` 는 서버 기본 20(1~100). */
 export interface NotificationListParams {

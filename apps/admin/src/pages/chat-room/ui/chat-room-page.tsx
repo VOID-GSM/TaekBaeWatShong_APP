@@ -17,7 +17,7 @@ import {
   useActiveChatRoom,
 } from '@/entities/chat';
 import { formatLostAt, formatReporter, formatWaybill } from '@/entities/lost-report';
-import { ChatInputBar } from '@/features/send-chat-message';
+import { ChatInputBar, ChatInputNotice } from '@/features/send-chat-message';
 import { useScreenFocused, useStickToBottom } from '@/shared/hooks';
 import { Button, makeStyles, TopBar, Typography, useTheme } from '@/shared/ui';
 
@@ -31,6 +31,8 @@ export interface ChatRoomPageProps {
   reportId?: number;
   onBack: () => void;
 }
+
+const WITHDRAWN_PARTNER_NOTICE = '탈퇴한 사용자와는 채팅할 수 없어요';
 
 /** 403(남의 방)·404(없는 방)는 다시 시도해도 소용없어 따로 안내한다. */
 const isMissingRoom = (error: Error | null) =>
@@ -116,12 +118,15 @@ export function ChatRoomPage({ roomId, reportId, onBack }: ChatRoomPageProps) {
     );
   }
 
-  // 신고자 표시(`이름 · 학번`, `이름 · 선생님`)와 같은 규칙을 쓴다.
-  const title = formatReporter({
-    reporterName: room.partner.name,
-    studentNumber: room.partner.studentNumber,
-    reporterRole: room.partner.role,
-  });
+  const isWithdrawn = room.partner.withdrawn;
+  // 신고자 표시(`이름 · 학번`, `이름 · 선생님`)와 같은 규칙을 쓴다. 탈퇴한 상대는 서버 이름("탈퇴한 사용자")만.
+  const title = isWithdrawn
+    ? room.partner.name
+    : formatReporter({
+        reporterName: room.partner.name,
+        studentNumber: room.partner.studentNumber,
+        reporterRole: room.partner.role,
+      });
 
   return (
     // 아래 여백은 입력창 영역이 탭 바 높이만큼 둔다.
@@ -172,7 +177,7 @@ export function ChatRoomPage({ roomId, reportId, onBack }: ChatRoomPageProps) {
           onScrollEndDrag={stickToBottom.onScrollEnd}
           onMomentumScrollEnd={stickToBottom.onScrollEnd}
         />
-        {sendError !== null && (
+        {sendError !== null && !isWithdrawn && (
           <Typography
             variant="caption"
             color="textDanger"
@@ -183,7 +188,12 @@ export function ChatRoomPage({ roomId, reportId, onBack }: ChatRoomPageProps) {
           </Typography>
         )}
         <View style={[styles.inputArea, { paddingBottom: insets.bottom }]}>
-          <ChatInputBar onSend={handleSend} />
+          {isWithdrawn ? (
+            // 탈퇴한 상대와의 대화는 읽기만 할 수 있다(서버도 전송을 403 으로 막는다).
+            <ChatInputNotice message={WITHDRAWN_PARTNER_NOTICE} />
+          ) : (
+            <ChatInputBar onSend={handleSend} />
+          )}
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>

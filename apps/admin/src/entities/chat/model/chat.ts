@@ -2,7 +2,7 @@
 export interface ChatRoomSummary {
   id: number;
   partnerName: string;
-  /** 학번(`20614`), 학번이 없으면 역할(`선생님`) */
+  /** 학번(`20614`), 학번이 없으면 역할(`선생님`). 탈퇴한 사용자는 빈 문자열. */
   partnerLabel: string;
   /** 메시지가 없으면 빈 문자열 */
   lastMessage: string;

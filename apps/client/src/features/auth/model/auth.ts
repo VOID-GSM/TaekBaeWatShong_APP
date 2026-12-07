@@ -1,4 +1,5 @@
 import {
+  ApiError,
   AuthError,
   createExpiryTimer,
   createSessionExpiredError,
@@ -6,6 +7,7 @@ import {
   fetchCurrentUser,
   readTokenExpiresAt,
   resolveApiBaseUrl,
+  withdrawCurrentUser,
 } from '@taekbae/api';
 
 import { appUserSchema } from '@/entities/user';
@@ -171,4 +173,29 @@ export async function logout(): Promise<void> {
   useAuthStore.getState().clear();
   // 토큰은 위에서 잡아 뒀으니 세션을 지운 뒤에 시작해도 된다.
   startLogoutCleanup(session);
+}
+
+/**
+ * 회원 탈퇴. 서버에서 계정을 지운 뒤 이 기기의 세션을 정리해 가드가 로그인 화면으로 보내게 한다.
+ * 탈퇴할 수 없으면(409 등) `ApiError` 를 던지고 세션은 그대로 둔다.
+ *
+ * 로그아웃 정리 작업(푸시 토큰 삭제 요청)은 하지 않는다 — 서버가 탈퇴하면서 이미 지웠고, 이 토큰으로는 401 이 난다.
+ */
+export async function withdraw(): Promise<void> {
+  try {
+    await withdrawCurrentUser();
+  } catch (error) {
+    // 404 는 이미 탈퇴된 계정(탈퇴 요청이 겹쳐 늦게 처리된 쪽)이다 — 성공과 같이 세션을 정리한다.
+    if (!(error instanceof ApiError && error.status === 404)) throw error;
+  }
+
+  currentSession = null;
+  sessionExpiry.cancel();
+  try {
+    await clearStoredAppSession();
+  } catch {
+    // 계정은 이미 지워졌으니 저장값을 못 지워도 로그아웃 상태로 보낸다.
+    // 남은 저장값은 다음 실행 때 복원되더라도 첫 요청이 401 이 나 로그아웃된다.
+  }
+  useAuthStore.getState().clear();
 }

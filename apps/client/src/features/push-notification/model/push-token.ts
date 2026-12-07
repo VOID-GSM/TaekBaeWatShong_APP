@@ -32,6 +32,11 @@ function devicePlatform(): DevicePlatform | null {
   return null;
 }
 
+/** 이 기기가 푸시를 받을 수 있는지. 웹·시뮬레이터는 받을 수 없다. */
+export function isPushSupported(): boolean {
+  return devicePlatform() !== null && Device.isDevice;
+}
+
 function easProjectId(): string | undefined {
   const extra = Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined;
   return extra?.eas?.projectId ?? Constants.easConfig?.projectId;
@@ -83,7 +88,7 @@ async function register(
   previousUnregistration: Promise<unknown> | null,
 ): Promise<PushTokenRegistration> {
   const platform = devicePlatform();
-  if (platform === null || !Device.isDevice) return { status: 'unsupported' };
+  if (platform === null || !isPushSupported()) return { status: 'unsupported' };
 
   await ensureAndroidChannel();
   if (!(await hasPermission())) return { status: 'denied' };

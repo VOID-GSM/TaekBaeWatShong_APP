@@ -1,9 +1,21 @@
+import { ApiError, withdrawCurrentUser } from '@taekbae/api';
 import * as Linking from 'expo-linking';
 import * as SecureStore from 'expo-secure-store';
 import * as WebBrowser from 'expo-web-browser';
 
-import { initializeAdminAuthSession, loginAdmin, logoutAdmin, readAdminAccessToken } from '../auth';
+import {
+  initializeAdminAuthSession,
+  loginAdmin,
+  logoutAdmin,
+  readAdminAccessToken,
+  withdrawAdmin,
+} from '../auth';
 import { useAdminAuthStore } from '../auth-store';
+
+jest.mock('@taekbae/api', () => ({
+  ...jest.requireActual<object>('@taekbae/api'),
+  withdrawCurrentUser: jest.fn(),
+}));
 
 jest.mock('expo-secure-store', () => ({
   setItemAsync: jest.fn(),
@@ -305,6 +317,69 @@ describe('admin sign-up and login', () => {
       jest.spyOn(Date, 'now').mockReturnValue((EXPIRES_AT_SECONDS + 1) * 1000);
 
       await expect(readAdminAccessToken()).rejects.toMatchObject({ status: 401 });
+    });
+  });
+
+  describe('withdrawAdmin', () => {
+    async function login(): Promise<string> {
+      const token = createJwt(EXPIRES_AT_SECONDS);
+      mockCallback('code=one-time-code');
+      fetchMock
+        .mockResolvedValueOnce(jsonResponse({ token }))
+        .mockResolvedValueOnce(
+          jsonResponse({ id: 7, email: 'driver@example.test', name: '택배기사', role: 'ADMIN' }),
+        );
+      await loginAdmin('google');
+      return token;
+    }
+
+    it('계정을 지운 뒤 세션을 정리한다', async () => {
+      await login();
+      jest.mocked(withdrawCurrentUser).mockResolvedValue();
+
+      await withdrawAdmin();
+
+      expect(withdrawCurrentUser).toHaveBeenCalledTimes(1);
+      expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith(SESSION_KEY);
+      expect(useAdminAuthStore.getState()).toMatchObject({ status: 'unauthenticated', user: null });
+      await expect(readAdminAccessToken()).resolves.toBeNull();
+    });
+
+    it('서버가 거절하면(409 마지막 관리자) 세션을 그대로 둔다', async () => {
+      const token = await login();
+      const refusal = new ApiError(
+        '마지막 관리자는 탈퇴할 수 없습니다. 다른 관리자를 먼저 등록해주세요.',
+        409,
+      );
+      jest.mocked(withdrawCurrentUser).mockRejectedValue(refusal);
+
+      await expect(withdrawAdmin()).rejects.toBe(refusal);
+
+      expect(SecureStore.deleteItemAsync).not.toHaveBeenCalled();
+      expect(useAdminAuthStore.getState().status).toBe('authenticated');
+      await expect(readAdminAccessToken()).resolves.toBe(token);
+    });
+
+    it('404(겹친 요청으로 이미 탈퇴됨)는 탈퇴된 것으로 본다', async () => {
+      await login();
+      jest
+        .mocked(withdrawCurrentUser)
+        .mockRejectedValue(new ApiError('사용자를 찾을 수 없습니다.', 404));
+
+      await expect(withdrawAdmin()).resolves.toBeUndefined();
+
+      expect(useAdminAuthStore.getState().status).toBe('unauthenticated');
+    });
+
+    it('저장된 세션을 지우지 못해도 로그아웃 상태로 보낸다', async () => {
+      await login();
+      jest.mocked(withdrawCurrentUser).mockResolvedValue();
+      jest.mocked(SecureStore.deleteItemAsync).mockRejectedValue(new Error('locked'));
+
+      await expect(withdrawAdmin()).resolves.toBeUndefined();
+
+      expect(useAdminAuthStore.getState()).toMatchObject({ status: 'unauthenticated', user: null });
+      await expect(readAdminAccessToken()).resolves.toBeNull();
     });
   });
 });

@@ -18,7 +18,7 @@ import {
   toPartnerDisplay,
   useActiveChatRoom,
 } from '@/entities/chat';
-import { ChatInputBar } from '@/features/send-chat-message';
+import { ChatInputBar, ChatInputNotice } from '@/features/send-chat-message';
 import { useScreenFocused, useStickToBottom } from '@/shared/hooks';
 import { Button, makeStyles, Typography, useTheme } from '@/shared/ui';
 
@@ -29,6 +29,8 @@ export interface ChatRoomPageProps {
   roomId: number;
   onBack: () => void;
 }
+
+const WITHDRAWN_PARTNER_NOTICE = '탈퇴한 사용자와는 채팅할 수 없어요';
 
 interface DateSection {
   date: string;
@@ -144,6 +146,7 @@ export function ChatRoomPage({ roomId, onBack }: ChatRoomPageProps) {
   };
 
   const canSend = !isPending && error === null;
+  const isWithdrawn = partner?.withdrawn === true;
 
   return (
     // 아래 여백은 입력창 영역이 탭 바 높이만큼 둔다.
@@ -154,7 +157,7 @@ export function ChatRoomPage({ roomId, onBack }: ChatRoomPageProps) {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         {renderBody()}
-        {sendError !== null && (
+        {sendError !== null && !isWithdrawn && (
           <Typography
             variant="caption"
             color="textDanger"
@@ -165,7 +168,12 @@ export function ChatRoomPage({ roomId, onBack }: ChatRoomPageProps) {
           </Typography>
         )}
         <View style={[styles.inputArea, { paddingBottom: insets.bottom }]}>
-          <ChatInputBar onSend={handleSend} disabled={!canSend} />
+          {isWithdrawn ? (
+            // 탈퇴한 상대와의 대화는 읽기만 할 수 있다(서버도 전송을 403 으로 막는다).
+            <ChatInputNotice message={WITHDRAWN_PARTNER_NOTICE} />
+          ) : (
+            <ChatInputBar onSend={handleSend} disabled={!canSend} />
+          )}
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>

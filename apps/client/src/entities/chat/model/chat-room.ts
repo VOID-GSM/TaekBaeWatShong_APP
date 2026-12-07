@@ -4,11 +4,22 @@ export interface ChatRoomSummary {
   /** 관리자(ADMIN)와의 방은 학생생활안전부로 보여 준다. */
   isStaff: boolean;
   partnerName: string;
-  /** 학번(`20614`), 학번이 없으면 역할(`선생님`). 학생생활안전부는 빈 문자열. */
+  /** 학번(`20614`), 학번이 없으면 역할(`선생님`). 학생생활안전부·탈퇴한 사용자는 빈 문자열. */
   partnerLabel: string;
   /** 메시지가 없으면 빈 문자열 */
   lastMessage: string;
   /** `방금 전` · `12분 전` · `3시간 전` · `어제` · `07.03`. 메시지가 없으면 `null`. */
   lastMessageAt: string | null;
   unreadCount: number;
+}
+
+/** 채팅 상대를 화면에 보일 형태(헤더·말풍선 이름). */
+export interface PartnerDisplay {
+  /** 관리자(ADMIN)는 학생생활안전부로 보여 준다. 탈퇴한 관리자는 false. */
+  isStaff: boolean;
+  name: string;
+  /** 학번 또는 역할. 학생생활안전부·탈퇴한 사용자는 빈 문자열. */
+  label: string;
+  /** 탈퇴한 사용자 — 대화는 읽을 수 있지만 메시지를 보낼 수 없다. */
+  withdrawn: boolean;
 }

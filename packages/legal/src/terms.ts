@@ -4,7 +4,7 @@
  * 앱 안 공지 기능이 아직 없어서 제3조 2호(시행 7일·30일 전 사전 고지)는 운영 정책으로 지킨다.
  * 고지는 따로 하고, 이 값은 바뀐 약관의 시행일에 맞춰 올린다(부칙의 시행일과 같게).
  */
-export const TERMS_VERSION = '2026-12-04';
+export const TERMS_VERSION = '2026-12-14';
 
 export interface TermsSection {
   heading?: string;
@@ -12,8 +12,10 @@ export interface TermsSection {
   lines: readonly string[];
 }
 
+export type TermsDocumentId = 'service' | 'privacy';
+
 export interface TermsDocument {
-  id: 'service' | 'privacy';
+  id: TermsDocumentId;
   title: string;
   required: boolean;
   sections: readonly TermsSection[];
@@ -51,7 +53,8 @@ const serviceTerms: TermsDocument = {
         '1. 따로 가입하는 단계는 없습니다. 처음 DataGSM으로 로그인할 때 계정이 자동으로 만들어집니다.',
         '2. 학생인지 교직원인지는 DataGSM 계정 정보로 정해집니다.',
         '3. 이용자는 자기 계정을 다른 사람에게 빌려주거나 넘길 수 없습니다.',
-        '4. 이용자는 앱의 채팅으로 관리자에게 회원 탈퇴를 요청할 수 있습니다. 탈퇴하면 이용자의 개인정보와 이용 기록은 삭제되고, 다시 되살릴 수 없습니다.',
+        '4. 이용자는 앱의 설정 > 회원 탈퇴에서 직접 탈퇴할 수 있습니다. 도착했지만 아직 찾아가지 않은 택배가 있으면 수령한 뒤 탈퇴할 수 있습니다.',
+        '5. 탈퇴하면 이용자의 개인정보와 택배·알림·분실 신고 기록은 삭제되고, 다시 되살릴 수 없습니다. 상대방이 있는 채팅 기록은 이름 등 개인정보를 지우고 "탈퇴한 사용자"의 기록으로 남습니다.',
       ],
     },
     {
@@ -94,7 +97,7 @@ const serviceTerms: TermsDocument = {
     },
     {
       heading: '부칙',
-      lines: ['이 약관은 2026년 12월 4일부터 시행합니다.'],
+      lines: ['이 약관은 2026년 12월 14일부터 시행합니다.'],
     },
   ],
 };
@@ -141,7 +144,7 @@ const privacyConsent: TermsDocument = {
       lines: [
         '수집 항목: 메시지 내용, 읽음 여부, 보낸 일시',
         '이용 목적: 택배·분실 관련 문의 응대',
-        '보유 기간: 회원 탈퇴 시까지',
+        '보유 기간: 회원 탈퇴 후에도 대화 상대방이 탈퇴할 때까지 상대방의 대화 기록으로 보관합니다. 탈퇴하면 보낸 사람은 "탈퇴한 사용자"로 표시되고 이름 등 계정 정보는 남지 않습니다.',
       ],
     },
     {
@@ -176,3 +179,8 @@ const privacyConsent: TermsDocument = {
 };
 
 export const termsDocuments: readonly TermsDocument[] = [serviceTerms, privacyConsent];
+
+/** 라우트 파라미터 같은 문자열로 약관 문서를 찾는다. 없으면 undefined. */
+export function getTermsDocument(id: string): TermsDocument | undefined {
+  return termsDocuments.find((document) => document.id === id);
+}

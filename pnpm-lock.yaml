@@ -226,6 +226,9 @@ importers:
       '@taekbae/api':
         specifier: workspace:*
         version: link:../../packages/api
+      '@taekbae/legal':
+        specifier: workspace:*
+        version: link:../../packages/legal
       '@taekbae/types':
         specifier: workspace:*
         version: link:../../packages/types
@@ -362,6 +365,9 @@ importers:
       '@taekbae/api':
         specifier: workspace:*
         version: link:../../packages/api
+      '@taekbae/legal':
+        specifier: workspace:*
+        version: link:../../packages/legal
       '@taekbae/types':
         specifier: workspace:*
         version: link:../../packages/types
@@ -505,6 +511,18 @@ importers:
       react:
         specifier: 19.2.3
         version: 19.2.3
+      rimraf:
+        specifier: ^6.0.1
+        version: 6.1.3
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+
+  packages/legal:
+    devDependencies:
+      eslint:
+        specifier: ^9.39.5
+        version: 9.39.5(supports-color@8.1.1)
       rimraf:
         specifier: ^6.0.1
         version: 6.1.3

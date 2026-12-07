@@ -5,7 +5,7 @@ import { toChatMessages, toChatRoomSummary } from '../from-api';
 const room: ChatRoom = {
   id: 7,
   type: 'DRIVER',
-  partner: { id: 1, name: '김민준', role: 'STUDENT', studentNumber: '20614' },
+  partner: { id: 1, name: '김민준', role: 'STUDENT', studentNumber: '20614', withdrawn: false },
   lastMessage: '겨울 패딩 택배가 C구역에 안 보여요',
   lastMessageAt: '2026-07-06T15:18:00',
   unreadCount: 2,
@@ -26,11 +26,27 @@ describe('toChatRoomSummary', () => {
     });
   });
 
+  it('탈퇴한 상대는 서버 이름만 보이고 학번·역할을 붙이지 않는다', () => {
+    const summary = toChatRoomSummary(
+      { ...room, partner: { ...room.partner, name: '탈퇴한 사용자', withdrawn: true } },
+      now,
+    );
+
+    expect(summary.partnerName).toBe('탈퇴한 사용자');
+    expect(summary.partnerLabel).toBe('');
+  });
+
   it('학번이 없으면 역할, 메시지가 없으면 빈 문자열·null', () => {
     const summary = toChatRoomSummary(
       {
         ...room,
-        partner: { id: 3, name: '이선생님', role: 'TEACHER', studentNumber: null },
+        partner: {
+          id: 3,
+          name: '이선생님',
+          role: 'TEACHER',
+          studentNumber: null,
+          withdrawn: false,
+        },
         lastMessage: null,
         lastMessageAt: null,
       },

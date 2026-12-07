@@ -1,4 +1,5 @@
 import {
+  ApiError,
   AuthError,
   createExpiryTimer,
   createSessionExpiredError,
@@ -7,6 +8,7 @@ import {
   type OAuthProvider,
   readTokenExpiresAt,
   resolveApiBaseUrl,
+  withdrawCurrentUser,
 } from '@taekbae/api';
 
 import { adminUserSchema } from '@/entities/user';
@@ -150,5 +152,28 @@ export async function logoutAdmin(): Promise<void> {
     }
   }
 
+  useAdminAuthStore.getState().clear();
+}
+
+/**
+ * 관리자 회원 탈퇴. 서버에서 계정을 지운 뒤 이 기기의 세션을 정리해 가드가 로그인 화면으로 보내게 한다.
+ * 탈퇴할 수 없으면(409: 마지막 관리자, 초대 코드를 발급하는 첫 관리자 등) `ApiError` 를 던지고 세션은 그대로 둔다.
+ */
+export async function withdrawAdmin(): Promise<void> {
+  try {
+    await withdrawCurrentUser();
+  } catch (error) {
+    // 404 는 이미 탈퇴된 계정(탈퇴 요청이 겹쳐 늦게 처리된 쪽)이다 — 성공과 같이 세션을 정리한다.
+    if (!(error instanceof ApiError && error.status === 404)) throw error;
+  }
+
+  currentSession = null;
+  sessionExpiry.cancel();
+  try {
+    await clearStoredAdminSession();
+  } catch {
+    // 계정은 이미 지워졌으니 저장값을 못 지워도 로그아웃 상태로 보낸다.
+    // 남은 저장값은 다음 실행 때 복원되더라도 첫 요청이 401 이 나 로그아웃된다.
+  }
   useAdminAuthStore.getState().clear();
 }

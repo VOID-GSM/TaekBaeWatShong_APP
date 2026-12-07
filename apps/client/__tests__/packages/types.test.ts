@@ -1,5 +1,7 @@
 import {
   adminReportListResponseSchema,
+  chatPartnerSchema,
+  notificationSettingSchema,
   parcelListResponseSchema,
   parcelZoneAssignResponseSchema,
   parcelZoneGroupResponseSchema,
@@ -135,5 +137,31 @@ describe('parcelZoneAssignResponseSchema', () => {
       arrivedAt: null,
     };
     expect(parcelZoneAssignResponseSchema.parse(value)).toEqual(value);
+  });
+});
+
+describe('chatPartnerSchema', () => {
+  const partner = { id: 4, name: '탈퇴한 사용자', role: 'ADMIN', studentNumber: null };
+
+  it('withdrawn 을 그대로 읽는다', () => {
+    expect(chatPartnerSchema.parse({ ...partner, withdrawn: true }).withdrawn).toBe(true);
+  });
+
+  it('withdrawn 이 없는 구버전 응답은 false 로 본다', () => {
+    expect(chatPartnerSchema.parse(partner).withdrawn).toBe(false);
+  });
+
+  it('withdrawn 이 boolean 이 아니면 실패한다', () => {
+    expect(chatPartnerSchema.safeParse({ ...partner, withdrawn: 'Y' }).success).toBe(false);
+  });
+});
+
+describe('notificationSettingSchema', () => {
+  it('pushEnabled 를 읽는다', () => {
+    expect(notificationSettingSchema.parse({ pushEnabled: false })).toEqual({ pushEnabled: false });
+  });
+
+  it('pushEnabled 가 없으면 실패한다', () => {
+    expect(notificationSettingSchema.safeParse({}).success).toBe(false);
   });
 });

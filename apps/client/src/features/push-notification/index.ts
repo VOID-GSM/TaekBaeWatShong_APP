@@ -7,3 +7,4 @@ export {
   registerPushToken,
   unregisterPushToken,
 } from './model/push-token';
+export { type PushPreference, usePushPreference } from './model/use-push-preference';

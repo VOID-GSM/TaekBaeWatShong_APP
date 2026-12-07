@@ -90,6 +90,7 @@ export function AppProviders({ children }: PropsWithChildren) {
   );
 
   // 푸시 토큰은 개인정보 동의 항목이라 약관에 동의한 뒤에 등록한다. 실패하면 다음 앱 실행 때 다시 시도한다.
+  // 설정에서 알림을 꺼도 등록은 한다 — 수신 여부는 서버가 계정 설정(`/notification/settings`)으로 거른다.
   useEffect(
     () =>
       useTermsAgreementStore.subscribe((state, prev) => {

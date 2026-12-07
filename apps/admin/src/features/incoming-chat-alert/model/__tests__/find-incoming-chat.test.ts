@@ -5,7 +5,13 @@ import { findIncomingChat, toChatRoomSnapshot } from '../find-incoming-chat';
 const room = (id: number, unreadCount: number, lastMessageAt: string): ChatRoom => ({
   id,
   type: 'DRIVER',
-  partner: { id: id + 100, name: `상대${id}`, role: 'STUDENT', studentNumber: null },
+  partner: {
+    id: id + 100,
+    name: `상대${id}`,
+    role: 'STUDENT',
+    studentNumber: null,
+    withdrawn: false,
+  },
   lastMessage: `m${id}`,
   lastMessageAt,
   unreadCount,

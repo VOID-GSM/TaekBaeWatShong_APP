@@ -1,14 +1,24 @@
-import type { NotificationListResponse, NotificationReadResponse } from '@taekbae/types';
+import type {
+  NotificationListResponse,
+  NotificationReadResponse,
+  NotificationSetting,
+} from '@taekbae/types';
 import {
   type InfiniteData,
   infiniteQueryOptions,
+  queryOptions,
   useMutation,
   type UseMutationResult,
   useQueryClient,
 } from '@tanstack/react-query';
 
 import type { ApiError } from '../client';
-import { fetchNotifications, markNotificationRead } from './notification.api';
+import {
+  fetchNotifications,
+  fetchNotificationSetting,
+  markNotificationRead,
+  updateNotificationSetting,
+} from './notification.api';
 import { notificationKeys } from './notification.keys';
 
 export const notificationQueries = {
@@ -22,6 +32,12 @@ export const notificationQueries = {
       queryFn: ({ pageParam }) => fetchNotifications({ cursor: pageParam }),
       initialPageParam: undefined as number | undefined,
       getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    }),
+  /** 내 푸시 알림 수신 설정(계정 단위). */
+  settings: () =>
+    queryOptions({
+      queryKey: notificationKeys.settings(),
+      queryFn: fetchNotificationSetting,
     }),
 };
 
@@ -54,6 +70,45 @@ export function useMarkNotificationReadMutation(): UseMutationResult<
             })),
           },
       );
+    },
+  });
+}
+
+interface UpdateNotificationSettingContext {
+  previous: NotificationSetting | undefined;
+}
+
+/**
+ * 푸시 알림 수신 설정을 바꾼다. 변수는 바꿀 값(`pushEnabled`).
+ * 스위치가 바로 움직이도록 캐시를 먼저 고치고, 실패하면 이전 값으로 되돌린다. 성공하면 응답으로 캐시를 맞춘다.
+ */
+export function useUpdateNotificationSettingMutation(): UseMutationResult<
+  NotificationSetting,
+  ApiError,
+  boolean,
+  UpdateNotificationSettingContext
+> {
+  const queryClient = useQueryClient();
+  const queryKey = notificationKeys.settings();
+  return useMutation<NotificationSetting, ApiError, boolean, UpdateNotificationSettingContext>({
+    mutationFn: (pushEnabled) => updateNotificationSetting({ pushEnabled }),
+    onMutate: async (pushEnabled) => {
+      // 진행 중인 조회가 늦게 끝나 낙관적 값을 덮어쓰지 않게 먼저 취소한다.
+      await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData<NotificationSetting>(queryKey);
+      queryClient.setQueryData<NotificationSetting>(queryKey, { pushEnabled });
+      return { previous };
+    },
+    onError: (_error, _pushEnabled, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData<NotificationSetting>(queryKey, context.previous);
+      } else {
+        // 조회 전에 바꾼 경우 — 되돌릴 값이 없으니 서버 값을 다시 받는다.
+        void queryClient.invalidateQueries({ queryKey });
+      }
+    },
+    onSuccess: (setting) => {
+      queryClient.setQueryData<NotificationSetting>(queryKey, setting);
     },
   });
 }

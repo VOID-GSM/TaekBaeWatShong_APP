@@ -4,6 +4,9 @@ import {
   notificationListResponseSchema,
   type NotificationReadResponse,
   notificationReadResponseSchema,
+  type NotificationSetting,
+  notificationSettingSchema,
+  type NotificationSettingUpdateRequest,
 } from '@taekbae/types';
 
 import { api, parseResponse } from '../client';
@@ -28,4 +31,21 @@ export async function markNotificationRead(
 ): Promise<NotificationReadResponse> {
   const { data } = await api().patch(`/notification/${notificationId}/read`);
   return parseResponse(notificationReadResponseSchema, data);
+}
+
+/** `GET /notification/settings` — 내 계정의 푸시 알림 수신 설정. 바꾼 적이 없으면 `pushEnabled: true`. */
+export async function fetchNotificationSetting(): Promise<NotificationSetting> {
+  const { data } = await api().get('/notification/settings');
+  return parseResponse(notificationSettingSchema, data);
+}
+
+/**
+ * `PATCH /notification/settings` — 푸시 알림 수신 여부를 바꾸고 바뀐 설정을 돌려준다.
+ * 끌 때 기기 토큰은 지우지 않는다 — 서버가 이 계정으로 푸시를 보내지 않을 뿐이라 다시 켜면 바로 온다.
+ */
+export async function updateNotificationSetting(
+  request: NotificationSettingUpdateRequest,
+): Promise<NotificationSetting> {
+  const { data } = await api().patch('/notification/settings', request);
+  return parseResponse(notificationSettingSchema, data);
 }
