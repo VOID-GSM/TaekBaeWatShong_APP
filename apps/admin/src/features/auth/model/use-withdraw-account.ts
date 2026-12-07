@@ -29,7 +29,12 @@ export function useWithdrawAccount(): WithdrawAccount {
   return {
     withdraw: run,
     isWithdrawing: isPending,
+    // 서버가 준 사유(409 등)가 있을 때만 그대로, 본문 없는 5xx·스키마 오류는 일반 문구.
     error:
-      error === null ? null : error instanceof ApiError ? error.message : WITHDRAW_ERROR_MESSAGE,
+      error === null
+        ? null
+        : error instanceof ApiError && error.serverMessage
+          ? error.serverMessage
+          : WITHDRAW_ERROR_MESSAGE,
   };
 }
