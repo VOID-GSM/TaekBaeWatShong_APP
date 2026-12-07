@@ -1,7 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
-import { logout, useAuthStore } from '@/features/auth';
-import { useRequestWithdrawal } from '@/features/contact-staff';
+import { logout, useAuthStore, useWithdrawAccount } from '@/features/auth';
 import { type PushPreference, usePushPreference } from '@/features/push-notification';
 import { confirmAsync, openMail } from '@/shared/lib';
 
@@ -9,10 +8,9 @@ import { SettingsPage } from '../settings-page';
 
 jest.mock('@/features/auth', () => ({
   logout: jest.fn(),
+  useWithdrawAccount: jest.fn(),
   useAuthStore: jest.requireActual('@/features/auth/model/auth-store').useAuthStore,
 }));
-
-jest.mock('@/features/contact-staff', () => ({ useRequestWithdrawal: jest.fn() }));
 
 jest.mock('@/features/push-notification', () => ({ usePushPreference: jest.fn() }));
 
@@ -61,7 +59,7 @@ const pushPreference = (overrides: Partial<PushPreference> = {}): PushPreference
   ...overrides,
 });
 
-const requestWithdrawal = jest.fn<Promise<number>, []>();
+const withdraw = jest.fn<Promise<boolean>, []>();
 
 describe('SettingsPage (client)', () => {
   beforeEach(() => {
@@ -69,10 +67,10 @@ describe('SettingsPage (client)', () => {
     jest.mocked(confirmAsync).mockReset();
     jest.mocked(openMail).mockReset().mockResolvedValue(true);
     jest.mocked(usePushPreference).mockReturnValue(pushPreference());
-    requestWithdrawal.mockReset().mockResolvedValue(7);
-    jest.mocked(useRequestWithdrawal).mockReturnValue({
-      requestWithdrawal,
-      isRequesting: false,
+    withdraw.mockReset().mockResolvedValue(true);
+    jest.mocked(useWithdrawAccount).mockReturnValue({
+      withdraw,
+      isWithdrawing: false,
       error: null,
     });
     router.push.mockClear();
@@ -219,7 +217,7 @@ describe('SettingsPage (client)', () => {
     expect(screen.queryByText('이전 실패 문구')).toBeNull();
   });
 
-  it('회원 탈퇴를 확인하면 탈퇴 요청을 보내고 그 채팅방으로 이동한다', async () => {
+  it('회원 탈퇴를 확인하면 계정 탈퇴를 요청한다', async () => {
     jest.mocked(confirmAsync).mockResolvedValue(true);
     await render(<SettingsPage />);
 
@@ -227,17 +225,17 @@ describe('SettingsPage (client)', () => {
 
     expect(confirmAsync).toHaveBeenCalledWith(
       expect.objectContaining({
-        title: '회원 탈퇴를 요청할까요?',
+        title: '정말 탈퇴할까요?',
         message:
-          '학생생활안전부 채팅으로 탈퇴 요청을 보내요. 처리되면 개인정보와 이용 기록이 삭제되고 되돌릴 수 없어요.',
+          "계정과 택배·알림·신고 기록이 삭제되고 되돌릴 수 없어요. 채팅 기록은 '탈퇴한 사용자'로 남아요.",
+        confirmLabel: '탈퇴',
         destructive: true,
       }),
     );
-    expect(requestWithdrawal).toHaveBeenCalledTimes(1);
-    expect(router.navigate).toHaveBeenCalledWith({
-      pathname: '/chat/[roomId]',
-      params: { roomId: '7' },
-    });
+    expect(withdraw).toHaveBeenCalledTimes(1);
+    // 성공 후 이동은 가드가 맡는다 — 화면이 직접 이동하지 않는다.
+    expect(router.navigate).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it('회원 탈퇴를 취소하면 요청하지 않는다', async () => {
@@ -246,24 +244,30 @@ describe('SettingsPage (client)', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: '회원 탈퇴' }));
 
-    expect(requestWithdrawal).not.toHaveBeenCalled();
-    expect(router.navigate).not.toHaveBeenCalled();
+    expect(withdraw).not.toHaveBeenCalled();
   });
 
-  it('탈퇴 요청이 실패하면 이동하지 않고 문구를 보여준다', async () => {
-    jest.mocked(confirmAsync).mockResolvedValue(true);
-    requestWithdrawal.mockRejectedValue(new Error('실패'));
-    jest.mocked(useRequestWithdrawal).mockReturnValue({
-      requestWithdrawal,
-      isRequesting: false,
-      error: '탈퇴 요청을 보내지 못했어요.',
+  it('탈퇴가 실패하면 서버 문구를 보여준다', async () => {
+    const message = '도착했지만 아직 찾아가지 않은 택배가 있습니다. 택배를 수령한 뒤 탈퇴해주세요.';
+    jest.mocked(useWithdrawAccount).mockReturnValue({
+      withdraw,
+      isWithdrawing: false,
+      error: message,
     });
     await render(<SettingsPage />);
 
-    await fireEvent.press(screen.getByRole('button', { name: '회원 탈퇴' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(message);
+  });
 
-    expect(router.navigate).not.toHaveBeenCalled();
-    expect(screen.getByRole('alert')).toHaveTextContent('탈퇴 요청을 보내지 못했어요.');
+  it('탈퇴 중에는 회원 탈퇴 행을 busy 로 표시한다', async () => {
+    jest.mocked(useWithdrawAccount).mockReturnValue({
+      withdraw,
+      isWithdrawing: true,
+      error: null,
+    });
+    await render(<SettingsPage />);
+
+    expect(screen.getByRole('button', { name: '회원 탈퇴' })).toBeBusy();
   });
 
   it('뒤로 가기를 누르면 이전 화면으로 돌아간다', async () => {

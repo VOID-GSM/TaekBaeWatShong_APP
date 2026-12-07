@@ -1,13 +1,14 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import * as Clipboard from 'expo-clipboard';
 
-import { logoutAdmin, useAdminAuthStore } from '@/features/auth';
+import { logoutAdmin, useAdminAuthStore, useWithdrawAccount } from '@/features/auth';
 import { confirmAsync, openMail } from '@/shared/lib';
 
 import { SettingsPage } from '../settings-page';
 
 jest.mock('@/features/auth', () => ({
   logoutAdmin: jest.fn(),
+  useWithdrawAccount: jest.fn(),
   useAdminAuthStore: jest.requireActual('@/features/auth/model/auth-store').useAdminAuthStore,
 }));
 
@@ -32,12 +33,20 @@ const { router } = jest.requireMock<{ router: { push: jest.Mock; back: jest.Mock
 // 캐시가 없는 첫 실행에서는 첫 렌더가 RN 모듈을 지연 로드하느라 기본 5초를 넘길 수 있다.
 jest.setTimeout(10_000);
 
+const withdraw = jest.fn<Promise<boolean>, []>();
+
 describe('SettingsPage', () => {
   beforeEach(() => {
     jest.mocked(logoutAdmin).mockReset().mockResolvedValue(undefined);
     jest.mocked(confirmAsync).mockReset();
     jest.mocked(openMail).mockReset().mockResolvedValue(true);
     jest.mocked(Clipboard.setStringAsync).mockClear();
+    withdraw.mockReset().mockResolvedValue(true);
+    jest.mocked(useWithdrawAccount).mockReturnValue({
+      withdraw,
+      isWithdrawing: false,
+      error: null,
+    });
     router.push.mockClear();
     router.back.mockClear();
     useAdminAuthStore.setState({
@@ -152,42 +161,55 @@ describe('SettingsPage', () => {
     expect(screen.getByLabelText('앱 버전, 1.2.3')).toBeOnTheScreen();
   });
 
-  it('회원 탈퇴를 확인하면 이름·이메일을 넣은 탈퇴 요청 메일을 연다', async () => {
+  it('회원 탈퇴를 확인하면 계정 탈퇴를 요청한다', async () => {
     jest.mocked(confirmAsync).mockResolvedValue(true);
     await render(<SettingsPage />);
 
     await fireEvent.press(screen.getByRole('button', { name: '회원 탈퇴' }));
 
     expect(confirmAsync).toHaveBeenCalledWith(
-      expect.objectContaining({ title: '탈퇴 요청 메일을 보낼까요?', destructive: true }),
+      expect.objectContaining({
+        title: '정말 탈퇴할까요?',
+        message:
+          "계정이 삭제되고 되돌릴 수 없어요. 처리한 택배·채팅 기록은 '탈퇴한 사용자'로 남아요.",
+        confirmLabel: '탈퇴',
+        destructive: true,
+      }),
     );
-    expect(openMail).toHaveBeenCalledWith({
-      to: 'teamvoid0107@gmail.com',
-      subject: '[택배왔숑] 관리자 계정 탈퇴 요청',
-      body: expect.stringContaining('이메일: admin@example.com'),
-    });
-    expect(jest.mocked(openMail).mock.calls[0]![0].body).toContain('이름: 관리자');
+    expect(withdraw).toHaveBeenCalledTimes(1);
+    // 메일로 받던 탈퇴 요청은 없어졌다.
+    expect(openMail).not.toHaveBeenCalled();
   });
 
-  it('탈퇴 요청 메일을 열 수 없으면 주소를 한 번만 안내한다', async () => {
-    jest.mocked(confirmAsync).mockResolvedValue(true);
-    jest.mocked(openMail).mockResolvedValue(false);
-    await render(<SettingsPage />);
-
-    await fireEvent.press(screen.getByRole('button', { name: '회원 탈퇴' }));
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      '메일 앱을 열 수 없어요. teamvoid0107@gmail.com 으로 보내 주세요.',
-    );
-    expect(screen.getAllByRole('alert')).toHaveLength(1);
-  });
-
-  it('회원 탈퇴를 취소하면 메일을 열지 않는다', async () => {
+  it('회원 탈퇴를 취소하면 요청하지 않는다', async () => {
     jest.mocked(confirmAsync).mockResolvedValue(false);
     await render(<SettingsPage />);
 
     await fireEvent.press(screen.getByRole('button', { name: '회원 탈퇴' }));
 
-    expect(openMail).not.toHaveBeenCalled();
+    expect(withdraw).not.toHaveBeenCalled();
+  });
+
+  it('탈퇴가 실패하면 서버 문구를 보여준다', async () => {
+    const message = '마지막 관리자는 탈퇴할 수 없습니다. 다른 관리자를 먼저 등록해주세요.';
+    jest.mocked(useWithdrawAccount).mockReturnValue({
+      withdraw,
+      isWithdrawing: false,
+      error: message,
+    });
+    await render(<SettingsPage />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent(message);
+  });
+
+  it('탈퇴 중에는 회원 탈퇴 행을 busy 로 표시한다', async () => {
+    jest.mocked(useWithdrawAccount).mockReturnValue({
+      withdraw,
+      isWithdrawing: true,
+      error: null,
+    });
+    await render(<SettingsPage />);
+
+    expect(screen.getByRole('button', { name: '회원 탈퇴' })).toBeBusy();
   });
 });

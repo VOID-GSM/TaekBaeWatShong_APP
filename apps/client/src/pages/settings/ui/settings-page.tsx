@@ -4,8 +4,7 @@ import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { UserRole } from '@/entities/user';
-import { logout, useAuthStore } from '@/features/auth';
-import { useRequestWithdrawal } from '@/features/contact-staff';
+import { logout, useAuthStore, useWithdrawAccount } from '@/features/auth';
 import { usePushPreference } from '@/features/push-notification';
 import { SUPPORT_EMAIL } from '@/shared/constants';
 import { useBottomScrollInset, useGoBack } from '@/shared/hooks';
@@ -27,7 +26,7 @@ export function SettingsPage() {
   const user = useAuthStore((state) => state.user);
   const authError = useAuthStore((state) => state.error);
   const push = usePushPreference();
-  const withdrawal = useRequestWithdrawal();
+  const withdrawal = useWithdrawAccount();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [mailError, setMailError] = useState<string | null>(null);
 
@@ -60,21 +59,16 @@ export function SettingsPage() {
 
   const handleWithdraw = async () => {
     const confirmed = await confirmAsync({
-      title: '회원 탈퇴를 요청할까요?',
+      title: '정말 탈퇴할까요?',
       message:
-        '학생생활안전부 채팅으로 탈퇴 요청을 보내요. 처리되면 개인정보와 이용 기록이 삭제되고 되돌릴 수 없어요.',
-      confirmLabel: '탈퇴 요청',
+        "계정과 택배·알림·신고 기록이 삭제되고 되돌릴 수 없어요. 채팅 기록은 '탈퇴한 사용자'로 남아요.",
+      confirmLabel: '탈퇴',
       destructive: true,
     });
     if (!confirmed) return;
 
-    try {
-      const roomId = await withdrawal.requestWithdrawal();
-      // 채팅방은 탭 안 스택이라 push 대신 navigate 로 기존 탭 화면 위에 연다(설정 화면은 닫힌다).
-      router.navigate({ pathname: '/chat/[roomId]', params: { roomId: String(roomId) } });
-    } catch {
-      // 실패 문구는 훅의 error 로 표시한다.
-    }
+    // 성공하면 세션이 비워져 가드가 로그인 화면으로 보낸다. 실패 문구는 훅의 error 로 표시한다.
+    await withdrawal.withdraw();
   };
 
   const pushDescription = push.unsupported
@@ -197,7 +191,7 @@ export function SettingsPage() {
           <ListRow
             title="회원 탈퇴"
             tone="danger"
-            busy={withdrawal.isRequesting}
+            busy={withdrawal.isWithdrawing}
             onPress={() => void handleWithdraw()}
           />
         </SettingsSection>

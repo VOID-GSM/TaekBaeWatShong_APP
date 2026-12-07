@@ -5,7 +5,6 @@ import axios, { type AxiosAdapter, AxiosError, type InternalAxiosRequestConfig }
 import type { PropsWithChildren } from 'react';
 
 import { NO_STAFF_MESSAGE } from '../staff-room';
-import { useRequestWithdrawal, WITHDRAWAL_REQUEST_MESSAGE } from '../use-request-withdrawal';
 import { useStartStaffChat } from '../use-start-staff-chat';
 
 type Route = (config: InternalAxiosRequestConfig) => { status?: number; data: unknown };
@@ -48,17 +47,6 @@ const room = {
   unreadCount: 0,
   createdAt: '2026-07-06T15:00:00',
 };
-const message = (content: string) => ({
-  id: 1,
-  roomId: 7,
-  senderId: 3,
-  senderName: '김학생',
-  content,
-  isMine: true,
-  isRead: false,
-  createdAt: '2026-12-07T10:00:00',
-});
-
 function createWrapper() {
   const queryClient = new QueryClient({
     defaultOptions: {
@@ -134,65 +122,6 @@ describe('useStartStaffChat', () => {
       await expect(result.current.startStaffChat()).rejects.toThrow(NO_STAFF_MESSAGE);
     });
     await waitFor(() => expect(result.current.error?.message).toBe(NO_STAFF_MESSAGE));
-    await unmount();
-  });
-});
-
-describe('useRequestWithdrawal', () => {
-  it('담당자 방을 만들고 탈퇴 요청 메시지를 보낸 뒤 roomId 를 돌려준다', async () => {
-    const sent: unknown[] = [];
-    serve({
-      'GET /chat/partners': () => ({ data: { partners: [admin], hasNext: false } }),
-      'POST /chat/rooms': () => ({ data: room }),
-      'POST /chat/rooms/7/messages': (config) => {
-        const body = JSON.parse(String(config.data)) as { content: string };
-        sent.push(body);
-        return { data: message(body.content) };
-      },
-    });
-    const { wrapper } = createWrapper();
-    const { result, unmount } = await renderHook(() => useRequestWithdrawal(), { wrapper });
-
-    await act(async () => {
-      await expect(result.current.requestWithdrawal()).resolves.toBe(7);
-    });
-    expect(sent).toEqual([{ content: WITHDRAWAL_REQUEST_MESSAGE }]);
-    expect(calls.indexOf('POST /chat/rooms')).toBeLessThan(
-      calls.indexOf('POST /chat/rooms/7/messages'),
-    );
-    expect(result.current.error).toBeNull();
-    await unmount();
-  });
-
-  it('관리자가 없으면 메시지를 보내지 않고 안내 문구를 error 에 둔다', async () => {
-    serve({
-      'GET /chat/partners': () => ({ data: { partners: [], hasNext: false } }),
-    });
-    const { wrapper } = createWrapper();
-    const { result, unmount } = await renderHook(() => useRequestWithdrawal(), { wrapper });
-
-    await act(async () => {
-      await expect(result.current.requestWithdrawal()).rejects.toThrow(NO_STAFF_MESSAGE);
-    });
-    await waitFor(() => expect(result.current.error).toBe(NO_STAFF_MESSAGE));
-    expect(calls.some((call) => call.endsWith('/messages'))).toBe(false);
-    await unmount();
-  });
-
-  it('메시지 전송이 실패하면 던지고 error 에 문구를 둔다', async () => {
-    serve({
-      'GET /chat/partners': () => ({ data: { partners: [admin], hasNext: false } }),
-      'POST /chat/rooms': () => ({ data: room }),
-      'POST /chat/rooms/7/messages': () => ({ status: 500, data: { message: '서버 오류' } }),
-    });
-    const { wrapper } = createWrapper();
-    const { result, unmount } = await renderHook(() => useRequestWithdrawal(), { wrapper });
-
-    await act(async () => {
-      await expect(result.current.requestWithdrawal()).rejects.toThrow();
-    });
-    await waitFor(() => expect(result.current.error).not.toBeNull());
-    expect(result.current.isRequesting).toBe(false);
     await unmount();
   });
 });

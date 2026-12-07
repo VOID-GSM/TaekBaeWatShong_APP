@@ -4,15 +4,13 @@ import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { logoutAdmin, useAdminAuthStore } from '@/features/auth';
+import { logoutAdmin, useAdminAuthStore, useWithdrawAccount } from '@/features/auth';
 import { SUPPORT_EMAIL } from '@/shared/constants';
 import { useBottomScrollInset, useGoBack } from '@/shared/hooks';
-import { confirmAsync, getAppVersion, type MailOptions, openMail } from '@/shared/lib';
+import { confirmAsync, getAppVersion, openMail } from '@/shared/lib';
 import { Badge, Button, Card, ListRow, makeStyles, TopBar, Typography } from '@/shared/ui';
 
 import { SettingsSection } from './settings-section';
-
-type MailSource = 'support' | 'withdraw';
 
 const MAIL_ERROR_MESSAGE = `메일 앱을 열 수 없어요. ${SUPPORT_EMAIL} 으로 보내 주세요.`;
 
@@ -24,9 +22,9 @@ export function SettingsPage() {
   const bottomInset = useBottomScrollInset();
   const user = useAdminAuthStore((state) => state.user);
   const authError = useAdminAuthStore((state) => state.error);
+  const withdrawal = useWithdrawAccount();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
-  // 누른 행이 있는 섹션 바로 아래에 실패 문구를 보여 준다 — 아래쪽 '회원 탈퇴'에서 실패해도 보이게.
-  const [mailError, setMailError] = useState<MailSource | null>(null);
+  const [mailError, setMailError] = useState(false);
   const [isEmailCopied, setIsEmailCopied] = useState(false);
 
   // 이 화면의 문구는 여기서 누른 로그아웃의 결과만 보여 준다. 들어올 때·떠날 때 지워
@@ -36,9 +34,9 @@ export function SettingsPage() {
     return () => useAdminAuthStore.getState().setError(null);
   }, []);
 
-  const sendMail = async (source: MailSource, options: Omit<MailOptions, 'to'>) => {
-    const opened = await openMail({ to: SUPPORT_EMAIL, ...options });
-    setMailError(opened ? null : source);
+  const handleContact = async () => {
+    const opened = await openMail({ to: SUPPORT_EMAIL, subject: '[택배왔숑] 문의' });
+    setMailError(!opened);
     setIsEmailCopied(false);
   };
 
@@ -52,25 +50,18 @@ export function SettingsPage() {
   };
 
   const handleWithdraw = async () => {
-    // 관리자 앱의 채팅 상대는 사용자뿐이라, 탈퇴 요청은 문의 이메일로 받는다.
     const confirmed = await confirmAsync({
-      title: '탈퇴 요청 메일을 보낼까요?',
+      title: '정말 탈퇴할까요?',
       message:
-        '문의 이메일로 관리자 계정 탈퇴 요청을 보내요. 처리되면 계정과 이용 기록이 삭제되고 되돌릴 수 없어요.',
-      confirmLabel: '메일 쓰기',
+        "계정이 삭제되고 되돌릴 수 없어요. 처리한 택배·채팅 기록은 '탈퇴한 사용자'로 남아요.",
+      confirmLabel: '탈퇴',
       destructive: true,
     });
     if (!confirmed) return;
 
-    await sendMail('withdraw', {
-      subject: '[택배왔숑] 관리자 계정 탈퇴 요청',
-      body: [
-        '관리자 계정 탈퇴를 요청합니다.',
-        '',
-        `이름: ${user?.name ?? ''}`,
-        `이메일: ${user?.email ?? ''}`,
-      ].join('\n'),
-    });
+    // 성공하면 세션이 비워져 가드가 로그인 화면으로 보낸다.
+    // 실패 문구(마지막 관리자·첫 관리자 등 서버 문구)는 훅의 error 로 표시한다.
+    await withdrawal.withdraw();
   };
 
   const handleLogout = async () => {
@@ -151,10 +142,10 @@ export function SettingsPage() {
             description={SUPPORT_EMAIL}
             showChevron
             accessibilityRole="link"
-            onPress={() => void sendMail('support', { subject: '[택배왔숑] 문의' })}
+            onPress={() => void handleContact()}
           />
         </SettingsSection>
-        {mailError === 'support' && mailErrorNotice}
+        {mailError && mailErrorNotice}
 
         <SettingsSection title="정보">
           <ListRow
@@ -195,9 +186,19 @@ export function SettingsPage() {
             busy={isLoggingOut}
             onPress={() => void handleLogout()}
           />
-          <ListRow title="회원 탈퇴" tone="danger" onPress={() => void handleWithdraw()} />
+          <ListRow
+            title="회원 탈퇴"
+            tone="danger"
+            busy={withdrawal.isWithdrawing}
+            onPress={() => void handleWithdraw()}
+          />
         </SettingsSection>
-        {mailError === 'withdraw' && mailErrorNotice}
+
+        {withdrawal.error !== null && (
+          <Typography variant="caption" color="textDanger" align="center" accessibilityRole="alert">
+            {withdrawal.error}
+          </Typography>
+        )}
 
         {authError !== null && (
           <Typography variant="caption" color="textDanger" align="center" accessibilityRole="alert">
