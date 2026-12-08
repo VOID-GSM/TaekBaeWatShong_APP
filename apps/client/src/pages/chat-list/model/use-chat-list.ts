@@ -3,13 +3,13 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { type ChatRoomSummary, toChatRoomSummary } from '@/entities/chat';
-import { useStartStaffChat } from '@/features/contact-staff';
+import { isAvailableStaff, useStartStaffChat } from '@/features/contact-staff';
 
 export { NO_STAFF_MESSAGE } from '@/features/contact-staff';
 
 export interface UseChatListResult {
   rooms: ChatRoomSummary[];
-  /** 학생생활안전부(관리자)와의 방이 이미 있는지. 없으면 "문의하기"를 보여 준다. */
+  /** 학생생활안전부 관리자와의 방이 이미 있는지. 없으면 "문의하기"를 보여 준다. */
   hasStaffRoom: boolean;
   /** 첫 로딩 중(데이터도 에러도 없음) */
   isPending: boolean;
@@ -33,9 +33,8 @@ export function useChatList(): UseChatListResult {
     const now = new Date(dataUpdatedAt);
     return (data?.rooms ?? []).map((room) => toChatRoomSummary(room, now));
   }, [data, dataUpdatedAt]);
-  const staffRoomId = data?.rooms.find(
-    (room) => room.partner.role === 'ADMIN' && !room.partner.withdrawn,
-  )?.id;
+  // 문의하기와 같은 기준(학생생활안전부, 탈퇴 안 함)으로 찾는다 — 택배기사와의 방을 문의 방으로 보지 않는다(#44).
+  const staffRoomId = data?.rooms.find((room) => isAvailableStaff(room.partner))?.id;
 
   const { startStaffChat, isStarting, error: startError } = useStartStaffChat({ staffRoomId });
 

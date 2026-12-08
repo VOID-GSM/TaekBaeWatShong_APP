@@ -1,6 +1,6 @@
 import type { ChatPartner } from '@taekbae/types';
 
-import { STAFF_NAME, toChatMessages, toPartnerDisplay } from '../from-api';
+import { isStaffPartner, STAFF_NAME, toChatMessages, toPartnerDisplay } from '../from-api';
 
 describe('toPartnerDisplay', () => {
   const student: ChatPartner = {
@@ -41,6 +41,33 @@ describe('toPartnerDisplay', () => {
 
     expect(toPartnerDisplay(withdrawn)).toEqual(expected);
     expect(toPartnerDisplay({ ...withdrawn, role: 'ADMIN' })).toEqual(expected);
+  });
+});
+
+describe('isStaffPartner', () => {
+  const base: ChatPartner = {
+    id: 1,
+    name: '김선생',
+    role: 'ADMIN',
+    adminType: 'STAFF',
+    studentNumber: null,
+    withdrawn: false,
+    blocked: false,
+  };
+
+  it('학생생활안전부 관리자만 담당자로 본다 — 택배기사도 ADMIN 이다(#44)', () => {
+    expect(isStaffPartner(base)).toBe(true);
+    expect(isStaffPartner({ ...base, adminType: 'DRIVER' })).toBe(false);
+    expect(isStaffPartner({ ...base, role: 'TEACHER', adminType: null })).toBe(false);
+  });
+
+  it('adminType 이 없는 구버전 서버 응답의 관리자는 담당자로 본다', () => {
+    expect(isStaffPartner({ ...base, adminType: undefined })).toBe(true);
+    expect(isStaffPartner({ ...base, adminType: null })).toBe(true);
+  });
+
+  it('모르는 관리자 유형은 담당자로 보지 않는다', () => {
+    expect(isStaffPartner({ ...base, adminType: 'SECURITY' })).toBe(false);
   });
 });
 

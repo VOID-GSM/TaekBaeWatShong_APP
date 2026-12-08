@@ -34,6 +34,17 @@ const admin = {
   id: 9,
   name: '학생생활안전부',
   role: 'ADMIN',
+  adminType: 'STAFF',
+  studentNumber: null,
+  withdrawn: false,
+  blocked: false,
+};
+// 택배기사도 role 은 ADMIN 이다. 이름순으로 학생생활안전부보다 앞에 온다(#44).
+const driver = {
+  id: 3,
+  name: '김기사',
+  role: 'ADMIN',
+  adminType: 'DRIVER',
   studentNumber: null,
   withdrawn: false,
   blocked: false,
@@ -56,7 +67,7 @@ const withdrawnAdmin = {
 };
 const room = {
   id: 7,
-  type: 'DRIVER',
+  type: 'STAFF',
   partner: admin,
   lastMessage: null,
   lastMessageAt: null,
@@ -151,8 +162,46 @@ describe('useStartStaffChat', () => {
     await unmount();
   });
 
-  it('withdrawn 이 없는 구버전 응답의 관리자도 담당자로 본다', async () => {
-    const { withdrawn: _withdrawn, ...legacyAdmin } = admin;
+  it('택배기사와의 방·상대는 건너뛰고 학생생활안전부와 방을 만든다', async () => {
+    serve({
+      'GET /chat/partners': () => ({
+        data: { partners: [driver, teacher, admin], hasNext: false },
+      }),
+      'POST /chat/rooms': (config) => {
+        expect(JSON.parse(String(config.data))).toEqual({ partnerId: 9 });
+        return { data: room };
+      },
+    });
+    const { queryClient, wrapper } = createWrapper();
+    queryClient.setQueryData(chatQueries.rooms().queryKey, {
+      totalUnreadCount: 0,
+      rooms: [{ ...room, id: 3, partner: driver }],
+    });
+    const { result, unmount } = await renderHook(() => useStartStaffChat(), { wrapper });
+
+    await act(async () => {
+      await expect(result.current.startStaffChat()).resolves.toBe(7);
+    });
+    expect(calls).toEqual(['GET /chat/partners', 'POST /chat/rooms']);
+    await unmount();
+  });
+
+  it('택배기사만 있으면 안내 문구로 실패한다', async () => {
+    serve({
+      'GET /chat/partners': () => ({ data: { partners: [driver, teacher], hasNext: false } }),
+    });
+    const { wrapper } = createWrapper();
+    const { result, unmount } = await renderHook(() => useStartStaffChat(), { wrapper });
+
+    await act(async () => {
+      await expect(result.current.startStaffChat()).rejects.toThrow(NO_STAFF_MESSAGE);
+    });
+    expect(calls).toEqual(['GET /chat/partners']);
+    await unmount();
+  });
+
+  it('adminType·withdrawn 이 없는 구버전 응답의 관리자도 담당자로 본다', async () => {
+    const { withdrawn: _withdrawn, adminType: _adminType, ...legacyAdmin } = admin;
     serve({
       'GET /chat/partners': () => ({ data: { partners: [legacyAdmin], hasNext: false } }),
       'POST /chat/rooms': () => ({ data: { ...room, partner: legacyAdmin } }),

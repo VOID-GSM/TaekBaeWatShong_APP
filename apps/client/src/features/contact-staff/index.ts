@@ -1,4 +1,4 @@
-export { NO_STAFF_MESSAGE } from './model/staff-room';
+export { isAvailableStaff, NO_STAFF_MESSAGE } from './model/staff-room';
 export {
   type StartStaffChat,
   useStartStaffChat,
