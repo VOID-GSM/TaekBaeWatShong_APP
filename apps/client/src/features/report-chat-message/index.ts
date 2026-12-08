@@ -1,6 +1,7 @@
 export { REPORT_REASON_OPTIONS, type ReportReasonOption } from './model/report-reasons';
 export {
   REPORT_SUCCESS_MESSAGE,
+  REPORT_SUCCESS_NOTICE_DURATION,
   type ReportNotice,
   useReportChatMessage,
   type UseReportChatMessageResult,

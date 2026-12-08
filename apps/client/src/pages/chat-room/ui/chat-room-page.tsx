@@ -230,7 +230,8 @@ export function ChatRoomPage({ roomId, onBack }: ChatRoomPageProps) {
         onClose={() => setMenuOpen(false)}
       />
       <ReportMessageSheet
-        visible={reportMessage.targetId !== null}
+        visible={reportMessage.isOpen}
+        messageId={reportMessage.targetId}
         onSelect={reportMessage.report}
         onClose={reportMessage.close}
       />
