@@ -483,32 +483,44 @@ describe('buildOAuthLoginUrl', () => {
 });
 
 describe('issueAdminInviteCode', () => {
-  const issued = { code: 'K7Q2-M9XA', expiresAt: '2026-11-27T12:00:00', maxUses: 3 };
+  const issued = {
+    code: 'K7Q2-M9XA',
+    expiresAt: '2026-11-27T12:00:00',
+    maxUses: 3,
+    adminType: 'STAFF',
+  };
 
-  it('POST /admin/invite-codes 에 maxUses 를 보내고 응답을 파싱한다', async () => {
+  it('POST /admin/invite-codes 에 adminType·maxUses 를 보내고 응답을 파싱한다', async () => {
     respond(201, issued);
 
-    await expect(issueAdminInviteCode({ maxUses: 3 })).resolves.toEqual(issued);
+    await expect(issueAdminInviteCode({ adminType: 'STAFF', maxUses: 3 })).resolves.toEqual(issued);
 
     const config = adapter.mock.calls[0]?.[0];
     expect(config?.method).toBe('post');
     expect(config?.url).toBe('/admin/invite-codes');
-    expect(JSON.parse(String(config?.data))).toEqual({ maxUses: 3 });
+    expect(JSON.parse(String(config?.data))).toEqual({ adminType: 'STAFF', maxUses: 3 });
     expect(config?.headers.Authorization).toBe('Bearer token-1');
   });
 
-  it('인자가 없으면 빈 본문을 보낸다(서버 기본 1명)', async () => {
-    respond(201, { ...issued, maxUses: 1 });
+  it('maxUses 가 없으면 adminType 만 보낸다(서버 기본 1명)', async () => {
+    respond(201, { ...issued, maxUses: 1, adminType: 'DRIVER' });
 
-    await issueAdminInviteCode();
+    await issueAdminInviteCode({ adminType: 'DRIVER' });
 
-    expect(JSON.parse(String(adapter.mock.calls[0]?.[0]?.data))).toEqual({});
+    expect(JSON.parse(String(adapter.mock.calls[0]?.[0]?.data))).toEqual({ adminType: 'DRIVER' });
+  });
+
+  it('adminType 이 없는 구버전 응답도 받는다', async () => {
+    const { adminType: _adminType, ...legacy } = issued;
+    respond(201, legacy);
+
+    await expect(issueAdminInviteCode({ adminType: 'STAFF', maxUses: 3 })).resolves.toEqual(legacy);
   });
 
   it('응답 형식이 다르면 ApiError 로 실패한다', async () => {
     respond(201, { code: 'K7Q2-M9XA', maxUses: '3' });
 
-    await expect(issueAdminInviteCode({ maxUses: 3 })).rejects.toMatchObject({
+    await expect(issueAdminInviteCode({ adminType: 'STAFF', maxUses: 3 })).rejects.toMatchObject({
       message: '서버 응답 형식이 올바르지 않습니다.',
     });
   });
@@ -525,7 +537,9 @@ describe('issueAdminInviteCode', () => {
     const { result } = await renderHook(() => useIssueAdminInviteCodeMutation(), { wrapper });
 
     await act(async () => {
-      await expect(result.current.mutateAsync({ maxUses: 1 })).rejects.toMatchObject({
+      await expect(
+        result.current.mutateAsync({ adminType: 'STAFF', maxUses: 1 }),
+      ).rejects.toMatchObject({
         status: 403,
         message,
         serverMessage: message,

@@ -7,20 +7,23 @@ import { z } from 'zod';
 const serverDateTimeSchema = z.iso.datetime({ local: true });
 
 /**
- * 방 종류. DRIVER: 관리자(택배기사) ↔ 학생·선생님, CLIENT: 학생 ↔ 선생님.
+ * 방 종류. STAFF: 학생생활안전부 관리자 ↔ 학생·선생님, CLIENT: 학생 ↔ 선생님.
+ * 택배기사(`adminType` DRIVER)는 채팅을 쓸 수 없다. 서버가 예전 `DRIVER` 를 `STAFF` 로 바꿨다(SERVER#66).
  * 응답에서는 문자열로 받는다(`chatRoomSchema.type` 참고).
  */
-export const chatRoomTypeSchema = z.enum(['DRIVER', 'CLIENT']);
+export const chatRoomTypeSchema = z.enum(['STAFF', 'CLIENT']);
 
 /**
  * 채팅 목록은 한 건만 형식이 달라도 전체가 에러 화면이 되므로, 서버에 값이 추가돼도 구버전 앱이 깨지지 않게
  * `role`·`type` 은 문자열로 받는다(`parcelSchema.status` 와 같은 규칙). 모르는 값은 화면에서 기본 처리한다.
- * 알려진 값: `STUDENT`·`TEACHER`·`ADMIN`
+ * 알려진 값: `role` 은 `STUDENT`·`TEACHER`·`ADMIN`, `adminType` 은 `STAFF`·`DRIVER`(`adminTypeSchema`).
  */
 export const chatPartnerSchema = z.object({
   id: z.number(),
   name: z.string(),
   role: z.string(),
+  /** 관리자 유형. `ADMIN` 이 아니면 `null`. 이 필드가 없던 구버전 서버 응답도 받도록 생략을 허용한다. */
+  adminType: z.string().nullish(),
   studentNumber: z.string().nullish(),
   /**
    * 탈퇴한 사용자인지. true 면 `name` 이 "탈퇴한 사용자"로 오고, 그 방에는 메시지를 보낼 수 없다(서버 403).
