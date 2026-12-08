@@ -48,6 +48,14 @@ const fetchMock = jest.fn((_input: RequestInfo | URL, _init?: RequestInit) =>
   Promise.resolve(new Response()),
 );
 
+/** 백그라운드 작업(세션 사용자 갱신)이 끝날 때까지 마이크로태스크를 돌린다. */
+async function waitForCondition(condition: () => boolean, attempts = 20): Promise<void> {
+  for (let i = 0; i < attempts && !condition(); i += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+  expect(condition()).toBe(true);
+}
+
 function mockCallback(query: string): void {
   jest.mocked(WebBrowser.openAuthSessionAsync).mockResolvedValue({
     type: 'success',
@@ -278,6 +286,49 @@ describe('admin sign-up and login', () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  it('관리자 유형이 없는 예전 세션은 사용자 정보를 다시 받아 유형을 채운다', async () => {
+    const stored = {
+      accessToken: 'token',
+      expiresAt: Date.now() + 60_000,
+      user: { id: 1, email: 'driver@example.test', name: '김기사', role: 'ADMIN' },
+    };
+    const refreshedUser = { ...stored.user, adminType: 'DRIVER' };
+    jest.mocked(SecureStore.getItemAsync).mockResolvedValue(JSON.stringify(stored));
+    fetchMock.mockResolvedValueOnce(jsonResponse(refreshedUser));
+
+    await initializeAdminAuthSession();
+
+    await waitForCondition(() => useAdminAuthStore.getState().user?.adminType === 'DRIVER');
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('https://api.example.test/api/users/me');
+    expect(SecureStore.setItemAsync).toHaveBeenCalledWith(
+      SESSION_KEY,
+      JSON.stringify({ ...stored, user: refreshedUser }),
+    );
+    await logoutAdmin();
+  });
+
+  it('관리자 유형이 있는 세션은 사용자 정보를 다시 받지 않는다', async () => {
+    jest.mocked(SecureStore.getItemAsync).mockResolvedValue(
+      JSON.stringify({
+        accessToken: 'token',
+        expiresAt: Date.now() + 60_000,
+        user: {
+          id: 1,
+          email: 'staff@example.test',
+          name: '김선생',
+          role: 'ADMIN',
+          adminType: 'STAFF',
+        },
+      }),
+    );
+
+    await initializeAdminAuthSession();
+
+    expect(useAdminAuthStore.getState().user?.adminType).toBe('STAFF');
+    expect(fetchMock).not.toHaveBeenCalled();
+    await logoutAdmin();
   });
 
   describe('readAdminAccessToken', () => {

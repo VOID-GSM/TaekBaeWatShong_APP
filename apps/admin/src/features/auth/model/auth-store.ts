@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import type { AdminUser } from '@/entities/user';
+import { type AdminUser, isDriverAdmin } from '@/entities/user';
 
 export type AdminAuthStatus = 'initializing' | 'loading' | 'authenticated' | 'unauthenticated';
 
@@ -23,3 +23,8 @@ export const useAdminAuthStore = create<AdminAuthState>((set) => ({
   setError: (error) => set({ error }),
   clear: () => set({ status: 'unauthenticated', user: null, error: null }),
 }));
+
+/** 로그인한 계정이 택배기사인지. 택배기사에게는 학생생활안전부 전용 탭·화면을 숨긴다. */
+export function useIsDriverAdmin(): boolean {
+  return useAdminAuthStore((state) => isDriverAdmin(state.user));
+}

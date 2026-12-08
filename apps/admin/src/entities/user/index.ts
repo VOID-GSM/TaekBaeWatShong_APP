@@ -1,1 +1,1 @@
-export { type AdminUser, adminUserSchema } from './model/user';
+export { type AdminUser, adminUserSchema, isDriverAdmin } from './model/user';
