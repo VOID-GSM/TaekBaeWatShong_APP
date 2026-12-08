@@ -12,7 +12,7 @@ import {
   useListedParcels,
 } from '@/entities/parcel';
 import { useAssignedZones, useZoneAssignment } from '@/features/assign-parcel-zone';
-import { useIsDriverAdmin } from '@/features/auth';
+import { useIsStaffAdmin } from '@/features/auth';
 import { infoSmallXml } from '@/shared/assets/info-small';
 import { useBottomScrollInset } from '@/shared/hooks';
 import {
@@ -56,8 +56,8 @@ type HomeRow =
  * 계정 유형은 로그인 중에 바뀌지 않지만, 훅 순서가 섞이지 않게 화면을 컴포넌트로 나눈다.
  */
 export function HomePage() {
-  const isDriver = useIsDriverAdmin();
-  return isDriver ? <DriverHome /> : <StaffHome />;
+  const isStaff = useIsStaffAdmin();
+  return isStaff ? <StaffHome /> : <DriverHome />;
 }
 
 /** 학생생활안전부 관리자 홈 (시안 A3 도착 · A4 미도착 · A5 가져감). */

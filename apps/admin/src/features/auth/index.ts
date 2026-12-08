@@ -7,7 +7,7 @@ export {
   readAdminAccessToken,
   withdrawAdmin,
 } from './model/auth';
-export { type AdminAuthStatus, useAdminAuthStore, useIsDriverAdmin } from './model/auth-store';
+export { type AdminAuthStatus, useAdminAuthStore, useIsStaffAdmin } from './model/auth-store';
 export {
   formatInviteCodeInput,
   hasExcludedInviteCodeChars,
