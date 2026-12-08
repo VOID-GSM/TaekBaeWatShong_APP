@@ -1,4 +1,4 @@
-import type { AdminType } from '@taekbae/types';
+import { type AdminType, adminTypeSchema } from '@taekbae/types';
 
 export const INVITE_MAX_USES_MIN = 1;
 export const INVITE_MAX_USES_MAX = 20;
@@ -36,5 +36,6 @@ export const ADMIN_TYPE_LABEL: Record<AdminType, string> = {
 };
 
 export function formatAdminType(adminType: string | null | undefined): string | null {
-  return adminType ? (ADMIN_TYPE_LABEL[adminType as AdminType] ?? null) : null;
+  const parsed = adminTypeSchema.safeParse(adminType);
+  return parsed.success ? ADMIN_TYPE_LABEL[parsed.data] : null;
 }
