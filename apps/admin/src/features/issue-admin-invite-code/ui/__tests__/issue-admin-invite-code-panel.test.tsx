@@ -18,10 +18,18 @@ jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn() }));
 jest.setTimeout(10_000);
 
 const ISSUE_LABEL = '초대 코드 만들기';
-const inviteCode = { code: 'K7Q2-M9XA', expiresAt: '2026-11-27T12:00:00', maxUses: 3 };
+const inviteCode = {
+  code: 'K7Q2-M9XA',
+  expiresAt: '2026-11-27T12:00:00',
+  maxUses: 3,
+  adminType: 'DRIVER',
+};
 
 function mockHook(overrides: Partial<UseIssueAdminInviteCodeResult> = {}) {
   const result: UseIssueAdminInviteCodeResult = {
+    adminType: 'STAFF',
+    setAdminType: jest.fn(),
+    canIssue: true,
     maxUses: 1,
     setMaxUses: jest.fn(),
     issue: jest.fn(),
@@ -62,6 +70,24 @@ describe('IssueAdminInviteCodePanel', () => {
     expect(hook.issue).toHaveBeenCalledTimes(1);
   });
 
+  it('관리자 유형을 고르면 그 유형으로 바꾼다', async () => {
+    const hook = mockHook();
+    await render(<IssueAdminInviteCodePanel />);
+
+    expect(screen.getByRole('tab', { name: '학생생활안전부' })).toBeSelected();
+    await fireEvent.press(screen.getByRole('tab', { name: '택배기사' }));
+    expect(hook.setAdminType).toHaveBeenCalledWith('DRIVER');
+  });
+
+  it('관리자 유형을 고르기 전에는 발급 버튼이 비활성이다', async () => {
+    mockHook({ adminType: null, canIssue: false });
+    await render(<IssueAdminInviteCodePanel />);
+
+    expect(screen.getByRole('tab', { name: '학생생활안전부' })).not.toBeSelected();
+    expect(screen.getByRole('tab', { name: '택배기사' })).not.toBeSelected();
+    expect(screen.getByRole('button', { name: ISSUE_LABEL })).toBeDisabled();
+  });
+
   it.each([
     [1, '인원 줄이기'],
     [20, '인원 늘리기'],
@@ -81,13 +107,13 @@ describe('IssueAdminInviteCodePanel', () => {
     expect(screen.getByRole('button', { name: '인원 줄이기' })).toBeDisabled();
   });
 
-  it('발급한 코드와 만료 시각·인원, 다시 볼 수 없다는 경고를 보여준다', async () => {
+  it('발급한 코드와 관리자 유형·만료 시각·인원, 다시 볼 수 없다는 경고를 보여준다', async () => {
     mockHook({ inviteCode });
     await render(<IssueAdminInviteCodePanel />);
 
     expect(screen.getByText('K7Q2-M9XA')).toBeOnTheScreen();
     expect(screen.getByLabelText('초대 코드 K 7 Q 2 M 9 X A')).toBeOnTheScreen();
-    expect(screen.getByText('11월 27일 오후 12:00까지 · 최대 3명')).toBeOnTheScreen();
+    expect(screen.getByText('택배기사 · 11월 27일 오후 12:00까지 · 최대 3명')).toBeOnTheScreen();
     expect(screen.getByText('이 화면을 벗어나면 코드를 다시 볼 수 없어요.')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: '새 초대 코드 만들기' })).toBeOnTheScreen();
   });

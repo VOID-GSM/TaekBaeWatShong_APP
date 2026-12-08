@@ -1,4 +1,5 @@
 import { configureApi } from '@taekbae/api';
+import type { AdminType } from '@taekbae/types';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import axios, { type AxiosAdapter, AxiosError, type InternalAxiosRequestConfig } from 'axios';
@@ -23,7 +24,8 @@ function respond(status: number, data: unknown) {
 
 const issued = { code: 'K7Q2-M9XA', expiresAt: '2026-11-27T12:00:00', maxUses: 3 };
 
-async function setup() {
+/** 관리자 유형은 기본값이 없어, 발급 테스트는 먼저 고른다. `null` 이면 고르지 않는다. */
+async function setup({ adminType = 'STAFF' }: { adminType?: AdminType | null } = {}) {
   const queryClient = new QueryClient({
     defaultOptions: { mutations: { retry: false, gcTime: Infinity } },
   });
@@ -31,6 +33,7 @@ async function setup() {
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );
   const { result } = await renderHook(() => useIssueAdminInviteCode(), { wrapper });
+  if (adminType !== null) await act(async () => result.current.setAdminType(adminType));
   return result;
 }
 
@@ -44,10 +47,12 @@ beforeEach(() => {
 });
 
 describe('useIssueAdminInviteCode', () => {
-  it('기본 인원은 1명이고 결과·에러가 없다', async () => {
-    const result = await setup();
+  it('기본 인원은 1명, 관리자 유형은 고르지 않은 상태이고 결과·에러가 없다', async () => {
+    const result = await setup({ adminType: null });
 
     expect(result.current).toMatchObject({
+      adminType: null,
+      canIssue: false,
       maxUses: 1,
       inviteCode: null,
       errorMessage: null,
@@ -79,9 +84,28 @@ describe('useIssueAdminInviteCode', () => {
 
     await waitFor(() => expect(result.current.inviteCode).toEqual(issued));
     expect(adapter.mock.calls[0]?.[0]?.url).toBe('/admin/invite-codes');
-    expect(requestBody(0)).toEqual({ maxUses: 3 });
+    expect(requestBody(0)).toEqual({ adminType: 'STAFF', maxUses: 3 });
     expect(result.current.isPending).toBe(false);
     expect(result.current.errorMessage).toBeNull();
+  });
+
+  it('관리자 유형을 고르지 않으면 발급 요청을 보내지 않는다', async () => {
+    const result = await setup({ adminType: null });
+
+    await act(async () => result.current.issue());
+
+    expect(adapter).not.toHaveBeenCalled();
+  });
+
+  it('고른 관리자 유형으로 발급한다', async () => {
+    respond(201, { ...issued, adminType: 'DRIVER' });
+    const result = await setup({ adminType: 'DRIVER' });
+
+    expect(result.current.canIssue).toBe(true);
+    await act(async () => result.current.issue());
+
+    await waitFor(() => expect(result.current.inviteCode?.adminType).toBe('DRIVER'));
+    expect(requestBody(0)).toEqual({ adminType: 'DRIVER', maxUses: 1 });
   });
 
   it('다시 발급하면 새 결과로 교체한다', async () => {

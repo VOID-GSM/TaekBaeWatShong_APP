@@ -10,7 +10,11 @@ import { copyXml } from '@/shared/assets/copy';
 import { shareXml } from '@/shared/assets/share';
 import { Button, Card, makeStyles, Typography, useTheme } from '@/shared/ui';
 
-import { buildInviteShareMessage, formatInviteExpiresAt } from '../model/invite-code-format';
+import {
+  buildInviteShareMessage,
+  formatAdminType,
+  formatInviteExpiresAt,
+} from '../model/invite-code-format';
 
 /** 복사 버튼 라벨을 '복사됨'으로 보여 주는 시간 */
 const COPIED_FEEDBACK_MS = 2000;
@@ -26,7 +30,7 @@ interface InviteCodeResultCardProps {
 export function InviteCodeResultCard({ inviteCode }: InviteCodeResultCardProps) {
   const styles = useStyles();
   const { colors, size } = useTheme();
-  const { code, expiresAt, maxUses } = inviteCode;
+  const { code, expiresAt, maxUses, adminType } = inviteCode;
   const [copied, setCopied] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -73,7 +77,13 @@ export function InviteCodeResultCard({ inviteCode }: InviteCodeResultCardProps) 
         {code}
       </Typography>
       <Typography color="textSecondary" align="center">
-        {`${formatInviteExpiresAt(expiresAt)}까지 · 최대 ${maxUses}명`}
+        {[
+          formatAdminType(adminType),
+          `${formatInviteExpiresAt(expiresAt)}까지`,
+          `최대 ${maxUses}명`,
+        ]
+          .filter(Boolean)
+          .join(' · ')}
       </Typography>
 
       <View style={styles.actions}>

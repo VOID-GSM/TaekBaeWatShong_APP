@@ -10,7 +10,8 @@ export interface SegmentedOption<T extends string> {
 
 export interface SegmentedControlProps<T extends string> {
   options: readonly SegmentedOption<T>[];
-  value: T;
+  /** 선택된 값. `null` 이면 아무 칸도 고르지 않은 상태(폼에서 꼭 고르게 할 때)다. */
+  value: T | null;
   onChange: (value: T) => void;
 }
 

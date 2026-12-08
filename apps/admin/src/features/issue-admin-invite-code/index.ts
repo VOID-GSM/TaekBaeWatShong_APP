@@ -1,5 +1,7 @@
 export {
+  ADMIN_TYPE_LABEL,
   buildInviteShareMessage,
+  formatAdminType,
   formatInviteExpiresAt,
   INVITE_MAX_USES_MAX,
   INVITE_MAX_USES_MIN,
