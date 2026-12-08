@@ -62,6 +62,9 @@ export function IssueAdminInviteCodePanel() {
             options={ADMIN_TYPE_OPTIONS}
             value={adminType}
             onChange={setAdminType}
+            role="radio"
+            accessibilityLabel="관리자 유형"
+            disabled={isPending}
           />
         </View>
         <MaxUsesStepper value={maxUses} onChange={setMaxUses} disabled={isPending} />

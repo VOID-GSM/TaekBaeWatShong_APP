@@ -74,8 +74,8 @@ describe('IssueAdminInviteCodePanel', () => {
     const hook = mockHook();
     await render(<IssueAdminInviteCodePanel />);
 
-    expect(screen.getByRole('tab', { name: '학생생활안전부' })).toBeSelected();
-    await fireEvent.press(screen.getByRole('tab', { name: '택배기사' }));
+    expect(screen.getByRole('radio', { name: '학생생활안전부' })).toBeChecked();
+    await fireEvent.press(screen.getByRole('radio', { name: '택배기사' }));
     expect(hook.setAdminType).toHaveBeenCalledWith('DRIVER');
   });
 
@@ -83,8 +83,8 @@ describe('IssueAdminInviteCodePanel', () => {
     mockHook({ adminType: null, canIssue: false });
     await render(<IssueAdminInviteCodePanel />);
 
-    expect(screen.getByRole('tab', { name: '학생생활안전부' })).not.toBeSelected();
-    expect(screen.getByRole('tab', { name: '택배기사' })).not.toBeSelected();
+    expect(screen.getByRole('radio', { name: '학생생활안전부' })).not.toBeChecked();
+    expect(screen.getByRole('radio', { name: '택배기사' })).not.toBeChecked();
     expect(screen.getByRole('button', { name: ISSUE_LABEL })).toBeDisabled();
   });
 
@@ -98,13 +98,15 @@ describe('IssueAdminInviteCodePanel', () => {
     expect(screen.getByRole('button', { name: label })).toBeDisabled();
   });
 
-  it('발급 중에는 발급 버튼이 로딩되고 인원을 바꿀 수 없다', async () => {
+  it('발급 중에는 발급 버튼이 로딩되고 유형·인원을 바꿀 수 없다', async () => {
     mockHook({ maxUses: 5, isPending: true });
     await render(<IssueAdminInviteCodePanel />);
 
     expect(screen.getByRole('button', { name: ISSUE_LABEL })).toBeBusy();
     expect(screen.getByRole('button', { name: '인원 늘리기' })).toBeDisabled();
     expect(screen.getByRole('button', { name: '인원 줄이기' })).toBeDisabled();
+    expect(screen.getByRole('radio', { name: '학생생활안전부' })).toBeDisabled();
+    expect(screen.getByRole('radio', { name: '택배기사' })).toBeDisabled();
   });
 
   it('발급한 코드와 관리자 유형·만료 시각·인원, 다시 볼 수 없다는 경고를 보여준다', async () => {

@@ -65,7 +65,7 @@ describe('AdminInvitePage', () => {
     expect(screen.getByRole('header', { name: '관리자 초대' })).toBeOnTheScreen();
     // 관리자 유형은 기본값이 없어 고르기 전에는 발급할 수 없다.
     expect(screen.getByRole('button', { name: '초대 코드 만들기' })).toBeDisabled();
-    await fireEvent.press(screen.getByRole('tab', { name: '택배기사' }));
+    await fireEvent.press(screen.getByRole('radio', { name: '택배기사' }));
     await fireEvent.press(screen.getByRole('button', { name: '인원 늘리기' }));
     await fireEvent.press(screen.getByRole('button', { name: '초대 코드 만들기' }));
 
@@ -85,7 +85,7 @@ describe('AdminInvitePage', () => {
     );
     await renderPage();
 
-    await fireEvent.press(screen.getByRole('tab', { name: '학생생활안전부' }));
+    await fireEvent.press(screen.getByRole('radio', { name: '학생생활안전부' }));
     await fireEvent.press(screen.getByRole('button', { name: '초대 코드 만들기' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(

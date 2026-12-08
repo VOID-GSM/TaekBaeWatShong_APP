@@ -13,25 +13,45 @@ export interface SegmentedControlProps<T extends string> {
   /** 선택된 값. `null` 이면 아무 칸도 고르지 않은 상태(폼에서 꼭 고르게 할 때)다. */
   value: T | null;
   onChange: (value: T) => void;
+  /**
+   * 스크린 리더에 읽히는 역할. `tab`(기본): 화면 안 보기 전환. `radio`: 폼에서 하나를 고르는 항목 —
+   * `radiogroup`/`radio` + `checked` 로 읽힌다.
+   */
+  role?: 'tab' | 'radio';
+  /** 묶음 이름(`role` 이 `radio` 일 때 스크린 리더가 읽는 항목 이름). */
+  accessibilityLabel?: string;
+  /** 고를 수 없게 잠근다(예: 요청 중). */
+  disabled?: boolean;
 }
 
-/** 화면 안 보기 전환 (Figma `Segmented 2`·`Segmented3`). 선택된 칸만 흰 배경 + 카드 그림자 + 굵은 글자. */
+/**
+ * 화면 안 보기 전환·폼의 하나 고르기 (Figma `Segmented 2`·`Segmented3`). 선택된 칸만 흰 배경 + 카드 그림자 + 굵은 글자.
+ */
 export function SegmentedControl<T extends string>({
   options,
   value,
   onChange,
+  role = 'tab',
+  accessibilityLabel,
+  disabled = false,
 }: SegmentedControlProps<T>) {
   const styles = useStyles();
+  const isRadio = role === 'radio';
 
   return (
-    <View style={styles.track} accessibilityRole="tablist">
+    <View
+      style={[styles.track, disabled && styles.disabled]}
+      accessibilityRole={isRadio ? 'radiogroup' : 'tablist'}
+      accessibilityLabel={accessibilityLabel}
+    >
       {options.map((option) => {
         const selected = option.value === value;
         return (
           <Pressable
             key={option.value}
-            accessibilityRole="tab"
-            accessibilityState={{ selected }}
+            accessibilityRole={role}
+            accessibilityState={isRadio ? { checked: selected, disabled } : { selected, disabled }}
+            disabled={disabled}
             onPress={() => {
               if (!selected) onChange(option.value);
             }}
@@ -53,7 +73,7 @@ export function SegmentedControl<T extends string>({
   );
 }
 
-const useStyles = makeStyles(({ colors, radius, shadow, spacing }) => ({
+const useStyles = makeStyles(({ colors, opacity, radius, shadow, spacing }) => ({
   track: {
     flexDirection: 'row',
     alignSelf: 'stretch',
@@ -70,4 +90,5 @@ const useStyles = makeStyles(({ colors, radius, shadow, spacing }) => ({
     borderRadius: radius.md,
   },
   selected: { backgroundColor: colors.bgSurface, ...shadow.card },
+  disabled: { opacity: opacity.disabled },
 }));
