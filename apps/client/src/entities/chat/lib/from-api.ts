@@ -10,11 +10,12 @@ export const STAFF_NAME = '학생생활안전부';
 
 /**
  * 학생생활안전부 관리자인지(`ADMIN` + `adminType` STAFF). 택배기사(`adminType` DRIVER)도 `ADMIN` 이라 유형으로 가른다.
- * `adminType` 이 없는 응답은 관리자 유형이 생기기 전(SERVER#66 이전) 서버라 예전처럼 관리자를 담당자로 본다.
+ * `adminType` 필드가 없는(`undefined`) 응답은 관리자 유형이 생기기 전(SERVER#66 이전) 서버라 예전처럼 관리자를 담당자로 본다.
+ * `null` 은 유형이 지정되지 않은 관리자라 서버처럼 담당자로 보지 않는다.
  */
 export function isStaffPartner(partner: ChatPartner): boolean {
   if (partner.role !== 'ADMIN') return false;
-  return partner.adminType === 'STAFF' || partner.adminType == null;
+  return partner.adminType === 'STAFF' || partner.adminType === undefined;
 }
 
 /** 모르는 역할(서버에 새로 추가된 값)은 라벨 없이 이름만 보여 준다. */

@@ -63,7 +63,10 @@ describe('isStaffPartner', () => {
 
   it('adminType 이 없는 구버전 서버 응답의 관리자는 담당자로 본다', () => {
     expect(isStaffPartner({ ...base, adminType: undefined })).toBe(true);
-    expect(isStaffPartner({ ...base, adminType: null })).toBe(true);
+  });
+
+  it('유형이 지정되지 않은(null) 관리자는 담당자로 보지 않는다 — 서버 기준(SERVER#66)', () => {
+    expect(isStaffPartner({ ...base, adminType: null })).toBe(false);
   });
 
   it('모르는 관리자 유형은 담당자로 보지 않는다', () => {
