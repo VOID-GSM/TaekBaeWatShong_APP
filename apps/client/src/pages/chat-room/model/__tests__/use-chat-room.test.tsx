@@ -32,7 +32,7 @@ function serve(routes: Record<string, Route>) {
 const admin = { id: 9, name: '학생생활안전부', role: 'ADMIN', studentNumber: null };
 const room = (unreadCount = 0) => ({
   id: 7,
-  type: 'DRIVER',
+  type: 'STAFF',
   partner: admin,
   lastMessage: '확인해 볼게요',
   lastMessageAt: '2026-07-06T15:31:00',

@@ -4,7 +4,7 @@ import { toChatMessages, toChatRoomSummary } from '../from-api';
 
 const room: ChatRoom = {
   id: 7,
-  type: 'DRIVER',
+  type: 'STAFF',
   partner: {
     id: 1,
     name: '김민준',

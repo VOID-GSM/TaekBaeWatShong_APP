@@ -23,7 +23,7 @@ jest.setTimeout(10_000);
 
 const room: ChatRoom = {
   id: 1,
-  type: 'DRIVER',
+  type: 'STAFF',
   partner: {
     id: 7,
     name: '김민준',
