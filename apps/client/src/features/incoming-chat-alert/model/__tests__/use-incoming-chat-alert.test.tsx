@@ -8,7 +8,7 @@ import { INCOMING_CHAT_BANNER_DURATION, useIncomingChatAlert } from '../use-inco
 
 const room = (id: number, unreadCount: number, lastMessage = '안녕하세요'): ChatRoom => ({
   id,
-  type: 'DRIVER',
+  type: 'STAFF',
   partner: {
     id: 2,
     name: '택배 관리자',

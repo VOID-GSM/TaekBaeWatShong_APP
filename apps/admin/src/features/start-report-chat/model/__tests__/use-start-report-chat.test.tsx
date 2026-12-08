@@ -30,7 +30,7 @@ function serve(routes: Record<string, Route>) {
 const student = { id: 1, name: '김민준', role: 'STUDENT' as const, studentNumber: '20614' };
 const room = (partner: unknown) => ({
   id: 7,
-  type: 'DRIVER',
+  type: 'STAFF',
   partner,
   lastMessage: null,
   lastMessageAt: null,

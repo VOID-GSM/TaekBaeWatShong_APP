@@ -41,7 +41,7 @@ jest.setTimeout(10_000);
 
 const staffRoom: ChatRoom = {
   id: 7,
-  type: 'DRIVER',
+  type: 'STAFF',
   partner: {
     id: 2,
     name: '택배 관리자',

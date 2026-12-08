@@ -1,3 +1,5 @@
+import { type AdminType, adminTypeSchema } from '@taekbae/types';
+
 export const INVITE_MAX_USES_MIN = 1;
 export const INVITE_MAX_USES_MAX = 20;
 
@@ -25,4 +27,15 @@ export function formatInviteExpiresAt(expiresAt: string): string {
  */
 export function buildInviteShareMessage(code: string): string {
   return `택배왔숑 관리자 초대 코드예요: ${code}`;
+}
+
+/** 관리자 유형 이름. 모르는 값(서버에 새로 추가된 유형)은 보여 주지 않는다. */
+export const ADMIN_TYPE_LABEL: Record<AdminType, string> = {
+  STAFF: '학생생활안전부',
+  DRIVER: '택배기사',
+};
+
+export function formatAdminType(adminType: string | null | undefined): string | null {
+  const parsed = adminTypeSchema.safeParse(adminType);
+  return parsed.success ? ADMIN_TYPE_LABEL[parsed.data] : null;
 }

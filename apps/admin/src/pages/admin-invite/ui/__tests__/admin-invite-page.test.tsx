@@ -53,21 +53,25 @@ describe('AdminInvitePage', () => {
     router.back.mockClear();
   });
 
-  it('정한 인원으로 초대 코드를 발급하고 결과를 보여준다', async () => {
+  it('정한 관리자 유형·인원으로 초대 코드를 발급하고 결과를 보여준다', async () => {
     mockIssue.mockResolvedValue({
       code: 'K7Q2-M9XA',
       expiresAt: '2026-11-27T12:00:00',
       maxUses: 2,
+      adminType: 'DRIVER',
     });
     await renderPage();
 
     expect(screen.getByRole('header', { name: '관리자 초대' })).toBeOnTheScreen();
+    // 관리자 유형은 기본값이 없어 고르기 전에는 발급할 수 없다.
+    expect(screen.getByRole('button', { name: '초대 코드 만들기' })).toBeDisabled();
+    await fireEvent.press(screen.getByRole('radio', { name: '택배기사' }));
     await fireEvent.press(screen.getByRole('button', { name: '인원 늘리기' }));
     await fireEvent.press(screen.getByRole('button', { name: '초대 코드 만들기' }));
 
     expect(await screen.findByText('K7Q2-M9XA')).toBeOnTheScreen();
-    expect(mockIssue).toHaveBeenCalledWith({ maxUses: 2 });
-    expect(screen.getByText('11월 27일 오후 12:00까지 · 최대 2명')).toBeOnTheScreen();
+    expect(mockIssue).toHaveBeenCalledWith({ adminType: 'DRIVER', maxUses: 2 });
+    expect(screen.getByText('택배기사 · 11월 27일 오후 12:00까지 · 최대 2명')).toBeOnTheScreen();
   });
 
   it('서버가 거절하면 서버 문구를 보여준다', async () => {
@@ -81,6 +85,7 @@ describe('AdminInvitePage', () => {
     );
     await renderPage();
 
+    await fireEvent.press(screen.getByRole('radio', { name: '학생생활안전부' }));
     await fireEvent.press(screen.getByRole('button', { name: '초대 코드 만들기' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(

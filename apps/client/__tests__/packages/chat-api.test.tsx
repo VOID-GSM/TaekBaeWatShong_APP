@@ -44,7 +44,7 @@ const lastConfig = () => adapter.mock.calls.at(-1)?.[0];
 
 const room = {
   id: 7,
-  type: 'DRIVER',
+  type: 'STAFF',
   partner: {
     id: 1,
     name: '김민준',

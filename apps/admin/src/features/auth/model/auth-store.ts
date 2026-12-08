@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import type { AdminUser } from '@/entities/user';
+import { type AdminUser, isStaffAdmin } from '@/entities/user';
 
 export type AdminAuthStatus = 'initializing' | 'loading' | 'authenticated' | 'unauthenticated';
 
@@ -23,3 +23,8 @@ export const useAdminAuthStore = create<AdminAuthState>((set) => ({
   setError: (error) => set({ error }),
   clear: () => set({ status: 'unauthenticated', user: null, error: null }),
 }));
+
+/** 로그인한 계정이 학생생활안전부 관리자인지(`isStaffAdmin`). 아니면 학생생활안전부 전용 탭·화면을 숨긴다. */
+export function useIsStaffAdmin(): boolean {
+  return useAdminAuthStore((state) => isStaffAdmin(state.user));
+}

@@ -59,6 +59,26 @@ async function createSession(code: string): Promise<AdminSession> {
   return session;
 }
 
+/**
+ * 관리자 유형(`adminType`)이 생기기 전에 저장된 세션은 사용자 정보를 다시 받아 채운다. 그 전까지는 유형을 모르는
+ * 관리자(학생생활안전부 화면)로 보이고, 실패하면 그대로 둔다 — 다음 앱 실행 때 다시 받는다.
+ */
+async function refreshSessionUser(session: AdminSession): Promise<void> {
+  try {
+    const baseUrl = resolveApiBaseUrl(process.env.EXPO_PUBLIC_API_URL);
+    const user = adminUserSchema.safeParse(await fetchCurrentUser(baseUrl, session.accessToken));
+    // 그 사이 로그아웃·재로그인했으면 지금 세션을 덮어쓰지 않는다.
+    if (!user.success || currentSession !== session) return;
+
+    const refreshed: AdminSession = { ...session, user: user.data };
+    currentSession = refreshed;
+    useAdminAuthStore.getState().setUser(refreshed.user);
+    await storeAdminSession(refreshed);
+  } catch {
+    // 네트워크 실패 등 — 저장된 세션은 그대로 쓴다.
+  }
+}
+
 async function restoreSession(): Promise<AdminSession | null> {
   try {
     const session = await readStoredAdminSession();
@@ -76,6 +96,7 @@ async function restoreSession(): Promise<AdminSession | null> {
     currentSession = session;
     useAdminAuthStore.getState().setUser(session.user);
     sessionExpiry.schedule(session.expiresAt);
+    if (session.user.adminType === undefined) void refreshSessionUser(session);
     return session;
   } catch {
     // 저장소 읽기 실패(예: 기기가 잠겨 Keychain 에 접근할 수 없음)는 일시적일 수 있어 저장값은 남기고 로그아웃 상태로만 둔다.

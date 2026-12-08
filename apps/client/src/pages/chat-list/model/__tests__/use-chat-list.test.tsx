@@ -32,7 +32,7 @@ function serve(routes: Record<string, Route>) {
 const admin = { id: 9, name: '학생생활안전부', role: 'ADMIN', studentNumber: null };
 const room = (unreadCount = 0) => ({
   id: 7,
-  type: 'DRIVER',
+  type: 'STAFF',
   partner: admin,
   lastMessage: '확인해 볼게요',
   lastMessageAt: '2026-07-06T15:31:00',
@@ -60,8 +60,45 @@ beforeEach(() => {
 });
 
 const teacher = { id: 5, name: '이선생', role: 'TEACHER', studentNumber: null };
+const driver = { id: 3, name: '김기사', role: 'ADMIN', adminType: 'DRIVER', studentNumber: null };
 
 describe('useChatList', () => {
+  it('택배기사와의 방은 학생생활안전부 문의 방으로 보지 않는다', async () => {
+    serve({
+      'GET /chat/rooms': () => ({
+        data: { totalUnreadCount: 0, rooms: [{ ...room(), id: 3, partner: driver }] },
+      }),
+    });
+    const { result, unmount } = await setup();
+
+    await waitFor(() => expect(result.current.isPending).toBe(false));
+    expect(result.current.hasStaffRoom).toBe(false);
+    await unmount();
+  });
+
+  it('adminType 이 STAFF 인 관리자와의 방을 문의 방으로 본다', async () => {
+    serve({
+      'GET /chat/rooms': () => ({
+        data: {
+          totalUnreadCount: 0,
+          rooms: [
+            { ...room(), id: 3, partner: driver },
+            { ...room(), partner: { ...admin, adminType: 'STAFF' } },
+          ],
+        },
+      }),
+    });
+    const { result, unmount } = await setup();
+
+    await waitFor(() => expect(result.current.isPending).toBe(false));
+    expect(result.current.hasStaffRoom).toBe(true);
+    await act(async () => {
+      await expect(result.current.startStaffChat()).resolves.toBe(7);
+    });
+    expect(calls).toEqual(['GET /chat/rooms']);
+    await unmount();
+  });
+
   it('방을 카드로 바꾸고 학생생활안전부와의 방이 있는지 알려 준다', async () => {
     serve({
       'GET /chat/rooms': () => ({
