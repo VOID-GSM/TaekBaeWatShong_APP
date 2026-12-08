@@ -14,7 +14,7 @@ describe('StaffOnly', () => {
     jest.mocked(Redirect).mockClear();
   });
 
-  it.each([['STAFF'], [null], [undefined]])(
+  it.each([['STAFF'], [undefined]])(
     '관리자 유형이 %s 이면 화면을 그대로 보여 준다',
     async (adminType) => {
       useAdminAuthStore.setState({ user: { ...user, adminType } });
@@ -29,8 +29,8 @@ describe('StaffOnly', () => {
     },
   );
 
-  it('택배기사는 홈으로 돌려보낸다', async () => {
-    useAdminAuthStore.setState({ user: { ...user, adminType: 'DRIVER' } });
+  it.each([['DRIVER'], [null]])('관리자 유형이 %s 이면 홈으로 돌려보낸다', async (adminType) => {
+    useAdminAuthStore.setState({ user: { ...user, adminType } });
     await render(
       <StaffOnly>
         <Text>신고 목록</Text>
