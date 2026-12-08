@@ -1,12 +1,15 @@
 import {
+  blockChatUserRequestSchema,
   type ChatMessageListParams,
   chatMessageListSchema,
+  type ChatMessageReportReason,
   chatMessageSchema,
   type ChatPartnerListParams,
   chatPartnerListSchema,
   chatReadResultSchema,
   chatRoomListSchema,
   chatRoomSchema,
+  reportChatMessageRequestSchema,
   sendChatMessageRequestSchema,
 } from '@taekbae/types';
 
@@ -45,6 +48,22 @@ export async function sendChatMessage(roomId: number, content: string) {
 export async function markChatRoomRead(roomId: number) {
   const { data } = await api().patch(`/chat/rooms/${roomId}/read`);
   return parseResponse(chatReadResultSchema, data);
+}
+
+// 신고·차단 API 는 서버 확정 전 가정한 경로다. 응답 본문은 쓰지 않는다.
+
+export async function reportChatMessage(messageId: number, reason: ChatMessageReportReason) {
+  const body = reportChatMessageRequestSchema.parse({ reason });
+  await api().post(`/chat/messages/${messageId}/reports`, body);
+}
+
+export async function blockChatUser(userId: number) {
+  const body = blockChatUserRequestSchema.parse({ userId });
+  await api().post('/chat/blocks', body);
+}
+
+export async function unblockChatUser(userId: number) {
+  await api().delete(`/chat/blocks/${userId}`);
 }
 
 export async function fetchChatPartners(params: ChatPartnerListParams = {}) {

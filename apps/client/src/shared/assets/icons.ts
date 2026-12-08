@@ -113,6 +113,17 @@ export const icons = {
 <path d="M3.33333 8.33333L6.33333 11.3333L12.6667 5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>
 </svg>`,
   },
+  // 채팅방 헤더의 더보기(차단) 메뉴. 시안 없음 — Lucide `ellipsis-vertical` 모양.
+  more: {
+    color: 'iconStrong',
+    width: 20,
+    height: 20,
+    xml: `<svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+<circle cx="10" cy="4.5" r="1.5" fill="currentColor"/>
+<circle cx="10" cy="10" r="1.5" fill="currentColor"/>
+<circle cx="10" cy="15.5" r="1.5" fill="currentColor"/>
+</svg>`,
+  },
   // 홈 헤더의 설정 버튼. 시안 없음 — admin 과 같은 Lucide `settings` 모양을 알림 아이콘 크기(20)로 그린다.
   settings: {
     color: 'iconStrong',

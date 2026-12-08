@@ -93,10 +93,22 @@ beforeEach(() => {
 
 describe('usePushPreference', () => {
   it('조회 중에는 켜짐·isLoading 이고, 서버 값을 받아 반영한다', async () => {
-    const { result, unmount } = await setup(false);
+    // 응답이 렌더(act) 안에서 끝나 버리면 조회 중 상태를 볼 수 없으므로, GET 을 붙잡아 두었다가 푼다.
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    serveSetting(false);
+    const respond = adapter.getMockImplementation();
+    adapter.mockImplementation(async (config) => {
+      await gate;
+      return respond!(config);
+    });
+    const { result, unmount } = await setup();
 
     expect(result.current.enabled).toBe(true);
     expect(result.current.isLoading).toBe(true);
+    await act(async () => release());
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.enabled).toBe(false);
     expect(result.current.error).toBeNull();

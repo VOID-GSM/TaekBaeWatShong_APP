@@ -27,6 +27,11 @@ export const chatPartnerSchema = z.object({
    * 이 필드가 없는 구버전 서버 응답도 받도록 기본값 false.
    */
   withdrawn: z.boolean().optional().default(false),
+  /**
+   * 내가 이 상대를 차단했는지. true 면 그 방에는 메시지를 보낼 수 없다(서버 403).
+   * 서버 API 확정 전 가정한 필드라, 없는 응답도 받도록 기본값 false.
+   */
+  blocked: z.boolean().optional().default(false),
 });
 
 /** `GET /chat/rooms/{roomId}`, `POST /chat/rooms` 응답. */
@@ -87,6 +92,25 @@ export const sendChatMessageRequestSchema = z.object({
     .max(1000, '메시지는 1000자까지 입력할 수 있습니다.'),
 });
 
+/** 메시지 신고 사유. 욕설·비방 / 음란·성적 / 스팸·광고 / 개인정보 노출 / 기타 */
+export const chatMessageReportReasonSchema = z.enum([
+  'ABUSE',
+  'SEXUAL',
+  'SPAM',
+  'PERSONAL_INFO',
+  'OTHER',
+]);
+
+/** `POST /chat/messages/{messageId}/reports` 요청(서버 API 확정 전 가정). */
+export const reportChatMessageRequestSchema = z.object({
+  reason: chatMessageReportReasonSchema,
+});
+
+/** `POST /chat/blocks` 요청(서버 API 확정 전 가정). */
+export const blockChatUserRequestSchema = z.object({
+  userId: z.number(),
+});
+
 export interface ChatMessageListParams {
   cursor?: number;
   size?: number;
@@ -107,3 +131,6 @@ export type ChatMessageList = z.infer<typeof chatMessageListSchema>;
 export type ChatPartnerList = z.infer<typeof chatPartnerListSchema>;
 export type ChatReadResult = z.infer<typeof chatReadResultSchema>;
 export type SendChatMessageRequest = z.infer<typeof sendChatMessageRequestSchema>;
+export type ChatMessageReportReason = z.infer<typeof chatMessageReportReasonSchema>;
+export type ReportChatMessageRequest = z.infer<typeof reportChatMessageRequestSchema>;
+export type BlockChatUserRequest = z.infer<typeof blockChatUserRequestSchema>;

@@ -1,4 +1,10 @@
-import type { ChatMessage, ChatPartnerListParams, ChatReadResult, ChatRoom } from '@taekbae/types';
+import type {
+  ChatMessage,
+  ChatMessageReportReason,
+  ChatPartnerListParams,
+  ChatReadResult,
+  ChatRoom,
+} from '@taekbae/types';
 import {
   queryOptions,
   useMutation,
@@ -8,13 +14,16 @@ import {
 
 import type { ApiError } from '../client';
 import {
+  blockChatUser,
   createChatRoom,
   fetchChatMessages,
   fetchChatPartners,
   fetchChatRoom,
   fetchChatRooms,
   markChatRoomRead,
+  reportChatMessage,
   sendChatMessage,
+  unblockChatUser,
 } from './chat.api';
 import { chatKeys } from './chat.keys';
 
@@ -82,6 +91,53 @@ export function useSendChatMessageMutation(): UseMutationResult<
       void queryClient.invalidateQueries({ queryKey: chatKeys.rooms(), exact: true });
     },
   });
+}
+
+export interface ReportChatMessageVariables {
+  messageId: number;
+  reason: ChatMessageReportReason;
+}
+
+/** 상대 메시지를 신고한다. 화면에 보이는 데이터는 바뀌지 않아 무효화할 캐시가 없다. */
+export function useReportChatMessageMutation(): UseMutationResult<
+  void,
+  ApiError,
+  ReportChatMessageVariables
+> {
+  return useMutation<void, ApiError, ReportChatMessageVariables>({
+    mutationFn: ({ messageId, reason }) => reportChatMessage(messageId, reason),
+  });
+}
+
+export interface ChatBlockVariables {
+  /** 차단(해제)할 상대 user id */
+  userId: number;
+  /** 지금 보고 있는 방. 상대의 `blocked`·메시지가 바뀌므로 다시 받는다. */
+  roomId: number;
+}
+
+function useChatBlockMutation(
+  mutationFn: (userId: number) => Promise<void>,
+): UseMutationResult<void, ApiError, ChatBlockVariables> {
+  const queryClient = useQueryClient();
+  return useMutation<void, ApiError, ChatBlockVariables>({
+    mutationFn: ({ userId }) => mutationFn(userId),
+    // 차단하면 서버가 상대 메시지를 숨기므로 방·메시지·목록을 모두 다시 받는다. 결과를 화면에 바로
+    // 반영해야(입력창 ↔ 안내 전환) 하므로 방 재조회는 기다린다.
+    onSuccess: async (_result, { roomId }) => {
+      void queryClient.invalidateQueries({ queryKey: chatKeys.rooms(), exact: true });
+      void queryClient.invalidateQueries({ queryKey: chatKeys.messages(roomId), exact: true });
+      await queryClient.invalidateQueries({ queryKey: chatKeys.room(roomId), exact: true });
+    },
+  });
+}
+
+export function useBlockChatUserMutation() {
+  return useChatBlockMutation(blockChatUser);
+}
+
+export function useUnblockChatUserMutation() {
+  return useChatBlockMutation(unblockChatUser);
 }
 
 /** 방의 상대 메시지를 읽음으로 바꾼다. vars 는 roomId. */

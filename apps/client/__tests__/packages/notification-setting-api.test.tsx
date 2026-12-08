@@ -105,7 +105,8 @@ describe('notification settings', () => {
 
       await act(async () => result.current.mutate(false));
       await waitFor(() => expect(queryClient.getQueryData(key)).toEqual({ pushEnabled: false }));
-      expect(result.current.isPending).toBe(true);
+      // 캐시는 onMutate 에서 바로 바뀌지만 isPending 은 notifyManager 가 묶어 늦게 알리므로 기다린다.
+      await waitFor(() => expect(result.current.isPending).toBe(true));
 
       await act(async () => finish());
       await waitFor(() => expect(result.current.isSuccess).toBe(true));

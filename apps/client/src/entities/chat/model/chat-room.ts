@@ -22,4 +22,6 @@ export interface PartnerDisplay {
   label: string;
   /** 탈퇴한 사용자 — 대화는 읽을 수 있지만 메시지를 보낼 수 없다. */
   withdrawn: boolean;
+  /** 내가 차단한 상대 — 메시지를 보낼 수 없다. 탈퇴한 상대는 false. */
+  blocked: boolean;
 }

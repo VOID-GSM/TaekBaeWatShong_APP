@@ -1,4 +1,4 @@
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { BrandSurface, makeStyles, Typography } from '@/shared/ui';
 
@@ -16,6 +16,8 @@ export interface ChatBubbleProps {
   item: ChatBubbleItem;
   /** 상대 메시지 묶음의 첫 말풍선 옆에 보일 이름·아바타. */
   sender?: ChatBubbleSender;
+  /** 상대 메시지를 길게 눌렀을 때(예: 신고). 내 메시지에는 쓰지 않는다. */
+  onLongPress?: () => void;
 }
 
 // Figma 말풍선 채움 각도 (시안 164.03~166.46, 말풍선 비율마다 조금씩 다르다)
@@ -25,7 +27,7 @@ const BUBBLE_GRADIENT_ANGLE = 166.46;
  * 내 메시지는 오른쪽 브랜드 그라디언트, 상대 메시지는 왼쪽 흰 말풍선.
  * 같은 사람의 연속 메시지는 간격을 좁히고, 보낸 사람 쪽 모서리를 이어 붙여 한 묶음처럼 보인다.
  */
-export function ChatBubble({ item, sender }: ChatBubbleProps) {
+export function ChatBubble({ item, sender, onLongPress }: ChatBubbleProps) {
   const styles = useStyles();
   const { message, isFirstInGroup, showTime } = item;
   const time = formatChatTime(message.createdAt);
@@ -76,9 +78,14 @@ export function ChatBubble({ item, sender }: ChatBubbleProps) {
 
   const showSender = isFirstInGroup && sender !== undefined;
   return (
-    <View
+    // 길게 누르기는 스크린 리더에서 '동작'(longpress)으로도 부를 수 있게 한다.
+    <Pressable
       accessible
       accessibilityLabel={a11yLabel}
+      accessibilityHint={onLongPress ? '길게 눌러 신고할 수 있어요' : undefined}
+      accessibilityActions={onLongPress ? [{ name: 'longpress', label: '신고' }] : undefined}
+      onAccessibilityAction={onLongPress}
+      onLongPress={onLongPress}
       style={[styles.row, !isFirstInGroup && styles.rowContinued]}
     >
       {/* 묶음의 첫 말풍선에만 아바타를 그리고, 나머지는 같은 폭을 비워 말풍선 왼쪽 끝을 맞춘다. */}
@@ -106,7 +113,7 @@ export function ChatBubble({ item, sender }: ChatBubbleProps) {
           {meta}
         </View>
       </View>
-    </View>
+    </Pressable>
   );
 }
 

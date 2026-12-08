@@ -9,7 +9,14 @@ import { useChatList } from '../use-chat-list';
 const room = (id: number, unreadCount: number): ChatRoom => ({
   id,
   type: 'DRIVER',
-  partner: { id, name: `학생${id}`, role: 'STUDENT', studentNumber: `2061${id}`, withdrawn: false },
+  partner: {
+    id,
+    name: `학생${id}`,
+    role: 'STUDENT',
+    studentNumber: `2061${id}`,
+    withdrawn: false,
+    blocked: false,
+  },
   lastMessage: `메시지${id}`,
   lastMessageAt: null,
   unreadCount,
