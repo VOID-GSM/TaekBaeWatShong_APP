@@ -61,7 +61,7 @@ async function createSession(code: string): Promise<AdminSession> {
 
 /**
  * 관리자 유형(`adminType`)이 생기기 전에 저장된 세션은 사용자 정보를 다시 받아 채운다. 그 전까지는 유형을 모르는
- * 관리자(학생생활안전부 화면)로 보이고, 실패하면 그대로 둔다 — 다음 로그인 때 채워진다.
+ * 관리자(학생생활안전부 화면)로 보이고, 실패하면 그대로 둔다 — 다음 앱 실행 때 다시 받는다.
  */
 async function refreshSessionUser(session: AdminSession): Promise<void> {
   try {
