@@ -1,5 +1,10 @@
+import { StaffOnly } from '@/features/auth';
 import { ParcelScanPage } from '@/pages/parcel-scan';
 
 export default function ScanRoute() {
-  return <ParcelScanPage />;
+  return (
+    <StaffOnly>
+      <ParcelScanPage />
+    </StaffOnly>
+  );
 }
