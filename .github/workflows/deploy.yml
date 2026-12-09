@@ -21,12 +21,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 0
 
-      # 머지 커밋의 첫 부모와 비교하면 이번에 들어온 변경 전체가 나온다. 문서만 바뀌었으면 배포하지 않는다.
+      # 푸시 직전 커밋(before)과 비교해 이번 푸시에 들어온 변경 전체를 본다. 문서만 바뀌었으면 배포하지 않는다.
+      # 커밋 여러 개를 한 번에 푸시해도 앞 커밋의 앱 변경을 놓치지 않는다. 새 브랜치 첫 푸시는 before 가 0 이라 직전 커밋과 비교한다.
       - id: diff
+        env:
+          BEFORE: ${{ github.event.before }}
         run: |
-          if git diff --quiet HEAD^1 HEAD -- apps packages pnpm-lock.yaml; then
+          BASE="$BEFORE"
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then BASE=HEAD^1; fi
+          if git diff --quiet "$BASE" HEAD -- apps packages pnpm-lock.yaml; then
             echo "app=false" >> "$GITHUB_OUTPUT"
           else
             echo "app=true" >> "$GITHUB_OUTPUT"
