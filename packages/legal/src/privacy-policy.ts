@@ -1,7 +1,7 @@
 import { formatKoreanDate } from './date';
 import { getTermsDocument, TERMS_VERSION, type TermsSection } from './terms';
 
-/** 개인정보 문의·권리 행사 창구. 앱의 SUPPORT_EMAIL 과 같은 주소다. */
+/** 개인정보 문의·권리 행사 창구. 두 앱의 SUPPORT_EMAIL 도 이 값을 쓴다. */
 export const PRIVACY_CONTACT_EMAIL = 'teamvoid0107@gmail.com';
 
 export interface PrivacyPolicy {
