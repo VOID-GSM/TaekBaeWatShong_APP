@@ -31,7 +31,9 @@ const config: ExpoConfig = {
   orientation: 'portrait',
   icon: './assets/icon.png',
   scheme: 'taekbaewatshong',
-  userInterfaceStyle: 'automatic',
+  // 다크 시안이 없어 화면을 밝게만 그린다. Alert·키보드 같은 네이티브 UI 도 밝게 맞춘다.
+  // 네이티브 설정이라 OTA 로 못 바꾸니, 다크 대응 시 새 빌드와 함께 'automatic' 으로 되돌린다.
+  userInterfaceStyle: 'light',
   assetBundlePatterns: ['**/*'],
 
   /**
