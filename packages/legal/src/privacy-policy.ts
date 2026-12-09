@@ -130,7 +130,7 @@ export function getPrivacyPolicy(): PrivacyPolicy {
       {
         heading: '처리방침의 변경',
         lines: [
-          '이 처리방침을 바꾸면 시행 7일 전에 이 페이지에 게시하고 앱 안에서도 알립니다.',
+          '이 처리방침을 바꾸면 시행 7일 전에 이 페이지에 게시하고 앱 안에서도 알립니다. 수집 항목이 늘거나 이용자 권리에 중요한 변경이 있으면 30일 전에 알립니다.',
           `이 처리방침은 ${formatKoreanDate(TERMS_VERSION)}부터 시행합니다.`,
         ],
       },
