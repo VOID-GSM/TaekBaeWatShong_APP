@@ -2,7 +2,6 @@ import type { ExpoConfig } from 'expo/config';
 
 const IS_DEV = process.env.APP_VARIANT === 'development';
 const IS_PREVIEW = process.env.APP_VARIANT === 'preview';
-
 /** 빌드 variant 별로 다른 앱을 한 기기에 같이 깔 수 있게 식별자를 분리한다. */
 const bundleId = IS_DEV
   ? 'kr.hs.gsm.taekbaewatshong.dev'
@@ -10,14 +9,25 @@ const bundleId = IS_DEV
     ? 'kr.hs.gsm.taekbaewatshong.preview'
     : 'kr.hs.gsm.taekbaewatshong';
 
-const appName = IS_DEV ? '택배왔슝 (dev)' : IS_PREVIEW ? '택배왔슝 (preview)' : '택배왔슝';
+/**
+ * Android 푸시(FCM)용 Firebase 설정 파일 경로. Firebase 프로젝트 하나에 variant 세 패키지를 모두 등록하면 한 파일로 된다.
+ * 공개 레포라 파일은 커밋하지 않고 경로만 환경 변수로 받는다.
+ * - EAS 빌드: 파일 타입 EAS 환경 변수 `GOOGLE_SERVICES_JSON` 이 업로드한 파일의 경로를 준다.
+ * - 로컬 빌드(`expo prebuild`·`expo run:android`): `.env` 에 `GOOGLE_SERVICES_JSON=./google-services.json` 을 넣는다
+ *   (Expo CLI 가 설정을 읽기 전에 불러온다). `eas build --local` 은 `EXPO_NO_DOTENV=1` 이라 `.env` 를 읽지 않고,
+ *   secret EAS 변수도 로컬로 받을 수 없으니 셸 환경 변수로 넘긴다.
+ * 없으면 넣지 않는다. 빌드는 되지만 Android 에서 Expo 푸시 토큰이 발급되지 않는다.
+ */
+const googleServicesFile = process.env.GOOGLE_SERVICES_JSON || undefined;
+
+const appName = IS_DEV ? '택배왔숑 (dev)' : IS_PREVIEW ? '택배왔숑 (preview)' : '택배왔숑';
 
 const config: ExpoConfig = {
   name: appName,
   slug: 'taekbaewatshong',
   /** 동적 설정(app.config.ts)에서는 소유 계정을 명시해야 EAS 가 프로젝트를 찾는다. */
   owner: 'jyuuuuu0',
-  version: '0.1.0',
+  version: '0.3.0',
   orientation: 'portrait',
   icon: './assets/icon.png',
   scheme: 'taekbaewatshong',
@@ -49,6 +59,7 @@ const config: ExpoConfig = {
 
   android: {
     package: bundleId,
+    googleServicesFile,
     adaptiveIcon: {
       foregroundImage: './assets/android-icon-foreground.png',
       backgroundImage: './assets/android-icon-background.png',
@@ -71,8 +82,10 @@ const config: ExpoConfig = {
     [
       'expo-notifications',
       {
-        icon: './assets/icon.png',
-        color: '#FF6B35',
+        // Android 알림 아이콘은 알파 채널만 써서 흰 실루엣으로 그린다. 배경이 꽉 찬 앱 아이콘을 쓰면 흰 네모가 된다.
+        // 로고 마크(shared/assets/logo-mark)의 글자만 흰색·투명 배경으로 뽑았다. 색은 로고 마크 배경색.
+        icon: './assets/notification-icon.png',
+        color: '#0066CC',
       },
     ],
     [

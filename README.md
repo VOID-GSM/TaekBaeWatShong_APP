@@ -1,9 +1,14 @@
 # 택배왔숑 (TaekBaeWatShong)
 
-기숙사 택배 수령 알림 서비스. pnpm + Turborepo 모노레포이며, 앱 두 개(사용자용 `client`,
+기숙사 택배 수령 알림과 방치·분실 예방 서비스. pnpm + Turborepo 모노레포이며, 앱 두 개(사용자용 `client`,
 관리자용 `admin`)가 **FSD(Feature-Sliced Design)** 구조로 되어 있습니다.
 
-아직 화면과 도메인 코드는 비어 있습니다. 빌드·린트·테스트 파이프라인과 폴더 구조만 잡혀 있는 상태입니다.
+## 구현 현황
+
+| 앱     | 서버 연동                                                                                                                                                     | 화면만 있음(목업·준비 중)                      |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| client | DataGSM 로그인·로그아웃, 홈 택배 목록·요약, 택배 등록, 택배 회수, 분실 신고, 알림 목록·읽음, 택배 약도·방치자 순위, 푸시 토큰 등록·해제·알림 수신, 채팅       | -                                              |
+| admin  | DataGSM·Google 로그인·로그아웃, 홈(도착·미도착·가져감 목록, 구역 배정), 구역·방치자 TOP 3, 알림 목록, 분실 신고 목록, 기사 QR 발급·인식, 택배 도착 스캔, 채팅 | 관리자 가입(`/signup`, 진입 경로·서버 연동 전) |
 
 ## 요구 사항
 
@@ -103,9 +108,13 @@ extra: {
 - `src/app/routes/` — `_layout.tsx` 와 라우트 파일만 둡니다. 라우트 파일은
   `pages` 계층 화면을 re-export 하는 한 줄이면 충분합니다.
   ```tsx
-  // src/app/routes/index.tsx
+  // src/app/routes/(tabs)/index.tsx
   export { HomePage as default } from '@/pages/home';
   ```
+- 하단 탭 화면은 `(tabs)` 그룹에 둡니다. 괄호 폴더는 URL 에 나타나지 않아
+  `(tabs)/index.tsx` 가 `/`, `(tabs)/register.tsx` 가 `/register` 가 됩니다.
+  탭 바 구성은 `(tabs)/_layout.tsx` 에 있습니다. 탭 없이 쌓이는 화면(`login`, `zone`,
+  `report/[invoiceNumber]` 등)은 `routes/` 바로 아래에 둡니다.
 - `src/app/providers` — 라우트가 아닌 app 계층 코드는 여기에 둡니다.
 
 ## 스크립트
@@ -130,11 +139,91 @@ Turborepo 가 패키지 단위로 캐싱하므로 두 번째 실행부터는 변
 `EXPO_PUBLIC_` 접두사가 붙은 값만 클라이언트 번들에 주입됩니다.
 **비밀 값은 절대 넣지 마세요 — 번들에 평문으로 박힙니다.**
 
-| 변수                  | 설명                                     |
-| --------------------- | ---------------------------------------- |
-| `EXPO_PUBLIC_API_URL` | REST API 베이스 URL                      |
-| `EXPO_PUBLIC_WS_URL`  | 채팅 WebSocket URL                       |
-| `APP_VARIANT`         | `development` / `preview` / `production` |
+| 변수                        | 설명                                                                        |
+| --------------------------- | --------------------------------------------------------------------------- |
+| `EXPO_PUBLIC_API_URL`       | REST API 베이스 URL                                                         |
+| `EXPO_PUBLIC_WS_URL`        | 채팅 WebSocket URL. 채팅 연동 전이라 아직 코드에서 쓰지 않습니다            |
+| `EXPO_PUBLIC_DEV_SKIP_AUTH` | 사용자 앱 전용. `true` 면 개발 모드(`__DEV__`)에서 로그인 가드를 건너뜁니다 |
+| `APP_VARIANT`               | `development` / `preview` / `production`                                    |
+
+앱과 사용자에 따라 로그인 수단이 다릅니다.
+
+- **사용자 앱 (`apps/client`)**: 학생과 선생님이 DataGSM OAuth로 로그인합니다.
+- **관리자 앱 (`apps/admin`)**: 학생생활안전부 선생님·관리자는 DataGSM, 택배기사님은 Google OAuth로
+  회원가입·로그인합니다.
+
+OAuth 인가 흐름은 백엔드([TaekBaeWatShong_SERVER](https://github.com/VOID-GSM/TaekBaeWatShong_SERVER))가
+수행하므로 앱에는 Client ID·Secret 을 두지 않습니다. 필요한 값은 `EXPO_PUBLIC_API_URL` 뿐입니다.
+
+1. 앱이 인증 브라우저로 `/auth/login?provider=datagsm`(사용자 앱) 또는
+   `/auth/admin/login?provider=datagsm|google`(관리자 앱)을 엽니다.
+2. 백엔드가 로그인을 마치고 앱 딥링크로 `?code=`(실패 시 `?error=`)를 붙여 돌려보냅니다.
+3. 앱이 30초 안에 `GET /auth/token?code=` 로 JWT 를 받고, `GET /api/users/me` 로 사용자와
+   역할을 확인한 뒤 `expo-secure-store` 에 세션을 저장합니다.
+
+OAuth 로그인에는 따로 가입 단계가 없습니다. 처음 로그인하는 계정은 백엔드가 자동으로 가입시키며,
+학생·선생님 역할은 백엔드가 DataGSM 계정 유형으로 판별하므로 앱은 역할을 보내지 않습니다. 관리자 앱은
+provider 와 관계없이 백엔드 `ADMIN_EMAILS` 에 등록된 이메일만 허용됩니다.
+
+관리자(`role: ADMIN`)는 `adminType` 으로 나뉩니다(SERVER#66). 초대 코드를 발급할 때 유형을 고르고,
+그 코드로 등록한 관리자가 이 유형이 됩니다.
+
+| `adminType` | 대상           | 관리자 앱에서 쓸 수 있는 기능                    |
+| ----------- | -------------- | ------------------------------------------------ |
+| `STAFF`     | 학생생활안전부 | 모든 기능(택배 현황·스캔, 구역, 분실 신고, 채팅) |
+| `DRIVER`    | 택배기사       | QR 탭만. 홈은 안내만 보이고 나머지 탭은 숨김     |
+
+사용자 앱의 "학생생활안전부 문의하기"는 `adminType` 이 `STAFF` 인 관리자와만 방을 엽니다.
+백엔드에는 이메일 가입·로그인 API(`/auth/email/*`)도 있지만 앱은 아직 쓰지 않습니다. 관리자 앱의
+가입 화면(`/signup`)은 UI 만 있습니다.
+
+### 세션 유지와 로그아웃
+
+백엔드에 토큰 갱신(refresh) API 가 없어서, JWT 가 만료되면 다시 로그인해야 합니다.
+만료 시각은 토큰의 `exp` 로 판단합니다.
+
+- 세션은 `expo-secure-store` 에 저장하고, 앱을 켤 때 읽어 메모리에 올립니다. API 요청은 메모리의 토큰만 씁니다.
+- 아래 세 경우에 자동으로 로그아웃되고, 가드가 로그인 화면으로 보냅니다.
+  - 앱을 켠 채로 만료 시각이 지났을 때(타이머)
+  - 요청 직전에 토큰이 만료돼 있을 때
+  - 서버가 `401` 을 돌려줬을 때
+- 저장값이 깨져 있으면(파싱·형식 오류) 지웁니다. 기기가 잠겨 있는 등 저장소를 읽지 못한 경우는
+  일시적일 수 있어 저장값을 남기고 로그아웃 상태로만 시작합니다.
+- 로그아웃 버튼: 사용자 앱은 홈 이름 옆, 관리자 앱은 홈 탭에 있습니다.
+
+### 푸시 알림 (사용자 앱)
+
+로그인하거나 세션을 복원하면 알림 권한을 확인하고, Expo 푸시 토큰을 `POST /notification/token` 으로 등록합니다.
+로그아웃하면(자동 로그아웃 포함) `DELETE /notification/token` 으로 지웁니다(만료된 토큰으로도 지움, SERVER#41). 웹·시뮬레이터나 권한을
+거절한 경우는 등록하지 않습니다.
+
+- 앱을 쓰는 중에 온 알림도 배너·알림창으로 띄우고, 알림을 받으면 알림 목록(탭 빨간 점 포함)을 다시 받습니다.
+- 알림을 누르면(앱이 꺼져 있었던 경우 포함) 알림 탭으로 이동하고 그 알림을 읽음 처리합니다. 로그인 전에 누른 알림은 로그인한 뒤 이동합니다.
+- 서버는 푸시 `data` 에 `{ notificationId, type, parcelId }` 를 넣어 보냅니다(SERVER#33). 이 형식이 아닌 알림은 처리하지 않습니다.
+- 푸시 토큰은 Expo Go 로 받을 수 없어 development build 가 필요합니다.
+- iOS 는 EAS 프로젝트에 APNs 키가 등록돼 있어야 알림이 전달됩니다.
+- Android 는 앱에 Firebase 설정(`google-services.json`)이 들어가야 토큰이 발급되고, EAS 프로젝트에 FCM V1 서비스 계정 키가 등록돼 있어야 알림이 전달됩니다. 아래 "Android FCM 설정" 참고.
+
+#### Android FCM 설정
+
+1. Firebase 프로젝트 하나에 Android 앱 세 개를 등록합니다: `kr.hs.gsm.taekbaewatshong`, `kr.hs.gsm.taekbaewatshong.preview`, `kr.hs.gsm.taekbaewatshong.dev`. 그러면 `google-services.json` 하나에 세 앱이 모두 들어갑니다.
+2. 공개 레포라 `google-services.json` 은 커밋하지 않습니다(`.gitignore` 에 등록됨). 대신 파일 경로를 `GOOGLE_SERVICES_JSON` 환경 변수로 넘깁니다.
+   - EAS 빌드: EAS 프로젝트에 **파일** 타입 환경 변수 `GOOGLE_SERVICES_JSON` 을 만들어 development·preview·production 환경에 모두 올립니다.
+     ```bash
+     eas env:create --name GOOGLE_SERVICES_JSON --type file --value ./google-services.json --visibility secret --environment development --environment preview --environment production
+     ```
+   - 로컬 빌드(`npx expo prebuild`·`npx expo run:android`): 파일을 `apps/client/google-services.json` 에 두고 `apps/client/.env` 에 `GOOGLE_SERVICES_JSON=./google-services.json` 을 추가합니다. `eas build --local` 은 `EXPO_NO_DOTENV=1` 때문에 `.env` 를 읽지 않으니 `GOOGLE_SERVICES_JSON=./google-services.json eas build --local ...` 처럼 셸 환경 변수로 넘깁니다.
+3. Firebase 콘솔에서 서비스 계정 키(JSON)를 받아 `eas credentials` → Android → Google Service Account → FCM V1 으로 등록합니다(서버가 Expo Push 로 보낸 알림을 FCM 으로 전달하는 데 필요).
+4. `google-services.json` 이 없으면 빌드는 되지만, 앱을 켤 때 `Default FirebaseApp failed to initialize` 로그가 찍히고 Android 푸시 토큰이 발급되지 않습니다.
+
+백엔드 환경 변수의 리다이렉트 URI 는 앱 scheme 과 정확히 일치해야 합니다.
+
+| 백엔드 변수                 | 값                                        |
+| --------------------------- | ----------------------------------------- |
+| `OAUTH2_REDIRECT_URI`       | `taekbaewatshong://oauth2/redirect`       |
+| `ADMIN_OAUTH2_REDIRECT_URI` | `taekbaewatshong-admin://oauth2/redirect` |
+
+커스텀 scheme 딥링크는 Expo Go 에서 받을 수 없으므로 로그인은 development build 에서 확인하세요.
 
 EAS projectId 는 환경 변수가 **아닙니다.** `eas.json` 의 base 프로필에
 `EXPO_NO_DOTENV=1` 이 있어 EAS 빌드 중에는 `.env` 를 읽지 않기 때문에,
@@ -164,6 +253,35 @@ pnpm eas:build:client --profile development --platform android
 
 `eas.json` 에 `development` / `preview` / `production` 세 프로필이 있고,
 프로필마다 번들 ID 와 API URL 이 다릅니다(한 기기에 동시 설치 가능).
+
+OTA 업데이트(EAS Update)는 `runtimeVersion.policy: 'appVersion'` 이라 `version` 이 같은 빌드에만
+적용됩니다. **네이티브 모듈을 추가·변경했다면 `app.config.ts` 의 `version` 을 올리고 새로 빌드하세요.**
+그대로 두면 기존 빌드가 새 JS 를 받는 순간 네이티브 모듈을 찾지 못해 앱이 깨집니다.
+
+## CI/CD (GitHub Actions)
+
+| 워크플로우                           | 언제                      | 하는 일                                                                                |
+| ------------------------------------ | ------------------------- | -------------------------------------------------------------------------------------- |
+| `CI` (`ci.yml`)                      | PR                        | `format:check` → `lint` → `typecheck` → `test`                                         |
+| `Deploy (EAS Update)` (`deploy.yml`) | `develop`·`main` 푸시     | CI 통과 후 두 앱에 OTA 배포. `develop` → `preview` 채널, `main` → `production` 채널    |
+| `EAS Build` (`eas-build.yml`)        | Actions 탭에서 직접 실행  | 앱·프로필·플랫폼을 골라 EAS 빌드를 등록(완료는 expo.dev 에서 확인)                     |
+| `Legal Pages` (`legal-pages.yml`)    | `main` 푸시(약관 변경 시) | `packages/legal` 로 개인정보 처리방침·이용약관 웹 페이지를 만들어 GitHub Pages 에 배포 |
+
+- pnpm store 와 turbo 캐시를 저장해 두어 바뀌지 않은 패키지는 다시 검사하지 않습니다.
+- OTA 는 `apps`·`packages`·`pnpm-lock.yaml` 이 바뀐 경우에만 배포합니다. `eas update` 는 빌드 프로필의 env 를
+  읽지 않으므로 `eas.json` 의 같은 이름 프로필 env(API URL 등)를 넣어서 번들합니다.
+- 빌드는 플랜의 월 빌드 횟수를 쓰므로 자동으로 돌리지 않습니다. 네이티브 의존성이나 `version` 을 바꿨을 때 실행하세요.
+- `workflow_dispatch` 워크플로우는 기본 브랜치(`main`)에 파일이 있어야 Actions 탭에 나타납니다.
+
+필요한 설정:
+
+- **`EXPO_TOKEN` 시크릿**: expo.dev 의 앱 소유 계정(`jyuuuuu0`)에서 Access Token 을 만들어
+  레포 Settings → Secrets and variables → Actions 에 `EXPO_TOKEN` 으로 등록합니다.
+- **GitHub Pages**: Settings → Pages → Source 를 "GitHub Actions" 로 둡니다. 배포 주소
+  `https://void-gsm.github.io/TaekBaeWatShong_APP/privacy/` 를 스토어의 개인정보 처리방침 URL 로 씁니다.
+  로컬 확인은 `pnpm legal:build` 후 `dist/legal-site/` 를 엽니다.
+- **iOS 빌드**: `--non-interactive` 로 돌기 때문에 EAS 에 Apple 인증서·프로비저닝 프로필이 미리 있어야 합니다.
+  처음 한 번은 로컬에서 `pnpm eas:build:client --platform ios` 로 자격 증명을 만들어 두세요.
 
 ## 커밋 전 검사
 
