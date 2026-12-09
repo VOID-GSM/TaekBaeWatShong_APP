@@ -1,3 +1,5 @@
+export { formatKoreanDate } from './date';
+export { getPrivacyPolicy, PRIVACY_CONTACT_EMAIL, type PrivacyPolicy } from './privacy-policy';
 export {
   getTermsDocument,
   TERMS_VERSION,
