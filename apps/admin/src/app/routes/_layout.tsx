@@ -40,7 +40,12 @@ function RootNavigator() {
         <Stack.Screen name="login" options={{ headerShown: false }} />
         {/* 초대 코드로 처음 관리자 등록. 로그인 중에는 화면이 직접 스와이프 뒤로가기를 막는다. */}
         <Stack.Screen name="invite-code-login" options={{ headerShown: false }} />
-        {/* 가입 API·진입 조건이 정해지지 않아 로그인 흐름에서 자동으로 열리지 않는다. 미인증일 때만 진입할 수 있다. */}
+      </Stack.Protected>
+      {/*
+        가입 API·진입 조건이 정해지지 않은 미완성 화면이다. 배포 빌드에서는 딥링크로도 열리지 않게
+        개발 빌드의 미인증 상태에서만 연다.
+      */}
+      <Stack.Protected guard={__DEV__ && !isAuthenticated}>
         <Stack.Screen name="signup" options={{ headerShown: false }} />
       </Stack.Protected>
     </Stack>

@@ -1,11 +1,17 @@
 import { AuthError, buildOAuthLoginUrl, resolveApiBaseUrl } from '@taekbae/api';
+import Constants from 'expo-constants';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 
 export const OAUTH_REDIRECT_PATH = 'oauth2/redirect';
 
+/** app.config 의 scheme 이 빌드 variant 별로 다르다(dev·preview·production). 읽을 수 없으면 production 값. */
+const configScheme = Constants.expoConfig?.scheme;
+const APP_SCHEME =
+  (Array.isArray(configScheme) ? configScheme[0] : configScheme) ?? 'taekbaewatshong';
+
 // 백엔드의 OAUTH2_REDIRECT_URI 와 정확히 같아야 한다.
-const OAUTH_REDIRECT_URI = `taekbaewatshong://${OAUTH_REDIRECT_PATH}`;
+const OAUTH_REDIRECT_URI = `${APP_SCHEME}://${OAUTH_REDIRECT_PATH}`;
 
 export async function requestDataGsmAuthCode(): Promise<string | null> {
   const loginUrl = buildOAuthLoginUrl(resolveApiBaseUrl(process.env.EXPO_PUBLIC_API_URL), {

@@ -217,11 +217,15 @@ provider 와 관계없이 백엔드 `ADMIN_EMAILS` 에 등록된 이메일만 �
 4. `google-services.json` 이 없으면 빌드는 되지만, 앱을 켤 때 `Default FirebaseApp failed to initialize` 로그가 찍히고 Android 푸시 토큰이 발급되지 않습니다.
 
 백엔드 환경 변수의 리다이렉트 URI 는 앱 scheme 과 정확히 일치해야 합니다.
+scheme 은 빌드 variant 별로 다릅니다(한 Android 기기에 여러 variant 를 깔아도 콜백이 섞이지 않게). 각 서버는 그 서버를 바라보는 variant 의 값을 씁니다.
 
-| 백엔드 변수                 | 값                                        |
-| --------------------------- | ----------------------------------------- |
-| `OAUTH2_REDIRECT_URI`       | `taekbaewatshong://oauth2/redirect`       |
-| `ADMIN_OAUTH2_REDIRECT_URI` | `taekbaewatshong-admin://oauth2/redirect` |
+| variant               | `OAUTH2_REDIRECT_URI`                       | `ADMIN_OAUTH2_REDIRECT_URI`                       |
+| --------------------- | ------------------------------------------- | ------------------------------------------------- |
+| development (dev-api) | `taekbaewatshong-dev://oauth2/redirect`     | `taekbaewatshong-admin-dev://oauth2/redirect`     |
+| preview (stg-api)     | `taekbaewatshong-preview://oauth2/redirect` | `taekbaewatshong-admin-preview://oauth2/redirect` |
+| production (api)      | `taekbaewatshong://oauth2/redirect`         | `taekbaewatshong-admin://oauth2/redirect`         |
+
+로컬 서버(`localhost`)도 `.env` 의 `APP_VARIANT=development` 를 따르므로 development 값을 씁니다.
 
 커스텀 scheme 딥링크는 Expo Go 에서 받을 수 없으므로 로그인은 development build 에서 확인하세요.
 
