@@ -123,7 +123,7 @@ export function getPrivacyPolicy(): PrivacyPolicy {
         heading: '개인정보 보호책임자',
         lines: [
           '개인정보 처리에 관한 문의, 불만 처리, 피해 구제는 아래로 연락해 주세요.',
-          `담당: VOID 팀 · 이메일: ${PRIVACY_CONTACT_EMAIL}`,
+          `담당 부서: VOID 팀(서비스 개발·운영) · 직책: 팀장 · 이메일: ${PRIVACY_CONTACT_EMAIL}`,
           '개인정보 침해에 대한 신고나 상담은 개인정보침해신고센터(privacy.kisa.or.kr, 국번 없이 118), 개인정보분쟁조정위원회(www.kopico.go.kr, 1833-6972)에 할 수 있습니다.',
         ],
       },
