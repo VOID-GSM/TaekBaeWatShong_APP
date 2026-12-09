@@ -36,6 +36,10 @@ export function getPrivacyPolicy(): PrivacyPolicy {
   if (!consent) {
     throw new Error('개인정보 수집·이용 동의 문서가 없습니다.');
   }
+  // 제목이 바뀌면 필터가 조용히 빠져 동의서 전용 문구가 수집 항목에 섞이므로, 빌드(CI)에서 바로 실패시킨다.
+  for (const heading of CONSENT_ONLY_HEADINGS) {
+    consentSection(heading);
+  }
 
   return {
     title: '택배왔숑 개인정보 처리방침',
