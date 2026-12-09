@@ -57,3 +57,5 @@ Thumbs.db
 
 # claude harness
 _workspace/
+
+apps/client/google-services*.json
