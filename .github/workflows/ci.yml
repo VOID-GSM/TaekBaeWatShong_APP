@@ -35,3 +35,5 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      # 약관 원본(packages/legal)이 바뀌어 웹 페이지 빌드가 깨지는지 PR 단계에서 확인한다.
+      - run: pnpm legal:build
