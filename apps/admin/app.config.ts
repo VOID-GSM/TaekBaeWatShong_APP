@@ -43,7 +43,7 @@ const config: ExpoConfig = {
   },
 
   ios: {
-    supportsTablet: true,
+    supportsTablet: false,
     bundleIdentifier: bundleId,
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
