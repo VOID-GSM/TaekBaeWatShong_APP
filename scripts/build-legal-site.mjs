@@ -84,8 +84,8 @@ function buildPrivacyPage() {
     `<h1>${escapeHtml(policy.title)}</h1>`,
     `<p class="meta">시행일: ${legal.formatKoreanDate(policy.effectiveDate)}</p>`,
     `<p>${escapeHtml(policy.intro)}</p>`,
-    '<h2>처리하는 개인정보 항목, 목적, 보유 기간</h2>',
-    ...policy.collection.map((section) => renderSection(section, 3)),
+    `<h2>${escapeHtml(policy.collection.heading)}</h2>`,
+    ...policy.collection.sections.map((section) => renderSection(section, 3)),
     ...policy.sections.map((section) => renderSection(section)),
   ].join('\n');
   return page({ title: policy.title, body });

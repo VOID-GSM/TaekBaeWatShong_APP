@@ -9,7 +9,10 @@ export interface PrivacyPolicy {
   effectiveDate: string;
   intro: string;
   /** 수집 항목·목적·보유 기간. 앱의 개인정보 수집·이용 동의 문서와 같은 내용이다. */
-  collection: readonly TermsSection[];
+  collection: {
+    heading: string;
+    sections: readonly TermsSection[];
+  };
   sections: readonly TermsSection[];
 }
 
@@ -48,9 +51,12 @@ export function getPrivacyPolicy(): PrivacyPolicy {
     effectiveDate: TERMS_VERSION,
     intro:
       'VOID 팀(이하 "운영자")은 택배왔숑 앱(학생·교직원용 앱과 관리자 앱, 이하 "서비스")을 운영하면서 「개인정보 보호법」에 따라 이용자의 개인정보를 보호하고, 관련 고충을 원활하게 처리하기 위해 다음과 같이 개인정보 처리방침을 둡니다.',
-    collection: consent.sections.filter(
-      (section) => !section.heading || !CONSENT_ONLY_HEADINGS.has(section.heading),
-    ),
+    collection: {
+      heading: '처리하는 개인정보 항목, 목적, 보유 기간',
+      sections: consent.sections.filter(
+        (section) => !section.heading || !CONSENT_ONLY_HEADINGS.has(section.heading),
+      ),
+    },
     sections: [
       {
         heading: '수집 방법',
