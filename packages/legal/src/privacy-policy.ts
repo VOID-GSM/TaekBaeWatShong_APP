@@ -27,6 +27,26 @@ function consentSection(heading: string): TermsSection {
   return section;
 }
 
+/** 관리자 앱이 처리하는 항목. 관리자 앱에는 동의 화면이 없어 동의 문서가 아니라 처리방침에만 둔다. */
+const ADMIN_SECTIONS: readonly TermsSection[] = [
+  {
+    heading: '관리자 계정(관리자 앱)',
+    lines: [
+      '수집 항목: 이름, 이메일, 로그인 수단(DataGSM/Google), 관리자 유형(학생생활안전부/택배기사), 가입에 사용한 초대 코드',
+      '이용 목적: 관리자 본인 확인, 관리자 유형별 기능 권한 부여',
+      '보유 기간: 회원 탈퇴 시까지',
+    ],
+  },
+  {
+    heading: '택배기사 식별 정보(관리자 앱)',
+    lines: [
+      '수집 항목: 택배기사 이름, 택배사, QR 코드 발급·스캔 일시',
+      '이용 목적: 택배기사 식별용 QR 코드 발급과 확인',
+      '보유 기간: 서비스를 운영하는 동안. 택배기사가 삭제를 요청하면 지체 없이 파기합니다.',
+    ],
+  },
+];
+
 /**
  * 스토어 제출용 개인정보 처리방침(웹 공개).
  * 수집 항목은 앱 안 동의 문서(privacy)를 그대로 가져와, 동의서와 처리방침 내용이 어긋나지 않게 한다.
@@ -48,9 +68,12 @@ export function getPrivacyPolicy(): PrivacyPolicy {
       'VOID 팀(이하 "운영자")은 택배왔숑 앱(학생·교직원용 앱과 관리자 앱, 이하 "서비스")을 운영하면서 「개인정보 보호법」에 따라 이용자의 개인정보를 보호하고, 관련 고충을 원활하게 처리하기 위해 다음과 같이 개인정보 처리방침을 둡니다.',
     collection: {
       heading: '처리하는 개인정보 항목, 목적, 보유 기간',
-      sections: consent.sections.filter(
-        (section) => !section.heading || !CONSENT_ONLY_HEADINGS.has(section.heading),
-      ),
+      sections: [
+        ...consent.sections.filter(
+          (section) => !section.heading || !CONSENT_ONLY_HEADINGS.has(section.heading),
+        ),
+        ...ADMIN_SECTIONS,
+      ],
     },
     sections: [
       {
@@ -60,7 +83,8 @@ export function getPrivacyPolicy(): PrivacyPolicy {
           '2. 관리자는 운영자가 발급한 초대 코드로 가입하며, DataGSM 또는 Google 계정으로 로그인할 때 이름과 이메일을 받아옵니다.',
           '3. 택배, 분실 신고, 채팅 정보는 이용자가 앱에서 직접 입력합니다.',
           '4. 푸시 토큰과 기기 OS는 이용자가 알림을 허용하면 앱이 자동으로 수집합니다.',
-          '5. 카메라는 송장·QR 코드 스캔에만 쓰며, 촬영한 영상이나 사진은 저장하거나 서버로 보내지 않습니다.',
+          '5. 택배기사 이름과 택배사는 관리자가 QR 코드를 발급할 때 입력합니다.',
+          '6. 카메라는 송장·QR 코드 스캔에만 쓰며, 촬영한 영상이나 사진은 저장하거나 서버로 보내지 않습니다.',
         ],
       },
       consentSection('공개 범위 안내'),
