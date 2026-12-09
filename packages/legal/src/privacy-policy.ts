@@ -13,6 +13,16 @@ export interface PrivacyPolicy {
   sections: readonly TermsSection[];
 }
 
+/** 'YYYY-MM-DD' 를 'YYYY년 M월 D일' 로 바꾼다. 형식이 다르면 잘못된 날짜가 그대로 공개되지 않게 throw 한다. */
+export function formatKoreanDate(isoDate: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
+  if (!match) {
+    throw new Error(`날짜 형식이 YYYY-MM-DD 가 아닙니다: ${isoDate}`);
+  }
+  const [, year, month, day] = match;
+  return `${year}년 ${Number(month)}월 ${Number(day)}일`;
+}
+
 const CONSENT_ONLY_HEADINGS = new Set(['동의 거부 권리', '처리 위탁·국외 이전', '공개 범위 안내']);
 
 function consentSection(heading: string): TermsSection {
@@ -96,7 +106,7 @@ export function getPrivacyPolicy(): PrivacyPolicy {
         heading: '처리방침의 변경',
         lines: [
           '이 처리방침을 바꾸면 시행 7일 전에 앱 안에서 알립니다.',
-          `이 처리방침은 ${TERMS_VERSION.replace(/^(\d+)-(\d+)-(\d+)$/, (_, y, m, d) => `${y}년 ${Number(m)}월 ${Number(d)}일`)}부터 시행합니다.`,
+          `이 처리방침은 ${formatKoreanDate(TERMS_VERSION)}부터 시행합니다.`,
         ],
       },
     ],

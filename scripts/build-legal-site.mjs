@@ -78,16 +78,11 @@ ${body}
 `;
 }
 
-function formatDate(isoDate) {
-  const [y, m, d] = isoDate.split('-');
-  return `${y}년 ${Number(m)}월 ${Number(d)}일`;
-}
-
 function buildPrivacyPage() {
   const policy = legal.getPrivacyPolicy();
   const body = [
     `<h1>${escapeHtml(policy.title)}</h1>`,
-    `<p class="meta">시행일: ${formatDate(policy.effectiveDate)}</p>`,
+    `<p class="meta">시행일: ${legal.formatKoreanDate(policy.effectiveDate)}</p>`,
     `<p>${escapeHtml(policy.intro)}</p>`,
     '<h2>처리하는 개인정보 항목, 목적, 보유 기간</h2>',
     ...policy.collection.map((section) => renderSection(section, 3)),
@@ -101,7 +96,7 @@ function buildTermsPage() {
   const title = `택배왔숑 ${terms.title}`;
   const body = [
     `<h1>${escapeHtml(title)}</h1>`,
-    `<p class="meta">시행일: ${formatDate(legal.TERMS_VERSION)}</p>`,
+    `<p class="meta">시행일: ${legal.formatKoreanDate(legal.TERMS_VERSION)}</p>`,
     ...terms.sections.map((section) => renderSection(section)),
   ].join('\n');
   return page({ title, body });
