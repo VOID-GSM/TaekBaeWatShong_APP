@@ -260,11 +260,12 @@ OTA 업데이트(EAS Update)는 `runtimeVersion.policy: 'appVersion'` 이라 `ve
 
 ## CI/CD (GitHub Actions)
 
-| 워크플로우                           | 언제                     | 하는 일                                                                             |
-| ------------------------------------ | ------------------------ | ----------------------------------------------------------------------------------- |
-| `CI` (`ci.yml`)                      | PR                       | `format:check` → `lint` → `typecheck` → `test`                                      |
-| `Deploy (EAS Update)` (`deploy.yml`) | `develop`·`main` 푸시    | CI 통과 후 두 앱에 OTA 배포. `develop` → `preview` 채널, `main` → `production` 채널 |
-| `EAS Build` (`eas-build.yml`)        | Actions 탭에서 직접 실행 | 앱·프로필·플랫폼을 골라 EAS 빌드를 등록(완료는 expo.dev 에서 확인)                  |
+| 워크플로우                           | 언제                      | 하는 일                                                                                |
+| ------------------------------------ | ------------------------- | -------------------------------------------------------------------------------------- |
+| `CI` (`ci.yml`)                      | PR                        | `format:check` → `lint` → `typecheck` → `test`                                         |
+| `Deploy (EAS Update)` (`deploy.yml`) | `develop`·`main` 푸시     | CI 통과 후 두 앱에 OTA 배포. `develop` → `preview` 채널, `main` → `production` 채널    |
+| `EAS Build` (`eas-build.yml`)        | Actions 탭에서 직접 실행  | 앱·프로필·플랫폼을 골라 EAS 빌드를 등록(완료는 expo.dev 에서 확인)                     |
+| `Legal Pages` (`legal-pages.yml`)    | `main` 푸시(약관 변경 시) | `packages/legal` 로 개인정보 처리방침·이용약관 웹 페이지를 만들어 GitHub Pages 에 배포 |
 
 - pnpm store 와 turbo 캐시를 저장해 두어 바뀌지 않은 패키지는 다시 검사하지 않습니다.
 - OTA 는 `apps`·`packages`·`pnpm-lock.yaml` 이 바뀐 경우에만 배포합니다. `eas update` 는 빌드 프로필의 env 를
@@ -276,6 +277,9 @@ OTA 업데이트(EAS Update)는 `runtimeVersion.policy: 'appVersion'` 이라 `ve
 
 - **`EXPO_TOKEN` 시크릿**: expo.dev 의 앱 소유 계정(`jyuuuuu0`)에서 Access Token 을 만들어
   레포 Settings → Secrets and variables → Actions 에 `EXPO_TOKEN` 으로 등록합니다.
+- **GitHub Pages**: Settings → Pages → Source 를 "GitHub Actions" 로 둡니다. 배포 주소
+  `https://void-gsm.github.io/TaekBaeWatShong_APP/privacy/` 를 스토어의 개인정보 처리방침 URL 로 씁니다.
+  로컬 확인은 `pnpm legal:build` 후 `dist/legal-site/` 를 엽니다.
 - **iOS 빌드**: `--non-interactive` 로 돌기 때문에 EAS 에 Apple 인증서·프로비저닝 프로필이 미리 있어야 합니다.
   처음 한 번은 로컬에서 `pnpm eas:build:client --platform ios` 로 자격 증명을 만들어 두세요.
 
