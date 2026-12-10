@@ -1,37 +1,28 @@
 import { formatInvoiceNumber, formatMonthDayTime } from '@taekbae/utils';
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { type ClaimedParcel, ClaimedParcelRow, useRecentlyClaimedParcels } from '@/entities/parcel';
 import {
   ClaimResultToast,
+  InvoiceScanViewfinder,
   ScannedParcelCard,
-  ScannerHero,
   useClaimParcelByScan,
 } from '@/features/claim-parcel';
 import { useBottomScrollInset } from '@/shared/hooks';
-import {
-  BarcodeScannerInput,
-  type BarcodeScannerInputHandle,
-  makeStyles,
-  TopBar,
-  Typography,
-  useTheme,
-} from '@/shared/ui';
+import { makeStyles, TopBar, Typography, useTheme } from '@/shared/ui';
 
 /**
- * 택배 회수. 바코드 스캐너(키보드 방식)로 운송장을 찍으면
+ * 택배 회수. 카메라로 운송장 바코드를 찍으면
  * C7(스캔 대기 + 방금 회수한 택배) → C8(스캔한 택배 확인 + 회수 완료 처리)로 바뀐다.
  */
 export function ParcelPickupPage() {
   const styles = useStyles();
   const bottomInset = useBottomScrollInset();
   const { colors } = useTheme();
-  const scannerRef = useRef<BarcodeScannerInputHandle>(null);
-  const [isScannerReady, setScannerReady] = useState(false);
-  // 탭 화면은 다른 탭으로 가도 언마운트되지 않는다 — 보일 때만 스캐너 입력을 받는다.
+  // 탭 화면은 다른 탭으로 가도 언마운트되지 않는다 — 보일 때만 카메라를 켠다.
   const [isScreenFocused, setScreenFocused] = useState(false);
   useFocusEffect(
     useCallback(() => {
@@ -39,22 +30,25 @@ export function ParcelPickupPage() {
       return () => setScreenFocused(false);
     }, []),
   );
-  const { scan, scanned, isLookingUp, confirm, isClaiming, result } = useClaimParcelByScan();
+  const { scan, scanned, isLookingUp, confirm, dismiss, isClaiming, result } =
+    useClaimParcelByScan();
   const recent = useRecentlyClaimedParcels();
   const showRecent = !scanned;
 
   const header = (
     <View style={styles.header}>
-      <ScannerHero
-        isReady={isScannerReady}
+      <InvoiceScanViewfinder
+        active={isScreenFocused}
+        onScan={(value) => void scan(value)}
         busyLabel={isClaiming ? '회수 처리 중…' : isLookingUp ? '택배 확인 중…' : null}
-        onReconnect={() => scannerRef.current?.focus()}
+        paused={Boolean(scanned)}
       />
       {scanned ? (
         <ScannedParcelCard
           parcel={scanned}
           isClaiming={isClaiming}
           onConfirm={() => void confirm()}
+          onCancel={dismiss}
         />
       ) : (
         <View style={styles.sectionHeader}>
@@ -93,12 +87,6 @@ export function ParcelPickupPage() {
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <TopBar title="택배 회수" />
-      <BarcodeScannerInput
-        ref={scannerRef}
-        active={isScreenFocused}
-        onScan={(value) => void scan(value)}
-        onReadyChange={setScannerReady}
-      />
 
       <View style={styles.flex}>
         <FlatList
@@ -117,8 +105,6 @@ export function ParcelPickupPage() {
           contentContainerStyle={[styles.content, bottomInset.contentStyle]}
           scrollIndicatorInsets={bottomInset.scrollIndicatorInsets}
           showsVerticalScrollIndicator={false}
-          // 목록을 눌러도 숨은 스캐너 입력칸의 포커스를 뺏지 않는다.
-          keyboardShouldPersistTaps="always"
         />
         <ClaimResultToast result={result} />
       </View>
