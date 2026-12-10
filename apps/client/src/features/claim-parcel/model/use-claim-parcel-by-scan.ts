@@ -21,6 +21,7 @@ export const CLAIM_RESULT_DURATION_MS = 3000;
  */
 export const SAME_BARCODE_COOLDOWN_MS = 2000;
 
+const UNREADABLE_INVOICE_MESSAGE = '운송장 번호를 읽지 못했어요. 운송장 바코드를 비춰 주세요.';
 const NOT_MINE_MESSAGE = '내 택배 목록에 없는 운송장이에요.';
 const NOT_ARRIVED_MESSAGE = '아직 도착하지 않은 택배예요.';
 const ALREADY_CLAIMED_MESSAGE = '이미 회수한 택배예요.';
@@ -85,14 +86,8 @@ export function useClaimParcelByScan() {
   const scan = useCallback(
     async (value: string) => {
       const invoiceNumber = normalizeInvoiceNumber(value);
-      // 운송장에는 분류 코드 같은 다른 바코드도 함께 찍혀 카메라에 같이 잡힌다.
-      // 운송장 번호가 될 수 없는 값은 안내 없이 넘긴다 — 진행 중인 조회도 끊지 않는다.
-      if (
-        invoiceNumber.length < INVOICE_NUMBER_LENGTH.min ||
-        invoiceNumber.length > INVOICE_NUMBER_LENGTH.max
-      ) {
-        return;
-      }
+      // 운송장에는 분류 코드 같은 짧은 바코드도 함께 찍혀 카메라에 같이 잡힌다. 안내 없이 넘긴다.
+      if (invoiceNumber.length < INVOICE_NUMBER_LENGTH.min) return;
 
       // 카메라는 같은 바코드를 초당 여러 번 보낸다. 바코드가 화면에서 잠깐이라도 벗어났다가
       // 다시 잡혀야 새 스캔으로 본다.
@@ -106,6 +101,13 @@ export function useClaimParcelByScan() {
       // 폰이 기울어 옆 상자 라벨이 잡히면 누르기 직전 카드가 다른 택배로 바뀔 수 있다.
       // 위에서 본 시각은 기록해 두었으므로, 카드를 닫았을 때 아직 비추고 있는 라벨을 다시 조회하지 않는다.
       if (scannedRef.current || claimingRef.current) return;
+
+      // 운송장 바코드에 앞뒤 문자가 붙어 너무 길어지면 반응이 없어 보이지 않게 알린다.
+      // 진행 중인 조회는 끊지 않는다.
+      if (invoiceNumber.length > INVOICE_NUMBER_LENGTH.max) {
+        show({ type: 'error', message: UNREADABLE_INVOICE_MESSAGE });
+        return;
+      }
 
       // 연달아 스캔하면 마지막 스캔의 안내만 보여 준다.
       const lookupId = ++lookupIdRef.current;

@@ -311,7 +311,7 @@ describe('ParcelPickupPage', () => {
     expect(await screen.findByText('무선 이어폰')).toBeOnTheScreen();
   });
 
-  it('운송장 번호가 될 수 없는 바코드는 조회하지도 안내하지도 않는다', async () => {
+  it('운송장 번호보다 짧은 바코드는 조회하지도 안내하지도 않는다', async () => {
     await renderPage();
 
     await scan('2A15');
@@ -319,6 +319,17 @@ describe('ParcelPickupPage', () => {
     expect(mockFetchMine).not.toHaveBeenCalledWith({});
     expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
     expect(screen.getByText('방금 회수한 택배')).toBeOnTheScreen();
+  });
+
+  it('운송장 번호보다 긴 바코드는 조회하지 않고 읽지 못했다고 안내한다', async () => {
+    await renderPage();
+
+    await scan('1234567890123456');
+
+    expect(mockFetchMine).not.toHaveBeenCalledWith({});
+    expect(
+      screen.getByText('운송장 번호를 읽지 못했어요. 운송장 바코드를 비춰 주세요.'),
+    ).toBeOnTheScreen();
   });
 
   it('조회 중에 다른 바코드가 함께 잡혀도 찾은 택배는 확인 카드에 올린다', async () => {
