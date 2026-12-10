@@ -296,6 +296,22 @@ describe('ParcelPickupPage', () => {
     expect(screen.queryByRole('button', CONFIRM)).not.toBeOnTheScreen();
   });
 
+  it('조회에 실패한 바코드는 계속 비추면 바로 다시 조회한다', async () => {
+    mockFetchMine.mockImplementation(async (params) =>
+      params.status === 'CLAIMED' ? [] : [earphone],
+    );
+    mockFetchMine.mockImplementationOnce(async () => {
+      throw new Error('네트워크 연결을 확인해 주세요.');
+    });
+    await renderPage();
+
+    await scan('338811025567');
+    expect(await screen.findByText('네트워크 연결을 확인해 주세요.')).toBeOnTheScreen();
+    await scan('338811025567');
+
+    expect(await screen.findByText('무선 이어폰')).toBeOnTheScreen();
+  });
+
   it('운송장 번호가 될 수 없는 바코드는 조회하지도 안내하지도 않는다', async () => {
     await renderPage();
 

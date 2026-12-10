@@ -132,6 +132,8 @@ export function useClaimParcelByScan() {
           show({ type: 'error', message: ALREADY_CLAIMED_MESSAGE });
         else show({ type: 'error', message: NOT_ARRIVED_MESSAGE });
       } catch (error) {
+        // 조회에 실패한 바코드는 계속 비추고 있으면 다음 프레임에서 바로 다시 시도한다.
+        seen.delete(invoiceNumber);
         if (lookupId !== lookupIdRef.current) return;
         show({ type: 'error', message: errorMessage(error, '택배 정보를 불러오지 못했어요.') });
       } finally {
