@@ -9,8 +9,7 @@ import type {
 import { QueryClient, QueryClientProvider, useMutation } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { useEffect as ReactUseEffect } from 'react';
-import type * as ReactNative from 'react-native';
-import { AppState, type AppStateStatus } from 'react-native';
+import { AppState, type AppStateStatus, type View } from 'react-native';
 
 import { SAME_BARCODE_COOLDOWN_MS } from '@/features/claim-parcel';
 
@@ -47,9 +46,9 @@ const mockGetPermission = jest.fn();
 
 // 카메라는 네이티브 뷰라 View 로 바꾸고, 바코드 인식은 onBarcodeScanned 를 직접 불러 흉내 낸다.
 jest.mock('expo-camera', () => {
-  const { View } = jest.requireActual<typeof ReactNative>('react-native');
+  const { View: MockView } = jest.requireActual<{ View: typeof View }>('react-native');
   return {
-    CameraView: (props: object) => <View {...props} />,
+    CameraView: (props: object) => <MockView {...props} />,
     useCameraPermissions: () => [mockPermission, mockRequestPermission, mockGetPermission],
   };
 });
