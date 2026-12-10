@@ -30,7 +30,8 @@ export function ParcelPickupPage() {
       return () => setScreenFocused(false);
     }, []),
   );
-  const { scan, scanned, isLookingUp, confirm, isClaiming, result } = useClaimParcelByScan();
+  const { scan, scanned, isLookingUp, confirm, dismiss, isClaiming, result } =
+    useClaimParcelByScan();
   const recent = useRecentlyClaimedParcels();
   const showRecent = !scanned;
 
@@ -40,12 +41,14 @@ export function ParcelPickupPage() {
         active={isScreenFocused}
         onScan={(value) => void scan(value)}
         busyLabel={isClaiming ? '회수 처리 중…' : isLookingUp ? '택배 확인 중…' : null}
+        paused={Boolean(scanned)}
       />
       {scanned ? (
         <ScannedParcelCard
           parcel={scanned}
           isClaiming={isClaiming}
           onConfirm={() => void confirm()}
+          onCancel={dismiss}
         />
       ) : (
         <View style={styles.sectionHeader}>

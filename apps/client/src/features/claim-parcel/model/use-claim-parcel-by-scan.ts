@@ -36,7 +36,13 @@ const errorMessage = (error: unknown, fallback: string) =>
 export function useClaimParcelByScan() {
   const queryClient = useQueryClient();
   const { mutateAsync, isPending: isClaiming } = useClaimParcelMutation();
-  const [scanned, setScanned] = useState<Parcel | null>(null);
+  const [scanned, setScannedState] = useState<Parcel | null>(null);
+  // 카메라 콜백은 렌더를 기다리지 않고 연달아 오므로 지금 카드를 ref 로도 들고 있는다.
+  const scannedRef = useRef<Parcel | null>(null);
+  const setScanned = useCallback((next: Parcel | null) => {
+    scannedRef.current = next;
+    setScannedState(next);
+  }, []);
   const [isLookingUp, setLookingUp] = useState(false);
   const [result, setResult] = useState<ClaimResult | null>(null);
   const lookupIdRef = useRef(0);
@@ -96,6 +102,10 @@ export function useClaimParcelByScan() {
       for (const [key, at] of seen) if (now - at >= SAME_BARCODE_COOLDOWN_MS) seen.delete(key);
       seen.set(invoiceNumber, now);
       if (lastSeenAt !== undefined && now - lastSeenAt < SAME_BARCODE_COOLDOWN_MS) return;
+      // 카드가 떠 있거나 회수 처리 중이면 새 스캔을 받지 않는다. 카메라는 화면에 잡힌 라벨을 모두 읽어서,
+      // 폰이 기울어 옆 상자 라벨이 잡히면 누르기 직전 카드가 다른 택배로 바뀔 수 있다.
+      // 위에서 본 시각은 기록해 두었으므로, 카드를 닫았을 때 아직 비추고 있는 라벨을 다시 조회하지 않는다.
+      if (scannedRef.current || claimingRef.current) return;
 
       // 연달아 스캔하면 마지막 스캔의 안내만 보여 준다.
       const lookupId = ++lookupIdRef.current;
@@ -109,7 +119,8 @@ export function useClaimParcelByScan() {
         // 회수할 수 있는 내 택배를 찾았으면 뒤이어 다른 바코드가 잡혔어도 카드에 올린다.
         // 다만 늦게 도착한 앞선 조회가 더 나중 조회의 카드를 덮지는 않게 한다.
         if (parcel?.status === 'ARRIVED') {
-          if (lookupId > cardLookupIdRef.current) {
+          // 조회하는 사이 다른 조회로 카드가 떴으면 그 카드를 바꾸지 않는다.
+          if (lookupId > cardLookupIdRef.current && !scannedRef.current) {
             cardLookupIdRef.current = lookupId;
             setScanned(parcel);
           }
@@ -127,8 +138,14 @@ export function useClaimParcelByScan() {
         if (isMountedRef.current && lookupId === lookupIdRef.current) setLookingUp(false);
       }
     },
-    [queryClient, show],
+    [queryClient, setScanned, show],
   );
+
+  /** 확인 카드를 닫고 다시 스캔한다. 회수 처리 중에는 닫지 않는다. */
+  const dismiss = useCallback(() => {
+    if (claimingRef.current) return;
+    setScanned(null);
+  }, [setScanned]);
 
   /** 확인 카드의 택배를 회수 처리한다. */
   const confirm = useCallback(async () => {
@@ -137,8 +154,8 @@ export function useClaimParcelByScan() {
     try {
       const response = await mutateAsync({ invoiceNumber: scanned.invoiceNumber });
       if (!isMountedRef.current) return;
-      // 회수하는 사이 다른 택배를 스캔했으면 그 카드는 남겨 둔다.
-      setScanned((current) => (current?.id === scanned.id ? null : current));
+      // 회수하는 동안에는 스캔을 받지 않으므로 카드는 그대로 이 택배다.
+      setScanned(null);
       show({
         type: 'success',
         message: response.message || FALLBACK_SUCCESS_MESSAGE,
@@ -152,21 +169,22 @@ export function useClaimParcelByScan() {
         error instanceof ApiError &&
         (error.status === 404 || error.status === 409)
       ) {
-        setScanned((current) => (current?.id === scanned.id ? null : current));
+        setScanned(null);
       }
       // 403·404·409 는 서버의 한국어 message 가 ApiError 에 담겨 온다.
       show({ type: 'error', message: errorMessage(error, '회수 처리에 실패했어요.') });
     } finally {
       claimingRef.current = false;
     }
-  }, [mutateAsync, scanned, show]);
+  }, [mutateAsync, scanned, setScanned, show]);
 
   return {
     scan,
-    /** 확인 카드에 올라간 택배 (C8). 없으면 최근 회수 목록을 보여 준다. */
+    /** 확인 카드에 올라간 택배 (C8). 없으면 최근 회수 목록을 보여 준다. 카드가 떠 있는 동안은 스캔을 받지 않는다. */
     scanned,
     isLookingUp,
     confirm,
+    dismiss,
     isClaiming,
     /** 마지막 안내. 잠시 뒤 null 로 돌아간다. */
     result,

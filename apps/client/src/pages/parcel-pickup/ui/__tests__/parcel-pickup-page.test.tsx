@@ -7,7 +7,7 @@ import type {
   ParcelClaimResponse,
 } from '@taekbae/types';
 import { QueryClient, QueryClientProvider, useMutation } from '@tanstack/react-query';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { useEffect as ReactUseEffect } from 'react';
 import type * as ReactNative from 'react-native';
 
@@ -179,6 +179,74 @@ describe('ParcelPickupPage', () => {
     } finally {
       now.mockRestore();
     }
+  });
+
+  describe('확인 카드가 떠 있을 때', () => {
+    const charger: Parcel = { ...earphone, id: 8, invoiceNumber: '556677889900', alias: '충전기' };
+    const lookups = () => mockFetchMine.mock.calls.filter(([params]) => !params.status);
+
+    beforeEach(() => {
+      mockFetchMine.mockImplementation(async (params) =>
+        params.status === 'CLAIMED' ? [] : [earphone, charger],
+      );
+    });
+
+    it('다른 택배 라벨이 잡혀도 카드를 바꾸지 않는다', async () => {
+      await renderPage();
+      await scan('338811025567');
+      expect(await screen.findByText('무선 이어폰')).toBeOnTheScreen();
+
+      await scan('556677889900');
+      await act(async () => {});
+
+      expect(screen.getByText('무선 이어폰')).toBeOnTheScreen();
+      expect(screen.queryByText('충전기')).not.toBeOnTheScreen();
+      expect(lookups()).toHaveLength(1);
+      expect(screen.getByText('아래 택배를 처리하면 다음 택배를 스캔해요')).toBeOnTheScreen();
+    });
+
+    it('다른 택배 스캔하기를 누르면 카드를 닫고 다시 스캔한다', async () => {
+      await renderPage();
+      await scan('338811025567');
+
+      await fireEvent.press(await screen.findByRole('button', { name: '다른 택배 스캔하기' }));
+      expect(screen.queryByRole('button', CONFIRM)).not.toBeOnTheScreen();
+      await scan('556677889900');
+
+      expect(await screen.findByText('충전기')).toBeOnTheScreen();
+    });
+
+    it('회수 처리 중에는 카드를 닫을 수 없다', async () => {
+      claimParcel.mockReturnValue(new Promise(() => {}));
+      await renderPage();
+      await scan('338811025567');
+
+      await fireEvent.press(await screen.findByRole('button', CONFIRM));
+
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: '다른 택배 스캔하기' })).toBeDisabled(),
+      );
+    });
+
+    it('회수를 마친 뒤에도 계속 비추고 있는 라벨은 다시 조회하지 않는다', async () => {
+      claimParcel.mockResolvedValue({
+        id: 7,
+        invoiceNumber: '338811025567',
+        alias: '무선 이어폰',
+        status: 'CLAIMED',
+        message: '회수가 완료되었습니다!',
+      });
+      await renderPage();
+      await scan('338811025567');
+      await fireEvent.press(await screen.findByRole('button', CONFIRM));
+      expect(await screen.findByText('회수가 완료되었습니다!')).toBeOnTheScreen();
+
+      await scan('338811025567');
+      await act(async () => {});
+
+      expect(lookups()).toHaveLength(1);
+      expect(screen.queryByText('이미 회수한 택배예요.')).not.toBeOnTheScreen();
+    });
   });
 
   it('회수 요청이 거절되면 그 사유를 안내하고 카드는 남겨 둔다', async () => {

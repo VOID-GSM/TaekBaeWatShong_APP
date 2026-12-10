@@ -11,6 +11,8 @@ export interface InvoiceScanViewfinderProps {
   onScan: (data: string) => void;
   /** 요청 중일 때 배지 문구 (예: '택배 확인 중…') */
   busyLabel?: string | null;
+  /** 확인 카드가 떠 있어 스캔을 잠시 받지 않을 때. 안내 문구만 바뀐다. */
+  paused?: boolean;
 }
 
 /**
@@ -20,12 +22,20 @@ export interface InvoiceScanViewfinderProps {
 const INVOICE_BARCODE_TYPES: BarcodeType[] = ['code128', 'code39', 'code93', 'codabar'];
 
 /** 운송장 바코드 인식 카메라. 권한이 없으면 같은 자리에 권한 안내를 보여 준다. */
-export function InvoiceScanViewfinder({ active, onScan, busyLabel }: InvoiceScanViewfinderProps) {
+export function InvoiceScanViewfinder({
+  active,
+  onScan,
+  busyLabel,
+  paused = false,
+}: InvoiceScanViewfinderProps) {
   const styles = useStyles();
   const [permission, requestPermission] = useCameraPermissions();
   const requestedRef = useRef(false);
   const granted = permission?.granted === true;
   const canAskAgain = permission?.canAskAgain !== false;
+  const guide = paused
+    ? '아래 택배를 처리하면 다음 택배를 스캔해요'
+    : '운송장 바코드를 사각형 안에 맞춰주세요';
 
   // 탭을 열면 바로 카메라가 뜨도록, 처음 한 번은 버튼을 누르지 않아도 권한을 요청한다.
   useEffect(() => {
@@ -41,7 +51,7 @@ export function InvoiceScanViewfinder({ active, onScan, busyLabel }: InvoiceScan
       accessible={granted}
       accessibilityLabel={
         granted
-          ? `운송장 바코드 스캔 카메라. 바코드를 사각형 안에 맞춰주세요.${busyLabel ? ` ${busyLabel}` : ''}`
+          ? `운송장 바코드 스캔 카메라. ${guide}${busyLabel ? ` ${busyLabel}` : ''}`
           : undefined
       }
       accessibilityState={{ busy: Boolean(busyLabel) }}
@@ -65,7 +75,7 @@ export function InvoiceScanViewfinder({ active, onScan, busyLabel }: InvoiceScan
             <View style={[styles.corner, styles.bottomRight]} />
           </View>
           <Typography variant="bodyMStrong" color="textOnNavy" align="center">
-            운송장 바코드를 사각형 안에 맞춰주세요
+            {guide}
           </Typography>
           <View style={styles.badge}>
             {busyLabel ? (
