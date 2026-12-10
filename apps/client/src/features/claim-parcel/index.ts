@@ -10,4 +10,3 @@ export {
   type InvoiceScanViewfinderProps,
 } from './ui/invoice-scan-viewfinder';
 export { ScannedParcelCard, type ScannedParcelCardProps } from './ui/scanned-parcel-card';
-export { ScannerHero, type ScannerHeroProps } from './ui/scanner-hero';
