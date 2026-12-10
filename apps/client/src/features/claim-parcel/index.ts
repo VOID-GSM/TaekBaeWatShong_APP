@@ -1,6 +1,7 @@
 export {
   CLAIM_RESULT_DURATION_MS,
   type ClaimResult,
+  SAME_BARCODE_COOLDOWN_MS,
   useClaimParcelByScan,
 } from './model/use-claim-parcel-by-scan';
 export { ClaimResultToast, type ClaimResultToastProps } from './ui/claim-result-toast';
