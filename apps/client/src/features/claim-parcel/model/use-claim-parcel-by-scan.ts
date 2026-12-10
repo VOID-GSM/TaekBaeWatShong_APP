@@ -40,6 +40,8 @@ export function useClaimParcelByScan() {
   const [isLookingUp, setLookingUp] = useState(false);
   const [result, setResult] = useState<ClaimResult | null>(null);
   const lookupIdRef = useRef(0);
+  /** 확인 카드를 마지막으로 띄운 조회 */
+  const cardLookupIdRef = useRef(0);
   const resultIdRef = useRef(0);
   const claimingRef = useRef(false);
   // 요청 중에 다른 탭으로 가도 요청은 끝까지 간다 — 사라진 화면의 상태를 바꾸지 않게 한다.
@@ -105,8 +107,12 @@ export function useClaimParcelByScan() {
 
         const parcel = parcels.find((item) => item.invoiceNumber === invoiceNumber);
         // 회수할 수 있는 내 택배를 찾았으면 뒤이어 다른 바코드가 잡혔어도 카드에 올린다.
+        // 다만 늦게 도착한 앞선 조회가 더 나중 조회의 카드를 덮지는 않게 한다.
         if (parcel?.status === 'ARRIVED') {
-          setScanned(parcel);
+          if (lookupId > cardLookupIdRef.current) {
+            cardLookupIdRef.current = lookupId;
+            setScanned(parcel);
+          }
           return;
         }
         if (lookupId !== lookupIdRef.current) return;
