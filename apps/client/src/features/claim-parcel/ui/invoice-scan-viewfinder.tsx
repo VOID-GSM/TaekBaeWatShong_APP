@@ -17,9 +17,11 @@ export interface InvoiceScanViewfinderProps {
 
 /**
  * 택배사 운송장에 쓰이는 1차원 바코드.
- * 상자에 함께 붙은 상품 바코드(EAN·UPC·ITF-14)는 자릿수가 운송장과 겹쳐 잘못 읽히므로 받지 않는다.
+ * - `itf14`: 숫자 운송장을 ITF(Interleaved 2 of 5)로 찍는 택배사가 있어 받는다. iOS·Android 모두 14자리 고정이 아닌
+ *   ITF 전체를 읽는다. 외박스의 ITF-14 상품 코드가 함께 읽혀도 '내 택배 목록에 있는지' 조회에서 걸러진다.
+ * - 상자에 붙은 상품 바코드(EAN·UPC)는 운송장에 쓰이지 않고 자릿수가 겹쳐 잘못 조회되므로 받지 않는다.
  */
-const INVOICE_BARCODE_TYPES: BarcodeType[] = ['code128', 'code39', 'code93', 'codabar'];
+const INVOICE_BARCODE_TYPES: BarcodeType[] = ['code128', 'code39', 'code93', 'codabar', 'itf14'];
 
 /** 운송장 바코드 인식 카메라. 권한이 없으면 같은 자리에 권한 안내를 보여 준다. */
 export function InvoiceScanViewfinder({
