@@ -76,6 +76,14 @@ export const size = {
   /** 회수 화면 스캐너 안내 원형 아이콘 (지름 72, 안쪽 아이콘 36) */
   scannerIcon: 72,
   scannerIconGlyph: 36,
+  /**
+   * 회수 화면 운송장 바코드 카메라. 뷰파인더 높이, 바코드를 맞출 가로로 긴 사각형, 모서리 선 길이.
+   * 시안에 없는 요소 — 디자이너 확인 필요.
+   */
+  scanViewfinder: 300,
+  scanFrameWidth: 260,
+  scanFrameHeight: 120,
+  scanCorner: 24,
   /** 회수 확인 카드(C8)의 체크 원 지름과 '회수 완료 처리' 버튼 높이 */
   resultCheck: 48,
   resultCheckGlyph: 26,
@@ -97,7 +105,12 @@ export const size = {
 export const opacity = { pressed: 0.85, disabled: 0.6 } as const;
 
 /** 테두리 두께 */
-export const borderWidth = { thin: 1, thick: 2 } as const;
+export const borderWidth = {
+  thin: 1,
+  thick: 2,
+  /** 바코드 카메라 사각형 모서리 선 */
+  scanCorner: 4,
+} as const;
 
 export const motion = { fast: 150, normal: 250, slow: 400 } as const;
 
