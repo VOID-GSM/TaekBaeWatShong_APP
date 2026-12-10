@@ -10,6 +10,7 @@ import { QueryClient, QueryClientProvider, useMutation } from '@tanstack/react-q
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { useEffect as ReactUseEffect } from 'react';
 import type * as ReactNative from 'react-native';
+import { AppState, type AppStateStatus } from 'react-native';
 
 import { SAME_BARCODE_COOLDOWN_MS } from '@/features/claim-parcel';
 
@@ -42,13 +43,14 @@ jest.mock('expo-router', () => {
 type MockPermission = { granted: boolean; canAskAgain: boolean } | null;
 let mockPermission: MockPermission = { granted: true, canAskAgain: true };
 const mockRequestPermission = jest.fn();
+const mockGetPermission = jest.fn();
 
 // 카메라는 네이티브 뷰라 View 로 바꾸고, 바코드 인식은 onBarcodeScanned 를 직접 불러 흉내 낸다.
 jest.mock('expo-camera', () => {
   const { View } = jest.requireActual<typeof ReactNative>('react-native');
   return {
     CameraView: (props: object) => <View {...props} />,
-    useCameraPermissions: () => [mockPermission, mockRequestPermission],
+    useCameraPermissions: () => [mockPermission, mockRequestPermission, mockGetPermission],
   };
 });
 
@@ -99,6 +101,7 @@ describe('ParcelPickupPage', () => {
   beforeEach(() => {
     mockPermission = { granted: true, canAskAgain: true };
     mockRequestPermission.mockReset();
+    mockGetPermission.mockReset();
     claimParcel.mockReset();
     mockFetchMine.mockReset();
     mockFetchMine.mockImplementation(async (params) =>
@@ -379,6 +382,26 @@ describe('ParcelPickupPage', () => {
 
       expect(mockRequestPermission).not.toHaveBeenCalled();
       expect(screen.getByRole('button', { name: '설정 열기' })).toBeOnTheScreen();
+    });
+
+    it('설정에 다녀와 앱으로 돌아오면 권한을 다시 읽는다', async () => {
+      const listeners: ((state: AppStateStatus) => void)[] = [];
+      const addListener = jest
+        .spyOn(AppState, 'addEventListener')
+        .mockImplementation((type, listener) => {
+          if (type === 'change') listeners.push(listener as (state: AppStateStatus) => void);
+          return { remove: jest.fn() };
+        });
+      try {
+        mockPermission = { granted: false, canAskAgain: false };
+        await renderPage();
+
+        await act(async () => listeners.forEach((listener) => listener('active')));
+
+        expect(mockGetPermission).toHaveBeenCalled();
+      } finally {
+        addListener.mockRestore();
+      }
     });
   });
 });

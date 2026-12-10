@@ -1,6 +1,6 @@
 import { type BarcodeType, CameraView, useCameraPermissions } from 'expo-camera';
 import { useEffect, useRef } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { AppState, Linking, StyleSheet, View } from 'react-native';
 
 import { Badge, Button, makeStyles, Typography } from '@/shared/ui';
 
@@ -29,7 +29,7 @@ export function InvoiceScanViewfinder({
   paused = false,
 }: InvoiceScanViewfinderProps) {
   const styles = useStyles();
-  const [permission, requestPermission] = useCameraPermissions();
+  const [permission, requestPermission, getPermission] = useCameraPermissions();
   const requestedRef = useRef(false);
   const granted = permission?.granted === true;
   const canAskAgain = permission?.canAskAgain !== false;
@@ -43,6 +43,16 @@ export function InvoiceScanViewfinder({
     requestedRef.current = true;
     void requestPermission();
   }, [active, permission, granted, canAskAgain, requestPermission]);
+
+  // 훅은 마운트할 때만 권한을 읽는데 탭 화면은 언마운트되지 않는다.
+  // '설정 열기'로 권한을 허용하고 돌아오면 다시 읽는다 — Android 는 허용할 때 앱을 다시 띄우지 않는다.
+  useEffect(() => {
+    if (granted) return;
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void getPermission();
+    });
+    return () => subscription.remove();
+  }, [granted, getPermission]);
 
   return (
     <View
