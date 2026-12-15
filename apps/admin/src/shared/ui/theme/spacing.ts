@@ -53,10 +53,9 @@ export const size = {
   /** 카드 안 버튼 높이 */
   buttonS: 40,
   /** 화면에서 띄운 하단 탭 바(캡슐) 높이. 시안에 없는 값 — 디자이너 확인 필요. */
-  tabBar: 64,
-  /** 하단 탭 바 항목의 알약 모양 배경. 누름 영역 44 를 맞추려고 시안(30)보다 키웠다. */
-  tabPillWidth: 56,
-  tabPillHeight: 44,
+  tabBar: 62,
+  /** 하단 탭 바에서 선택된 항목 뒤 알약. 가로는 칸 너비를 채운다. */
+  tabPillHeight: 50,
   /** 탭·세그먼트처럼 글자만 있는 누름 영역의 최소 높이 (iOS 권장 44) */
   touchTarget: 44,
   /** 안내 상자 아이콘 */
@@ -75,6 +74,8 @@ export const size = {
   parcelRow: 80,
   /** 구역 문자 상자 */
   zoneLetter: 40,
+  /** 방치 순위 숫자 원 */
+  rankBadge: 28,
   /** 목록·상태 카드(로딩·에러·빈 상태)의 최소 높이. 시안 없음 — 임의 값. */
   statusCard: 120,
   /** 말풍선 옆 상대 아바타. 시안에 없는 요소 — 디자이너 확인 필요. */
@@ -82,17 +83,19 @@ export const size = {
   /** 채팅방 헤더 아바타 */
   avatarM: 40,
   /** 채팅 목록 아바타 */
-  avatarL: 44,
+  avatarL: 52,
   /** 채팅 목록 카드 높이 */
-  chatListItem: 80,
+  chatListItem: 84,
   /** 채팅 목록의 안 읽음 개수 원 */
   unreadBadge: 20,
   /** 말풍선 최대 폭 */
   bubbleMaxWidth: 270,
   /** 채팅 입력칸·전송 버튼 높이 */
-  chatInput: 44,
+  chatInput: 48,
+  /** 입력칸 안 전송 버튼 */
+  chatSend: 36,
   /** 전송 아이콘 */
-  iconSend: 20,
+  iconSend: 18,
   /** 택배 스캔 결과 카드 최소 높이 — 결과가 바뀌어도 아래 요소가 덜 움직이게. 디자이너 확인 필요 */
   arrivalResult: 140,
   /** 이 너비 이상이면 택배 스캔 화면을 두 칸으로 나눈다 (태블릿·노트북). */
@@ -100,6 +103,10 @@ export const size = {
   logoMark: 130,
   logoRing: 160,
   logoHalo: 220,
+  /** 로그인 화면 마스코트 가로 크기 */
+  mascotHero: 220,
+  /** 빈 상태 안내 마스코트 가로 크기 */
+  mascotEmpty: 112,
 } as const;
 
 export const opacity = { pressed: 0.85, disabled: 0.6 } as const;
@@ -114,28 +121,29 @@ export const motion = { fast: 150, normal: 250, slow: 400 } as const;
  * 표현이 안 되므로 `boxShadow`(New Architecture, Android 9+)를 쓴다.
  */
 export const shadow = {
+  // 흰 화면 위 흰 카드라 1px 테두리 선(spread)으로 경계를 또렷하게 하고, 그림자는 옅게만 둔다.
   card: {
     boxShadow: [
-      { offsetX: 0, offsetY: 1, blurRadius: 3, spreadDistance: 0, color: 'rgba(15, 23, 41, 0.05)' },
+      { offsetX: 0, offsetY: 0, blurRadius: 0, spreadDistance: 1, color: 'rgba(24, 24, 27, 0.06)' },
       {
         offsetX: 0,
-        offsetY: 6,
-        blurRadius: 16,
-        spreadDistance: -4,
-        color: 'rgba(15, 23, 41, 0.04)',
+        offsetY: 8,
+        blurRadius: 20,
+        spreadDistance: -8,
+        color: 'rgba(24, 24, 27, 0.1)',
       },
     ],
   },
   /** 화면에서 띄운 하단 탭 바. 시안에 없는 값 — 디자이너 확인 필요. */
   floating: {
     boxShadow: [
-      { offsetX: 0, offsetY: 2, blurRadius: 6, spreadDistance: 0, color: 'rgba(15, 23, 41, 0.06)' },
+      { offsetX: 0, offsetY: 2, blurRadius: 6, spreadDistance: 0, color: 'rgba(24, 24, 27, 0.04)' },
       {
         offsetX: 0,
         offsetY: 10,
         blurRadius: 28,
         spreadDistance: -4,
-        color: 'rgba(15, 23, 41, 0.18)',
+        color: 'rgba(24, 24, 27, 0.1)',
       },
     ],
   },
@@ -147,7 +155,7 @@ export const shadow = {
         offsetY: 0,
         blurRadius: 12,
         spreadDistance: 2,
-        color: 'rgba(37, 99, 235, 0.9)',
+        color: 'rgba(251, 187, 124, 0.9)',
       },
     ],
   },
