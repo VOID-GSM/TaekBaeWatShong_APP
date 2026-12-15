@@ -7,14 +7,17 @@ import { formatRelativeTime } from './format';
 
 /** 학생생활안전부 관리자는 개인 이름 대신 부서 이름으로 보여 준다(시안 C11). */
 export const STAFF_NAME = '학생생활안전부';
+/** 서비스 개발팀(VOID) 계정의 화면 이름. */
+export const VOID_TEAM_NAME = 'VOID';
 
 /**
  * 학생생활안전부 관리자인지(`ADMIN` + `adminType` STAFF). 택배기사(`adminType` DRIVER)도 `ADMIN` 이라 유형으로 가른다.
  * `adminType` 필드가 없는(`undefined`) 응답은 관리자 유형이 생기기 전(SERVER#66 이전) 서버라 예전처럼 관리자를 담당자로 본다.
+ * VOID 팀 계정(`voidTeam`)도 `ADMIN`·`STAFF` 지만 학생생활안전부가 아니다.
  * `null` 은 유형이 지정되지 않은 관리자라 서버처럼 담당자로 보지 않는다.
  */
 export function isStaffPartner(partner: ChatPartner): boolean {
-  if (partner.role !== 'ADMIN') return false;
+  if (partner.role !== 'ADMIN' || partner.voidTeam) return false;
   return partner.adminType === 'STAFF' || partner.adminType === undefined;
 }
 
@@ -30,16 +33,22 @@ function toDate(value: string): Date {
   return localDateTimeToDate(value) ?? new Date(value);
 }
 
-/** 채팅 상대를 화면에 보일 이름·꼬리표로 바꾼다. */
-export function toPartnerDisplay(partner: ChatPartner): PartnerDisplay {
+/** 학생회 상담방(챗봇에서 학생회로 연결된 방)의 상대 꼬리표. 서로의 학번은 서버가 가린다. */
+export const COUNCIL_ROOM_LABEL = '학생회 상담';
+
+/**
+ * 채팅 상대를 화면에 보일 이름·꼬리표로 바꾼다.
+ * `roomType` 이 COUNCIL 이면 학번 대신 `학생회 상담` 꼬리표를 붙인다 — 한쪽이 관리자가 된 방은 관리자 규칙을 따른다.
+ */
+export function toPartnerDisplay(partner: ChatPartner, roomType?: string): PartnerDisplay {
   // 탈퇴한 상대는 서버가 준 이름("탈퇴한 사용자")만 보인다 — 관리자였어도 부서 이름으로 바꾸지 않는다.
   if (partner.withdrawn) {
     return { isStaff: false, name: partner.name, label: '', withdrawn: true, blocked: false };
   }
-  if (isStaffPartner(partner)) {
+  if (partner.voidTeam || isStaffPartner(partner)) {
     return {
       isStaff: true,
-      name: STAFF_NAME,
+      name: partner.voidTeam ? VOID_TEAM_NAME : STAFF_NAME,
       label: '',
       withdrawn: false,
       blocked: partner.blocked,
@@ -48,14 +57,17 @@ export function toPartnerDisplay(partner: ChatPartner): PartnerDisplay {
   return {
     isStaff: false,
     name: partner.name,
-    label: partner.studentNumber || (ROLE_LABEL[partner.role] ?? ''),
+    label:
+      roomType === 'COUNCIL'
+        ? COUNCIL_ROOM_LABEL
+        : partner.studentNumber || (ROLE_LABEL[partner.role] ?? ''),
     withdrawn: false,
     blocked: partner.blocked,
   };
 }
 
 export function toChatRoomSummary(room: ChatRoom, now: Date = new Date()): ChatRoomSummary {
-  const partner = toPartnerDisplay(room.partner);
+  const partner = toPartnerDisplay(room.partner, room.type);
   return {
     id: room.id,
     isStaff: partner.isStaff,

@@ -29,6 +29,23 @@ describe('toPartnerDisplay', () => {
     });
   });
 
+  it('VOID 계정은 학생생활안전부가 아니라 VOID 로 보여 준다', () => {
+    const voidTeam = { ...student, role: 'ADMIN', adminType: 'STAFF', voidTeam: true };
+    expect(toPartnerDisplay(voidTeam)).toMatchObject({ isStaff: true, name: 'VOID', label: '' });
+    // 학생생활안전부 문의 상대로도 고르지 않는다.
+    expect(isStaffPartner(voidTeam)).toBe(false);
+  });
+
+  it('학생회 상담방(COUNCIL)의 학생 상대는 학번 대신 학생회 상담 꼬리표를 붙인다', () => {
+    expect(toPartnerDisplay({ ...student, studentNumber: null }, 'COUNCIL').label).toBe(
+      '학생회 상담',
+    );
+    // 한쪽이 관리자가 된 학생회 방은 학생생활안전부 방처럼 보인다.
+    expect(
+      toPartnerDisplay({ ...student, role: 'ADMIN', adminType: 'STAFF' }, 'COUNCIL'),
+    ).toMatchObject({ isStaff: true, name: STAFF_NAME, label: '' });
+  });
+
   it('탈퇴한 상대는 서버 이름만 보이고, 관리자였어도 학생생활안전부로 바꾸지 않는다', () => {
     const withdrawn = { ...student, name: '탈퇴한 사용자', withdrawn: true, blocked: false };
     const expected = {
