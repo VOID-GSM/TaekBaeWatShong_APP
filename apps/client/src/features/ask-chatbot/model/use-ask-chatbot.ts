@@ -1,4 +1,9 @@
-import { ApiError, chatbotKeys, useSendChatbotMessageMutation } from '@taekbae/api';
+import {
+  API_TIMEOUT_CODE,
+  ApiError,
+  chatbotKeys,
+  useSendChatbotMessageMutation,
+} from '@taekbae/api';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -26,9 +31,7 @@ export interface AskChatbot {
 function toErrorMessage(error: unknown): string {
   if (!(error instanceof ApiError)) return error instanceof Error ? error.message : '';
   // 서버 문구가 없는 타임아웃은 질문이 처리 중일 수 있어 다시 확인하라고 안내한다.
-  if (error.status === undefined && error.message === '요청 시간이 초과되었습니다.') {
-    return TIMEOUT_MESSAGE;
-  }
+  if (error.status === undefined && error.code === API_TIMEOUT_CODE) return TIMEOUT_MESSAGE;
   return error.message;
 }
 

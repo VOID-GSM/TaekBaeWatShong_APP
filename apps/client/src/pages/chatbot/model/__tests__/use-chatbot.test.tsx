@@ -179,6 +179,27 @@ describe('챗봇 상담', () => {
     }
   });
 
+  it('답변이 시간 초과되면 잠시 뒤 다시 확인하라고 안내한다', async () => {
+    serve({
+      'GET /chatbot/sessions/active': () => ({ data: { session } }),
+      'GET /chatbot/sessions/1/messages': () => ({ data: { session, messages: [] } }),
+      'POST /chatbot/sessions/1/messages': (config) => {
+        throw new AxiosError('timeout of 30000ms exceeded', AxiosError.ECONNABORTED, config);
+      },
+    });
+    const { wrapper } = createWrapper();
+    const { result, unmount } = await renderHook(() => useChatbotScreen(), { wrapper });
+    await waitFor(() => expect(result.current.chatbot.isPending).toBe(false));
+
+    await act(async () => {
+      await expect(result.current.asker.ask('질문')).rejects.toThrow();
+    });
+    expect(result.current.asker.error).toBe(
+      '답변이 늦어지고 있어요. 잠시 뒤 대화를 다시 확인해 주세요.',
+    );
+    await unmount();
+  });
+
   it('담당자에게 연결하면 고친 요약을 보내고 연결된 채팅방을 캐시에 넣어 연다', async () => {
     serve({
       'GET /chatbot/sessions/active': () => ({ data: { session } }),
