@@ -43,7 +43,7 @@ export function ChatRoomHeader({ partner, onBack, onOpenMenu }: ChatRoomHeaderPr
       </Pressable>
       {partner && <ChatAvatar name={partner.name} isStaff={partner.isStaff} size="s" />}
       <Typography
-        variant="bodyMStrong"
+        variant="sectionTitle"
         numberOfLines={1}
         accessibilityRole="header"
         style={styles.name}
@@ -64,7 +64,7 @@ export function ChatRoomHeader({ partner, onBack, onOpenMenu }: ChatRoomHeaderPr
   );
 }
 
-const useStyles = makeStyles(({ borderWidth, colors, opacity, size, spacing }) => ({
+const useStyles = makeStyles(({ colors, opacity, size, spacing }) => ({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -73,9 +73,7 @@ const useStyles = makeStyles(({ borderWidth, colors, opacity, size, spacing }) =
     paddingVertical: spacing.md,
     paddingLeft: spacing.xs,
     paddingRight: spacing.lg,
-    borderBottomWidth: borderWidth.thin,
-    borderBottomColor: colors.borderDefault,
-    backgroundColor: colors.bgSurface,
+    backgroundColor: colors.bgApp,
   },
   back: {
     width: size.touchTarget,
