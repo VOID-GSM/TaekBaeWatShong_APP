@@ -1,9 +1,8 @@
 import { View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { SvgXml } from 'react-native-svg';
 
 import { infoSmallXml } from '@/shared/assets/info-small';
-import { makeStyles, Typography, useTheme } from '@/shared/ui';
+import { GlassScreen, makeStyles, Typography, useGlassHeader, useTheme } from '@/shared/ui';
 
 import { HomeHeader } from './home-header';
 
@@ -16,12 +15,12 @@ export const DRIVER_HOME_NOTICE =
  */
 export function DriverHome() {
   const styles = useStyles();
+  const glass = useGlassHeader();
   const { colors, size } = useTheme();
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top']}>
-      <HomeHeader />
-      <View style={styles.content}>
+    <GlassScreen style={styles.screen} glass={glass} header={<HomeHeader />}>
+      <View style={[styles.content, glass.contentStyle]}>
         <View style={styles.info}>
           <SvgXml
             xml={infoSmallXml}
@@ -34,13 +33,13 @@ export function DriverHome() {
           </Typography>
         </View>
       </View>
-    </SafeAreaView>
+    </GlassScreen>
   );
 }
 
 const useStyles = makeStyles(({ colors, radius, spacing }) => ({
   screen: { flex: 1, backgroundColor: colors.bgApp },
-  content: { paddingTop: spacing.sm, paddingHorizontal: spacing.lg },
+  content: { paddingTop: spacing.sm, paddingHorizontal: spacing.xl },
   info: {
     flexDirection: 'row',
     alignItems: 'center',
