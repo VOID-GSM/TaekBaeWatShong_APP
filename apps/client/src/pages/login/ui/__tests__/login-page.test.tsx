@@ -9,7 +9,7 @@ jest.mock('@/features/auth', () => ({
   useAuthStore: jest.requireActual('@/features/auth/model/auth-store').useAuthStore,
 }));
 
-const BUTTON_LABEL = 'DataGSM으로 계속하기';
+const BUTTON_LABEL = 'DataGSM으로 시작하기';
 
 // 캐시가 없는 첫 실행에서는 첫 렌더가 RN 모듈을 지연 로드하느라 기본 5초를 넘길 수 있다.
 jest.setTimeout(10_000);
