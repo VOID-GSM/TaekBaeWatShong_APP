@@ -1,26 +1,40 @@
 import type { ApiError } from '@taekbae/api';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useOverdueRanking } from '@/entities/parcel';
 import { useZoneShelves } from '@/entities/zone';
 import { useGoBack } from '@/shared/hooks';
-import { Button, Card, makeStyles, ScreenHeader, Typography, useTheme } from '@/shared/ui';
+import {
+  Button,
+  Card,
+  GlassScreen,
+  makeStyles,
+  ScreenHeader,
+  Typography,
+  useGlassHeader,
+  useTheme,
+} from '@/shared/ui';
 import { OverdueRankingSection } from '@/widgets/overdue-ranking';
 import { ZoneMapCard } from '@/widgets/zone-map';
 
 /** 택배 약도·방치자 — 홈 상단 "택배 약도 확인하기"에서 들어온다. */
 export function ZonePage() {
   const styles = useStyles();
+  const glass = useGlassHeader();
   const goBack = useGoBack();
   const zone = useZoneShelves();
   const ranking = useOverdueRanking();
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top']}>
-      <ScreenHeader title="택배 약도 · 방치자" onBack={goBack} />
-
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+    <GlassScreen
+      style={styles.screen}
+      glass={glass}
+      header={<ScreenHeader title="보관 구역 · 방치자" onBack={goBack} />}
+    >
+      <ScrollView
+        contentContainerStyle={[styles.content, glass.contentStyle]}
+        showsVerticalScrollIndicator={false}
+      >
         {/* 두 API 는 따로 실패할 수 있어 섹션마다 로딩·에러를 보여준다. 재조회 실패 시엔 기존 데이터를 유지한다. */}
         {zone.shelves ? (
           <ZoneMapCard leftShelf={zone.shelves.leftShelf} rightShelf={zone.shelves.rightShelf} />
@@ -44,7 +58,7 @@ export function ZonePage() {
           />
         )}
       </ScrollView>
-    </SafeAreaView>
+    </GlassScreen>
   );
 }
 
@@ -85,7 +99,7 @@ const useStyles = makeStyles(({ colors, spacing }) => ({
     gap: spacing.lg,
     paddingTop: spacing.sm,
     paddingBottom: spacing.lg,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.xl,
   },
   status: { alignItems: 'center', justifyContent: 'center', minHeight: 120 },
   statusMessage: { alignItems: 'center', gap: spacing.sm },

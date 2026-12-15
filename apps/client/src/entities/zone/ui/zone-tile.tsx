@@ -1,63 +1,54 @@
 import { View } from 'react-native';
 
-import { BrandSurface, makeStyles, Typography } from '@/shared/ui';
+import { makeStyles, Typography } from '@/shared/ui';
 
 import type { Zone } from '../model/zone';
 
-/** 보관 수가 0 이면 비활성(회색) 타일로 보인다. */
+/** 구역 한 칸. 보관 중인 택배가 있으면 글자 원을 주황색으로 채우고, 없으면 회색으로 둔다. */
 export function ZoneTile({ zone }: { zone: Zone }) {
   const styles = useStyles();
   const isEmpty = zone.count === 0;
-  const letter = (
-    <Typography variant="bodyMStrong" color="textOnBrand">
-      {zone.letter}
-    </Typography>
-  );
 
   return (
     <View
-      style={[styles.tile, isEmpty ? styles.tileEmpty : styles.tileActive]}
+      style={styles.tile}
       accessible
       accessibilityLabel={`${zone.letter}구역 보관 중 ${zone.count}개`}
     >
-      {isEmpty ? (
-        <View style={[styles.letterBox, styles.letterBoxEmpty]}>{letter}</View>
-      ) : (
-        <BrandSurface style={styles.letterBox}>{letter}</BrandSurface>
-      )}
-      <View style={styles.col}>
-        <Typography variant="bodyMStrong" color="textTertiary">
-          보관 중
-        </Typography>
-        <Typography variant="bodyMStrong" color={isEmpty ? 'textTertiary' : 'textPrimary'}>
-          {zone.count}개
+      <View style={[styles.letter, isEmpty ? styles.letterEmpty : styles.letterActive]}>
+        <Typography variant="bodyMStrong" color={isEmpty ? 'textTertiary' : 'textOnBrand'}>
+          {zone.letter}
         </Typography>
       </View>
+      <Typography
+        variant="bodyMStrong"
+        color={isEmpty ? 'textTertiary' : 'textPrimary'}
+        style={styles.count}
+      >
+        {zone.count}개
+      </Typography>
     </View>
   );
 }
 
-const useStyles = makeStyles(({ colors, radius, shadow, size, spacing }) => ({
+const useStyles = makeStyles(({ colors, radius, size, spacing }) => ({
   tile: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    paddingLeft: spacing.md,
+    padding: spacing.sm,
     paddingRight: spacing.lg,
-    paddingVertical: spacing.md,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    ...shadow.card,
+    borderRadius: radius.md,
+    backgroundColor: colors.bgSurface,
   },
-  tileActive: { backgroundColor: colors.bgSurface, borderColor: colors.borderBrand },
-  tileEmpty: { backgroundColor: colors.bgNeutralSoft, borderColor: 'transparent' },
-  letterBox: {
+  letter: {
     width: size.iconButton,
     height: size.iconButton,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
   },
-  letterBoxEmpty: { backgroundColor: colors.borderStrong },
-  col: { flex: 1 },
+  letterActive: { backgroundColor: colors.bgBrand },
+  letterEmpty: { backgroundColor: colors.bgNeutralSoft },
+  count: { flex: 1, textAlign: 'right' },
 }));

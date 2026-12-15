@@ -1,13 +1,19 @@
 import { useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { SvgXml } from 'react-native-svg';
 
 import { OverdueRankRow, useAdminParcelOverview } from '@/entities/parcel';
 import { useAssignedZones, useZoneAssignment } from '@/features/assign-parcel-zone';
-import { alertXml } from '@/shared/assets/alert';
 import { useBottomScrollInset, useGoBack } from '@/shared/hooks';
-import { Card, makeStyles, SectionStatus, TopBar, Typography, useTheme } from '@/shared/ui';
+import {
+  Card,
+  GlassScreen,
+  makeStyles,
+  SectionStatus,
+  TopBar,
+  Typography,
+  useGlassHeader,
+  useTheme,
+} from '@/shared/ui';
 import { ArrivedParcelRow } from '@/widgets/arrived-parcel-row';
 import { ZoneMapCard } from '@/widgets/zone-map';
 
@@ -17,8 +23,9 @@ import { ZoneMapCard } from '@/widgets/zone-map';
  */
 export function ZonePage() {
   const styles = useStyles();
+  const glass = useGlassHeader();
   const bottomInset = useBottomScrollInset();
-  const { colors, size } = useTheme();
+  const { colors } = useTheme();
   const goBack = useGoBack();
   const { overview, dataUpdatedAt, error, refetch } = useAdminParcelOverview();
   const { zoneOf, markAssigned } = useAssignedZones(dataUpdatedAt);
@@ -36,11 +43,14 @@ export function ZonePage() {
   };
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top']}>
-      <TopBar variant="title" title="구역 · 방치자" onBack={goBack} />
+    <GlassScreen
+      style={styles.screen}
+      glass={glass}
+      header={<TopBar variant="title" title="구역 · 방치자" onBack={goBack} />}
+    >
       <ScrollView
         testID="zone-scroll"
-        contentContainerStyle={[styles.content, bottomInset.contentStyle]}
+        contentContainerStyle={[styles.content, glass.contentStyle, bottomInset.contentStyle]}
         scrollIndicatorInsets={bottomInset.scrollIndicatorInsets}
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -67,7 +77,7 @@ export function ZonePage() {
             )}
             <ZoneMapCard zones={overview.zones} />
             <View style={styles.section}>
-              <Typography variant="headingH2" accessibilityRole="header">
+              <Typography variant="sectionTitle" accessibilityRole="header">
                 구역 미배정 택배 {unassigned.length}개
               </Typography>
               {unassigned.length === 0 ? (
@@ -88,13 +98,7 @@ export function ZonePage() {
               )}
             </View>
             <View style={styles.rankHeader}>
-              <SvgXml
-                xml={alertXml}
-                width={size.iconHeading}
-                height={size.iconHeading}
-                color={colors.textDanger}
-              />
-              <Typography variant="headingH2" accessibilityRole="header" style={styles.flex}>
+              <Typography variant="sectionTitle" accessibilityRole="header" style={styles.flex}>
                 택배 방치자 TOP 3
               </Typography>
               <Typography variant="caption" color="textTertiary">
@@ -106,26 +110,30 @@ export function ZonePage() {
                 방치된 택배가 없어요.
               </Typography>
             ) : (
-              overview.overdueTop.map((parcel, index) => (
-                <OverdueRankRow key={parcel.id} rank={index + 1} parcel={parcel} />
-              ))
+              <Card style={styles.ranks}>
+                {overview.overdueTop.map((parcel, index) => (
+                  <OverdueRankRow key={parcel.id} rank={index + 1} parcel={parcel} />
+                ))}
+              </Card>
             )}
           </>
         )}
       </ScrollView>
-    </SafeAreaView>
+    </GlassScreen>
   );
 }
 
 const useStyles = makeStyles(({ colors, spacing }) => ({
   screen: { flex: 1, backgroundColor: colors.bgApp },
   content: {
-    gap: spacing.lg,
+    gap: spacing.xl,
     paddingTop: spacing.sm,
     paddingBottom: spacing.lg,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.xl,
   },
   section: { gap: spacing.md },
   rankHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  // 행이 위아래 여백을 가져 카드 여백을 줄인다.
+  ranks: { paddingVertical: spacing.sm },
   flex: { flex: 1 },
 }));
