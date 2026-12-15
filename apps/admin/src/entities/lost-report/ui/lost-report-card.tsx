@@ -35,7 +35,9 @@ export function LostReportCard({ report, action }: LostReportCardProps) {
         >
           <Typography color="textBrand">{report.reporterName.slice(0, 1)}</Typography>
         </View>
-        <Typography style={styles.flex}>{formatReporter(report)}</Typography>
+        <Typography variant="bodyMStrong" style={styles.flex}>
+          {formatReporter(report)}
+        </Typography>
         <Badge label={badge.label} tone={badge.tone} />
       </View>
 
@@ -64,7 +66,7 @@ export function LostReportCard({ report, action }: LostReportCardProps) {
 const useStyles = makeStyles(({ colors, radius, shadow, size, spacing }) => ({
   card: {
     gap: spacing.md,
-    padding: spacing.lg,
+    padding: spacing.xl,
     borderRadius: radius.xl,
     backgroundColor: colors.bgSurface,
     ...shadow.card,
@@ -76,7 +78,7 @@ const useStyles = makeStyles(({ colors, radius, shadow, size, spacing }) => ({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.full,
-    backgroundColor: colors.bgBrandSoft,
+    backgroundColor: colors.bgBrandSofter,
   },
   flex: { flex: 1 },
   product: { gap: 2 },
@@ -84,6 +86,6 @@ const useStyles = makeStyles(({ colors, radius, shadow, size, spacing }) => ({
     gap: spacing.xs,
     padding: spacing.md,
     borderRadius: radius.md,
-    backgroundColor: colors.bgSubtle,
+    backgroundColor: colors.bgNeutralSoft,
   },
 }));

@@ -3,7 +3,7 @@ import { Controller } from 'react-hook-form';
 import { View } from 'react-native';
 
 import { PARCEL_CARRIERS } from '@/entities/parcel';
-import { Button, Chip, makeStyles, TextField, Typography } from '@/shared/ui';
+import { Button, Chip, makeStyles, Mascot, TextField, Typography, useTheme } from '@/shared/ui';
 
 import { ALIAS_MAX_LENGTH } from '../model/register-parcel-schema';
 import {
@@ -13,9 +13,10 @@ import {
 
 export type RegisterParcelFormProps = UseRegisterParcelFormOptions;
 
-/** 운송장 번호 · 택배사 · 상품명 입력 카드와 등록 버튼. 버튼은 화면 맨 아래에 붙는다. */
+/** 운송장 번호 · 택배사 · 상품명 입력과 등록 버튼. 버튼은 화면 맨 아래에 붙는다. */
 export function RegisterParcelForm({ onSuccess }: RegisterParcelFormProps) {
   const styles = useStyles();
+  const { size } = useTheme();
   const { form, submit, isSubmitting, submitError, registered, clearFeedback } =
     useRegisterParcelForm({
       onSuccess,
@@ -70,6 +71,7 @@ export function RegisterParcelForm({ onSuccess }: RegisterParcelFormProps) {
                     key={carrier}
                     label={carrier}
                     selected={field.value === carrier}
+                    style={styles.carrier}
                     onPress={() => {
                       clearFeedback();
                       field.onChange(carrier);
@@ -92,7 +94,6 @@ export function RegisterParcelForm({ onSuccess }: RegisterParcelFormProps) {
           render={({ field, fieldState }) => (
             <TextField
               label="상품명 (선택)"
-              helperText="내가 알아보기 쉬운 이름으로 저장돼요"
               value={field.value}
               onChangeText={(text) => {
                 clearFeedback();
@@ -124,23 +125,25 @@ export function RegisterParcelForm({ onSuccess }: RegisterParcelFormProps) {
       )}
       {/* 시안에 등록 완료 화면이 없어 버튼 위 문구로 알린다 — 디자이너 확인 필요. */}
       {registered !== null && (
-        <Typography
-          variant="bodyMStrong"
-          color="textBrand"
-          align="center"
-          accessibilityLiveRegion="polite"
-          accessibilityRole="alert"
-        >
-          {registered.alias === undefined
-            ? '택배를 등록했어요'
-            : `'${registered.alias}' 택배를 등록했어요`}
-        </Typography>
+        <View style={styles.done}>
+          <Mascot pose="cheer" width={size.mascotDone} />
+          <Typography
+            variant="bodyMStrong"
+            color="textBrandStrong"
+            style={styles.doneText}
+            accessibilityLiveRegion="polite"
+            accessibilityRole="alert"
+          >
+            {registered.alias === undefined
+              ? '택배를 등록했어요'
+              : `'${registered.alias}' 택배를 등록했어요`}
+          </Typography>
+        </View>
       )}
 
       <Button
         variant="brand"
         label="택배 등록하기"
-        labelVariant="bodyMStrong"
         loading={isSubmitting}
         style={styles.submit}
         onPress={submit}
@@ -149,18 +152,30 @@ export function RegisterParcelForm({ onSuccess }: RegisterParcelFormProps) {
   );
 }
 
-const useStyles = makeStyles(({ colors, radius, shadow, size, spacing }) => ({
+const useStyles = makeStyles(({ colors, radius, size, spacing }) => ({
   container: { flexGrow: 1, gap: spacing.lg },
-  card: {
-    gap: spacing.xl,
-    padding: spacing.xl,
-    borderRadius: radius.xl,
-    backgroundColor: colors.bgSurface,
-    ...shadow.card,
-  },
+  // 흰 화면 위에 입력칸을 바로 놓는다(카드로 한 번 더 감싸지 않는다).
+  card: { gap: spacing['3xl'], paddingTop: spacing.sm },
   field: { gap: spacing.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  // 한 줄에 세 칸씩, 남는 두 칸은 줄을 반씩 채워 하나만 떨어져 보이지 않게 한다.
+  carrier: {
+    flexGrow: 1,
+    flexBasis: '30%',
+    minHeight: size.touchTarget,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radius.md,
+  },
   spacer: { flexGrow: 1 },
-  // Figma 시안상 입력칸과 같은 높이(52)
-  submit: { height: size.field },
+  submit: { height: size.buttonL },
+  done: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.lg,
+    backgroundColor: colors.bgBrandSoft,
+  },
+  doneText: { flex: 1 },
 }));

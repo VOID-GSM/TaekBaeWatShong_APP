@@ -2,7 +2,6 @@ import { reportQueries } from '@taekbae/api';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
   getLostReportState,
@@ -11,7 +10,17 @@ import {
   type LostReportState,
 } from '@/entities/lost-report';
 import { useBottomScrollInset } from '@/shared/hooks';
-import { Badge, Button, makeStyles, TopBar, Typography, useTheme } from '@/shared/ui';
+import {
+  Badge,
+  Button,
+  EmptyState,
+  GlassScreen,
+  makeStyles,
+  TopBar,
+  Typography,
+  useGlassHeader,
+  useTheme,
+} from '@/shared/ui';
 
 export interface LostReportsPageProps {
   /** 카드의 채팅 버튼. 없으면 버튼을 눌러도 아무 일도 하지 않는다. */
@@ -36,6 +45,7 @@ export function LostReportsPage({
   chatError = null,
 }: LostReportsPageProps) {
   const styles = useStyles();
+  const glass = useGlassHeader();
   const bottomInset = useBottomScrollInset();
   const { colors } = useTheme();
   const { data: reports, error, isPending, refetch } = useQuery(reportQueries.adminList());
@@ -94,7 +104,7 @@ export function LostReportsPage({
         testID="lost-reports-list"
         data={reports}
         keyExtractor={(report) => String(report.id)}
-        contentContainerStyle={[styles.content, bottomInset.contentStyle]}
+        contentContainerStyle={[styles.content, glass.contentStyle, bottomInset.contentStyle]}
         scrollIndicatorInsets={bottomInset.scrollIndicatorInsets}
         refreshControl={
           <RefreshControl
@@ -118,13 +128,7 @@ export function LostReportsPage({
             )}
           </View>
         }
-        ListEmptyComponent={
-          <View style={styles.empty}>
-            <Typography color="textSecondary" align="center">
-              접수된 분실 신고가 없어요.
-            </Typography>
-          </View>
-        }
+        ListEmptyComponent={<EmptyState style={styles.empty} title="접수된 분실 신고가 없어요." />}
         renderItem={({ item, index }) => {
           const action = getChatAction(item, states[index] ?? getLostReportState(item));
 
@@ -153,10 +157,13 @@ export function LostReportsPage({
   };
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top']}>
-      <TopBar variant="title" title="분실 신고" />
+    <GlassScreen
+      style={styles.screen}
+      glass={glass}
+      header={<TopBar variant="title" title="분실 신고" />}
+    >
       {renderBody()}
-    </SafeAreaView>
+    </GlassScreen>
   );
 }
 
@@ -167,7 +174,7 @@ const useStyles = makeStyles(({ colors, spacing }) => ({
     gap: spacing.md,
     paddingTop: spacing.sm,
     paddingBottom: spacing.lg,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.xl,
   },
   header: { gap: spacing.sm },
   summary: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
