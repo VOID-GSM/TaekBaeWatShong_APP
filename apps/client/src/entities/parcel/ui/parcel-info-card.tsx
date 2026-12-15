@@ -29,25 +29,24 @@ export function ParcelInfoCard({
       accessibilityLabel={`${label}, ${alias}, ${deliveryCompany} 운송장 번호 ${formattedInvoiceNumber}`}
       style={[styles.card, style]}
     >
-      <Typography variant="bodyMStrong" color="textBrand">
+      <Typography variant="caption" color="textBrand">
         {label}
       </Typography>
-      <Typography variant="bodyMStrong" numberOfLines={1}>
+      <Typography variant="sectionTitle" numberOfLines={1}>
         {alias}
       </Typography>
-      <Typography variant="bodyMStrong" color="textSecondary" numberOfLines={1}>
+      <Typography color="textSecondary" numberOfLines={1}>
         {`${deliveryCompany} · ${formattedInvoiceNumber}`}
       </Typography>
     </View>
   );
 }
 
-const useStyles = makeStyles(({ colors, radius, shadow, spacing }) => ({
+const useStyles = makeStyles(({ colors, radius, spacing }) => ({
   card: {
-    padding: spacing.lg,
+    gap: spacing['2xs'],
+    padding: spacing.xl,
     borderRadius: radius.lg,
     backgroundColor: colors.bgBrandSoft,
-    // 배경(bgApp)과 색 차이가 작아 그림자로 카드를 띄운다.
-    ...shadow.brandRaised,
   },
 }));
