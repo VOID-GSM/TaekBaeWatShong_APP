@@ -10,6 +10,7 @@ export default function ChatListRoute() {
       onOpenRoom={(roomId) =>
         router.push({ pathname: '/chat/[roomId]', params: { roomId: String(roomId) } })
       }
+      onOpenChatbot={() => router.push('/chat/bot')}
     />
   );
 }
