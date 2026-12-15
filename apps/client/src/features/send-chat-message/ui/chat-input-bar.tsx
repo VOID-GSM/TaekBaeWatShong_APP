@@ -46,7 +46,8 @@ export function ChatInputBar({
       await onSend(trimmed);
     } catch {
       // 실패 문구는 화면이 보여 준다. 다시 보낼 수 있게 글을 되돌린다.
-      setText((current) => (current ? `${sentText}\n${current}` : sentText));
+      // TextInput 의 maxLength 는 타이핑만 막으므로 합친 글은 직접 자른다.
+      setText((current) => (current ? `${sentText}\n${current}`.slice(0, maxLength) : sentText));
     } finally {
       setIsSending(false);
     }
