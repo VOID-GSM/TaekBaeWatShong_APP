@@ -21,12 +21,20 @@ export interface HandoffTargetOption {
 export const HANDOFF_TARGET_OPTIONS: readonly HandoffTargetOption[] = [
   {
     value: 'STUDENT_AFFAIRS',
-    label: '학생생활안전부 김선주 선생님',
+    label: '학생생활안전부',
     description: '택배 분실·방치, 보관 문의',
   },
   { value: 'STUDENT_COUNCIL', label: '학생회', description: '이야기할 학생회 학생을 골라요' },
   { value: 'VOID_TEAM', label: 'VOID', description: '앱 오류·서비스 문의' },
 ];
+
+/** 연결 대상의 화면 이름. 학생생활안전부는 연결될 선생님이 정해져 있으면 이름까지 보인다. */
+export function getHandoffTargetLabel(
+  { value, label }: HandoffTargetOption,
+  staffName?: string,
+): string {
+  return value === 'STUDENT_AFFAIRS' && staffName ? `${label} ${staffName} 선생님` : label;
+}
 
 /** 서버가 준 문자열 중 알려진 연결 대상만 돌려준다. 모르는 값(서버에 새로 추가)은 undefined. */
 export function toHandoffTarget(

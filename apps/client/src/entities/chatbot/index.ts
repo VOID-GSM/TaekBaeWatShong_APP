@@ -8,6 +8,7 @@ export {
   CHATBOT_NAME,
   CHATBOT_PRIVACY_NOTICE,
   type ChatbotMessageView,
+  getHandoffTargetLabel,
   HANDOFF_TARGET_OPTIONS,
   type HandoffSuggestionView,
   type HandoffTargetOption,

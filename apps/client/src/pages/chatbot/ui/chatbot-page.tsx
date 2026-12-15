@@ -295,6 +295,7 @@ export function ChatbotPage({ onBack, onOpenRoom }: ChatbotPageProps) {
         visible={handoff.isOpen}
         target={handoff.target}
         onChangeTarget={handoff.setTarget}
+        staffName={handoff.staffName}
         council={handoff.council}
         canSubmit={handoff.canSubmit}
         summary={handoff.summary}

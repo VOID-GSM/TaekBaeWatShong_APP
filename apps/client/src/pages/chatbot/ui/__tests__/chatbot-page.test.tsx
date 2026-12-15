@@ -127,11 +127,14 @@ describe('ChatbotPage', () => {
     let body: unknown;
     serve({
       ...oldChat,
-      'GET /chatbot/handoff/assignees': () => ({
-        assignees: [
-          { id: 21, name: '김학생' },
-          { id: 22, name: '이학생' },
-        ],
+      'GET /chatbot/handoff/assignees': (config) => ({
+        assignees:
+          config.params.target === 'STUDENT_COUNCIL'
+            ? [
+                { id: 21, name: '김학생' },
+                { id: 22, name: '이학생' },
+              ]
+            : [],
       }),
       'POST /chatbot/sessions/1/handoff': (config) => {
         body = JSON.parse(String(config.data));
@@ -142,7 +145,7 @@ describe('ChatbotPage', () => {
     await screen.findByText('예전 답변');
     await fireEvent.press(screen.getByRole('button', { name: '담당자 연결' }));
 
-    expect(screen.getByText('학생생활안전부 김선주 선생님')).toBeOnTheScreen();
+    expect(screen.getByText('학생생활안전부')).toBeOnTheScreen();
     expect(screen.getByText('VOID')).toBeOnTheScreen();
     expect(screen.queryByRole('radio', { name: '이학생' })).toBeNull();
 
@@ -155,6 +158,56 @@ describe('ChatbotPage', () => {
 
     await waitFor(() => expect(onOpenRoom).toHaveBeenCalledWith(7));
     expect(body).toEqual({ target: 'STUDENT_COUNCIL', assigneeId: 22 });
+  });
+
+  it.each([
+    {
+      name: '한 명이면 이름을 보이고 그 선생님을 지정한다',
+      assignees: () => ({ assignees: [{ id: 31, name: '박선생' }] }),
+      label: '학생생활안전부 박선생 선생님',
+      expected: { target: 'STUDENT_AFFAIRS', assigneeId: 31 },
+    },
+    {
+      name: '여러 명이면 부서만 보이고 서버가 고르게 한다',
+      assignees: () => ({
+        assignees: [
+          { id: 31, name: '박선생' },
+          { id: 32, name: '최선생' },
+        ],
+      }),
+      label: '학생생활안전부',
+      expected: { target: 'STUDENT_AFFAIRS' },
+    },
+    {
+      name: '목록을 받지 못해도 부서만 보이고 연결할 수 있다',
+      assignees: () => {
+        throw new Error('network');
+      },
+      label: '학생생활안전부',
+      expected: { target: 'STUDENT_AFFAIRS' },
+    },
+  ])('학생생활안전부는 $name', async ({ assignees, label, expected }) => {
+    let body: unknown;
+    const served = jest.fn(assignees);
+    serve({
+      ...oldChat,
+      'GET /chatbot/handoff/assignees': served,
+      'POST /chatbot/sessions/1/handoff': (config) => {
+        body = JSON.parse(String(config.data));
+        return { session: session(1), room, alreadyHandedOff: false };
+      },
+    });
+    await renderPage();
+    await screen.findByText('예전 답변');
+    await fireEvent.press(screen.getByRole('button', { name: '담당자 연결' }));
+    await waitFor(() => expect(served).toHaveBeenCalled());
+
+    expect(await screen.findByText(label)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('radio', { name: /^학생생활안전부/ }));
+    await fireEvent.press(screen.getByRole('button', { name: '연결하기' }));
+
+    await waitFor(() => expect(onOpenRoom).toHaveBeenCalledWith(7));
+    expect(body).toEqual(expected);
   });
 
   it('담당자 연결 시트는 손잡이를 충분히 끌어 내리면 닫히고, 조금만 끌면 남는다', async () => {

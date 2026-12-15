@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { HANDOFF_TARGET_OPTIONS } from '@/entities/chatbot';
+import { getHandoffTargetLabel, HANDOFF_TARGET_OPTIONS } from '@/entities/chatbot';
 import { Button, Chip, makeStyles, motion, TextField, Typography, useTheme } from '@/shared/ui';
 
 import type { CouncilPicker } from '../model/use-handoff-chatbot';
@@ -23,6 +23,8 @@ export interface HandoffSheetProps {
   visible: boolean;
   target: ChatbotHandoffTarget | undefined;
   onChangeTarget: (target: ChatbotHandoffTarget) => void;
+  /** 학생생활안전부 선생님 이름. 정해지지 않았으면 부서 이름만 보인다. */
+  staffName: string | undefined;
   /** 학생회를 골랐을 때 보여 줄 학생 목록 */
   council: CouncilPicker | undefined;
   canSubmit: boolean;
@@ -47,6 +49,7 @@ export function HandoffSheet({
   visible,
   target,
   onChangeTarget,
+  staffName,
   council,
   canSubmit,
   summary,
@@ -127,11 +130,12 @@ export function HandoffSheet({
             <View accessibilityRole="radiogroup" style={styles.options}>
               {HANDOFF_TARGET_OPTIONS.map((option) => {
                 const selected = option.value === target;
+                const label = getHandoffTargetLabel(option, staffName);
                 return (
                   <Pressable
                     key={option.value}
                     accessibilityRole="radio"
-                    accessibilityLabel={`${option.label}, ${option.description}`}
+                    accessibilityLabel={`${label}, ${option.description}`}
                     accessibilityState={{ checked: selected, disabled: isSubmitting }}
                     disabled={isSubmitting}
                     onPress={() => onChangeTarget(option.value)}
@@ -145,7 +149,7 @@ export function HandoffSheet({
                       {selected && <View style={styles.radioDot} />}
                     </View>
                     <View style={styles.optionText}>
-                      <Typography variant="bodyMStrong">{option.label}</Typography>
+                      <Typography variant="bodyMStrong">{label}</Typography>
                       <Typography variant="caption" color="textSecondary">
                         {option.description}
                       </Typography>
