@@ -1,6 +1,6 @@
 import { Pressable, type PressableProps, View } from 'react-native';
 
-import { BrandSurface, makeStyles, Typography } from '@/shared/ui';
+import { makeStyles, Typography } from '@/shared/ui';
 
 import type { ChatRoomSummary } from '../model/chat-room';
 import { ChatAvatar } from './chat-avatar';
@@ -12,7 +12,7 @@ export interface ChatListItemProps extends Omit<PressableProps, 'children' | 'st
 /** 안 읽음 배지에 보여 줄 최대 개수. 넘으면 `99+`. */
 const MAX_UNREAD_LABEL = 99;
 
-/** 채팅 목록 카드 (관리자 앱 `ChatListItem` 과 같은 모양). */
+/** 채팅 목록 한 줄. 흰 화면 위 흰 카드다. */
 export function ChatListItem({ room, ...props }: ChatListItemProps) {
   const styles = useStyles();
   const title = room.partnerLabel ? `${room.partnerName} · ${room.partnerLabel}` : room.partnerName;
@@ -40,7 +40,7 @@ export function ChatListItem({ room, ...props }: ChatListItemProps) {
       {/* 이름·시각을 윗줄, 마지막 메시지·안 읽음 배지를 아랫줄에 두어 두 줄의 높이를 맞춘다. */}
       <View style={styles.texts}>
         <View style={styles.line}>
-          <Typography numberOfLines={1} style={styles.flex}>
+          <Typography variant="headingH2" numberOfLines={1} style={styles.flex}>
             {title}
           </Typography>
           {room.lastMessageAt !== null && (
@@ -52,7 +52,6 @@ export function ChatListItem({ room, ...props }: ChatListItemProps) {
         <View style={styles.line}>
           {/* 안 읽은 메시지가 있으면 마지막 메시지를 진하게 보여 준다. */}
           <Typography
-            variant="caption"
             color={hasUnread ? 'textPrimary' : 'textSecondary'}
             numberOfLines={1}
             style={styles.flex}
@@ -60,11 +59,11 @@ export function ChatListItem({ room, ...props }: ChatListItemProps) {
             {lastMessage}
           </Typography>
           {hasUnread && (
-            <BrandSurface style={styles.unread}>
+            <View style={styles.unread}>
               <Typography variant="caption" color="textOnBrand">
                 {unreadLabel}
               </Typography>
-            </BrandSurface>
+            </View>
           )}
         </View>
       </View>
@@ -94,5 +93,6 @@ const useStyles = makeStyles(({ colors, opacity, radius, shadow, size, spacing }
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.full,
+    backgroundColor: colors.bgBrand,
   },
 }));

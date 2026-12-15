@@ -23,14 +23,12 @@ export function ChatInputNotice({ message, style }: ChatInputNoticeProps) {
   );
 }
 
-const useStyles = makeStyles(({ borderWidth, colors, size, spacing }) => ({
+const useStyles = makeStyles(({ colors, size, spacing }) => ({
   container: {
     // 입력창(`ChatInputBar`)과 높이를 맞춰 바뀔 때 대화 목록이 출렁이지 않게 한다.
-    minHeight: size.chatInput + spacing.md * 2,
+    minHeight: size.chatInput + spacing.sm * 2,
     justifyContent: 'center',
     padding: spacing.md,
-    borderTopWidth: borderWidth.thin,
-    borderTopColor: colors.borderDefault,
-    backgroundColor: colors.bgSurface,
+    backgroundColor: colors.bgApp,
   },
 }));

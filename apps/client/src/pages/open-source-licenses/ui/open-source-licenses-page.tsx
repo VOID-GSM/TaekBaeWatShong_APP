@@ -1,15 +1,22 @@
 import { useRouter } from 'expo-router';
 import { useCallback } from 'react';
 import { FlatList, type ListRenderItem, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { OSS_LICENSES, type OssLicense } from '@/shared/constants';
 import { useBottomScrollInset, useGoBack } from '@/shared/hooks';
-import { ListRow, makeStyles, ScreenHeader, Typography } from '@/shared/ui';
+import {
+  GlassScreen,
+  ListRow,
+  makeStyles,
+  ScreenHeader,
+  Typography,
+  useGlassHeader,
+} from '@/shared/ui';
 
 /** 설정 → 오픈소스 라이선스 목록. 시안 없음 — 디자인 미대조. */
 export function OpenSourceLicensesPage() {
   const styles = useStyles();
+  const glass = useGlassHeader();
   const router = useRouter();
   const goBack = useGoBack();
   const bottomInset = useBottomScrollInset();
@@ -33,27 +40,25 @@ export function OpenSourceLicensesPage() {
   );
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top']}>
-      <ScreenHeader title="오픈소스 라이선스" onBack={goBack} />
+    <GlassScreen
+      style={styles.screen}
+      glass={glass}
+      header={<ScreenHeader title="오픈소스 라이선스" onBack={goBack} />}
+    >
       <FlatList
         data={OSS_LICENSES}
         keyExtractor={keyExtractor}
         renderItem={renderItem}
         ItemSeparatorComponent={Separator}
-        ListHeaderComponent={
-          <Typography variant="caption" color="textSecondary" style={styles.intro}>
-            이 앱은 아래 오픈소스 소프트웨어를 사용해요. 항목을 누르면 라이선스 전문을 볼 수 있어요.
-          </Typography>
-        }
         ListEmptyComponent={
           <Typography color="textTertiary" align="center">
             표시할 라이선스가 없어요.
           </Typography>
         }
-        contentContainerStyle={[styles.content, bottomInset.contentStyle]}
+        contentContainerStyle={[styles.content, glass.contentStyle, bottomInset.contentStyle]}
         scrollIndicatorInsets={bottomInset.scrollIndicatorInsets}
       />
-    </SafeAreaView>
+    </GlassScreen>
   );
 }
 
@@ -66,7 +71,7 @@ function Separator() {
 
 const useStyles = makeStyles(({ colors, spacing }) => ({
   screen: { flex: 1, backgroundColor: colors.bgApp },
-  content: { paddingTop: spacing.sm, paddingHorizontal: spacing.lg },
+  content: { paddingTop: spacing.sm, paddingHorizontal: spacing.xl },
   intro: { paddingHorizontal: spacing.xs, paddingBottom: spacing.md },
   separator: { height: spacing.xs },
 }));

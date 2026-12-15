@@ -7,7 +7,6 @@ import {
   RefreshControl,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
   NotificationItem,
@@ -16,11 +15,22 @@ import {
 } from '@/entities/notification';
 import { useReadNotification } from '@/features/read-notification';
 import { useBottomScrollInset, useGoBack } from '@/shared/hooks';
-import { Badge, Button, makeStyles, TopBar, Typography, useTheme } from '@/shared/ui';
+import {
+  Badge,
+  Button,
+  EmptyState,
+  GlassScreen,
+  makeStyles,
+  TopBar,
+  Typography,
+  useGlassHeader,
+  useTheme,
+} from '@/shared/ui';
 
 /** 내 알림 목록 — 홈의 알림 버튼에서 들어온다. 시안이 없어 사용자 앱 알림 화면과 같게 구성했다 — 디자인 미대조. */
 export function NotificationsPage() {
   const styles = useStyles();
+  const glass = useGlassHeader();
   const bottomInset = useBottomScrollInset();
   const goBack = useGoBack();
   const { colors } = useTheme();
@@ -92,7 +102,7 @@ export function NotificationsPage() {
         renderItem={renderItem}
         // 기준 시각이 바뀌면 데이터가 같아도 행을 다시 그려 상대 시각을 갱신한다.
         extraData={now}
-        contentContainerStyle={[styles.content, bottomInset.contentStyle]}
+        contentContainerStyle={[styles.content, glass.contentStyle, bottomInset.contentStyle]}
         scrollIndicatorInsets={bottomInset.scrollIndicatorInsets}
         onEndReached={() => {
           // 다음 페이지가 실패했으면 자동으로 다시 부르지 않는다 — footer 의 다시 시도로만 재요청한다.
@@ -128,13 +138,7 @@ export function NotificationsPage() {
             </View>
           ) : undefined
         }
-        ListEmptyComponent={
-          <View style={styles.empty}>
-            <Typography color="textSecondary" align="center">
-              아직 받은 알림이 없어요.
-            </Typography>
-          </View>
-        }
+        ListEmptyComponent={<EmptyState style={styles.empty} title="아직 받은 알림이 없어요." />}
         ListFooterComponent={
           isFetchingNextPage ? (
             <View style={styles.footer}>
@@ -165,10 +169,13 @@ export function NotificationsPage() {
   };
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top']}>
-      <TopBar title="알림" onBack={goBack} />
+    <GlassScreen
+      style={styles.screen}
+      glass={glass}
+      header={<TopBar title="알림" onBack={goBack} />}
+    >
       {renderBody()}
-    </SafeAreaView>
+    </GlassScreen>
   );
 }
 
@@ -191,10 +198,10 @@ const useStyles = makeStyles(({ colors, radius, spacing }) => ({
   screen: { flex: 1, backgroundColor: colors.bgApp },
   content: {
     flexGrow: 1,
-    gap: spacing.md,
-    paddingTop: spacing.sm,
+    gap: spacing.xs,
+    paddingTop: spacing.xs,
     paddingBottom: spacing.lg,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.sm,
   },
   header: { gap: spacing.md },
   refreshError: {
@@ -204,7 +211,7 @@ const useStyles = makeStyles(({ colors, radius, spacing }) => ({
     borderRadius: radius.md,
     backgroundColor: colors.bgDangerSoft,
   },
-  summary: { flexDirection: 'row' },
+  summary: { flexDirection: 'row', paddingHorizontal: spacing.md, paddingBottom: spacing.sm },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   message: { gap: spacing.sm, paddingHorizontal: spacing['2xl'] },
   retry: { marginTop: spacing.lg },

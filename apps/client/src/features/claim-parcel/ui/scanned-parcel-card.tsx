@@ -26,32 +26,28 @@ export function ScannedParcelCard({ parcel, isClaiming, onConfirm }: ScannedParc
           <Icon name="check" color="statusSuccess" size={size.resultCheckGlyph} />
         </View>
         <View style={styles.texts}>
-          <Typography variant="bodyMStrong" align="center" numberOfLines={1}>
+          <Typography variant="sectionTitle" align="center" numberOfLines={1}>
             {parcel.alias}
           </Typography>
-          <Typography variant="bodyMStrong" color="textSecondary" align="center" numberOfLines={1}>
+          <Typography color="textSecondary" align="center" numberOfLines={1}>
             {detail}
           </Typography>
         </View>
         <Button
           label="회수 완료 처리"
           variant="brand"
-          labelVariant="bodyMStrong"
           loading={isClaiming}
           onPress={onConfirm}
           style={styles.button}
         />
       </Card>
-      <Typography variant="bodyMStrong" color="textTertiary" align="center">
-        회수 완료하면 ‘가져간 택배’로 상태가 바뀌어요
-      </Typography>
     </Animated.View>
   );
 }
 
 const useStyles = makeStyles(({ colors, radius, size, spacing }) => ({
   wrapper: { gap: spacing.lg },
-  card: { alignItems: 'center', gap: spacing.mdPlus, padding: spacing.xl },
+  card: { alignItems: 'center', gap: spacing.lg, padding: spacing['2xl'] },
   check: {
     width: size.resultCheck,
     height: size.resultCheck,
@@ -61,5 +57,5 @@ const useStyles = makeStyles(({ colors, radius, size, spacing }) => ({
     backgroundColor: colors.bgSuccessSoft,
   },
   texts: { alignSelf: 'stretch', gap: spacing['2xs'] },
-  button: { height: size.buttonResult },
+  button: { height: size.buttonL },
 }));

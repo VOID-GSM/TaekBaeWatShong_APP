@@ -1,7 +1,7 @@
 import { Pressable, type PressableProps, View } from 'react-native';
 
 import { Icon, type IconName } from '../icon';
-import { borderWidth, makeStyles } from '../theme';
+import { borderWidth, makeStyles, useTheme } from '../theme';
 
 export interface IconButtonProps extends Omit<PressableProps, 'children' | 'style'> {
   icon: IconName;
@@ -13,9 +13,10 @@ export interface IconButtonProps extends Omit<PressableProps, 'children' | 'styl
   showDot?: boolean;
 }
 
-/** 흰 원형(40) 아이콘 버튼. 예: 홈 헤더의 알림 버튼. */
+/** 배경 없는 아이콘 버튼(터치 영역 40 + hitSlop). 예: 홈 헤더의 알림 버튼. */
 export function IconButton({ icon, showDot = false, ...props }: IconButtonProps) {
   const styles = useStyles();
+  const { size } = useTheme();
 
   return (
     <Pressable
@@ -24,7 +25,7 @@ export function IconButton({ icon, showDot = false, ...props }: IconButtonProps)
       {...props}
       style={({ pressed }) => [styles.container, pressed && styles.pressed]}
     >
-      <Icon name={icon} />
+      <Icon name={icon} size={size.iconL} />
       {showDot && <View testID="icon-button-dot" style={styles.dot} />}
     </Pressable>
   );
@@ -33,17 +34,15 @@ export function IconButton({ icon, showDot = false, ...props }: IconButtonProps)
 // 탭 바 점과 같은 크기: 지름 7 + 양쪽 흰 테두리
 const DOT_SIZE = 7 + borderWidth.thick * 2;
 
-const useStyles = makeStyles(({ colors, opacity, radius, shadow, size, spacing }) => ({
+const useStyles = makeStyles(({ colors, opacity, radius, size, spacing }) => ({
   container: {
     width: size.iconButton,
     height: size.iconButton,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.full,
-    backgroundColor: colors.bgSurface,
-    ...shadow.card,
   },
-  // 시안에 없는 요소 — 원 안쪽 오른쪽 위에 둔다(위치는 임의, 디자이너 확인 필요).
+  // 시안에 없는 요소 — 아이콘 오른쪽 위에 둔다(위치는 임의, 디자이너 확인 필요).
   dot: {
     position: 'absolute',
     top: spacing.xsPlus,
@@ -52,7 +51,7 @@ const useStyles = makeStyles(({ colors, opacity, radius, shadow, size, spacing }
     height: DOT_SIZE,
     borderRadius: radius.full,
     borderWidth: borderWidth.thick,
-    borderColor: colors.bgSurface,
+    borderColor: colors.bgApp,
     backgroundColor: colors.textDanger,
   },
   pressed: { opacity: opacity.pressed },

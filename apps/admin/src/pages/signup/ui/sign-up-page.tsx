@@ -37,9 +37,6 @@ export function SignUpPage({ onSubmit }: SignUpPageProps) {
             <Typography variant="titlePage" accessibilityRole="header">
               관리자 가입
             </Typography>
-            <Typography variant="bodyM" color="textSecondary">
-              이름만 입력하면 가입이 끝나요
-            </Typography>
           </View>
 
           <View style={styles.account}>
@@ -90,7 +87,7 @@ const useStyles = makeStyles(({ colors, radius, spacing }) => ({
     gap: spacing.xl,
     paddingTop: spacing.md,
     paddingBottom: spacing.lg,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.xl,
   },
   heading: { gap: spacing.xs },
   account: {
@@ -99,6 +96,6 @@ const useStyles = makeStyles(({ colors, radius, spacing }) => ({
     gap: spacing.md,
     padding: spacing.md,
     borderRadius: radius.lg,
-    backgroundColor: colors.bgSurface,
+    backgroundColor: colors.bgNeutralSoft,
   },
 }));

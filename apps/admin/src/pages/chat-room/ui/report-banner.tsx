@@ -17,21 +17,22 @@ export function ReportBanner({ label }: { label: string }) {
         height={size.iconXs}
         color={colors.textDanger}
       />
-      <Typography variant="caption" color="textDanger" style={styles.text}>
+      <Typography variant="caption" color="textSecondary" style={styles.text}>
         {label}
       </Typography>
     </View>
   );
 }
 
-const useStyles = makeStyles(({ colors, radius, spacing }) => ({
+const useStyles = makeStyles(({ colors, radius, shadow, spacing }) => ({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
     padding: spacing.md,
     borderRadius: radius.md,
-    backgroundColor: colors.bgDangerSoft,
+    backgroundColor: colors.bgSurface,
+    ...shadow.card,
   },
   text: { flex: 1 },
 }));

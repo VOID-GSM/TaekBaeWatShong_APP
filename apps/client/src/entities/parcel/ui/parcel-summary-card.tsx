@@ -1,25 +1,33 @@
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { BrandSurface, makeStyles, Typography } from '@/shared/ui';
+import { makeStyles, Typography } from '@/shared/ui';
 
 import type { ParcelSummary } from '../model/parcel';
 
-export function ParcelSummaryCard({ summary }: { summary: ParcelSummary }) {
+export interface ParcelSummaryCardProps {
+  summary: ParcelSummary;
+  /** 카드 아래쪽에 둘 링크 등 */
+  footer?: ReactNode;
+}
+
+/** 홈 맨 위 요약 카드. 연한 살구 면 위에 전체 개수와 도착·방치 개수만 담백하게 보여 준다. */
+export function ParcelSummaryCard({ summary, footer }: ParcelSummaryCardProps) {
   const styles = useStyles();
 
   return (
-    <BrandSurface angle={161.08} style={styles.container}>
-      <View style={styles.total}>
-        <Typography variant="bodyM" color="textOnBrandMuted">
-          내 택배
-        </Typography>
-        <Typography variant="displayNumber" color="textOnBrand">
-          {summary.total}개
-        </Typography>
+    <View style={styles.container}>
+      <View style={styles.row}>
+        <View style={styles.total}>
+          <Typography color="textPrimary">전체</Typography>
+          <Typography variant="displayNumber">{summary.total}개</Typography>
+        </View>
+        <Stat value={summary.arrived} label="도착" />
+        <Stat value={summary.overdue} label="방치" />
       </View>
-      <Stat value={summary.arrived} label="도착" />
-      <Stat value={summary.overdue} label="방치" />
-    </BrandSurface>
+
+      {footer}
+    </View>
   );
 }
 
@@ -28,25 +36,24 @@ function Stat({ value, label }: { value: number; label: string }) {
 
   return (
     <View style={styles.stat} accessible accessibilityLabel={`${label} ${value}개`}>
-      <Typography variant="titlePage" color="textOnBrand">
+      <Typography color="textPrimary">{label}</Typography>
+      <Typography variant="titlePage" color="textPrimary" style={styles.value}>
         {value}
-      </Typography>
-      <Typography variant="caption" color="textOnBrandMuted">
-        {label}
       </Typography>
     </View>
   );
 }
 
-const useStyles = makeStyles(({ radius, spacing }) => ({
+const useStyles = makeStyles(({ colors, radius, spacing, typography }) => ({
   container: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.lg,
-    paddingHorizontal: spacing['2xl'],
-    paddingVertical: 22,
+    gap: spacing.xl,
+    padding: spacing['2xl'],
     borderRadius: radius['2xl'],
+    backgroundColor: colors.bgBrandSofter,
   },
-  total: { flex: 1, gap: spacing['2xs'] },
-  stat: { alignItems: 'center', gap: spacing['2xs'] },
+  row: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing['2xl'] },
+  total: { flex: 1 },
+  stat: { alignItems: 'center' },
+  // 전체 개수와 행간을 맞춰 라벨과 숫자의 줄이 나란하게 한다.
+  value: { lineHeight: typography.displayNumber.lineHeight },
 }));

@@ -204,7 +204,7 @@ describe('관리자 HomePage', () => {
     expect(await screen.findByLabelText('도착 3개')).toBeOnTheScreen();
     expect(await screen.findByLabelText('미도착 1개')).toBeOnTheScreen();
     expect(screen.getByLabelText('방치 경고 1개')).toBeOnTheScreen();
-    expect(screen.getByText('관리자님')).toBeOnTheScreen();
+    expect(screen.getByText('관리자')).toBeOnTheScreen();
     expect(screen.getByRole('tab', { name: '도착' })).toBeSelected();
 
     const invoices = screen.getAllByText(/^\d{4} \d{4} \d{4}$/).map((node) => node.props.children);
@@ -223,14 +223,13 @@ describe('관리자 HomePage', () => {
     expect(screen.queryByText('6041 2237 8890')).toBeNull();
   });
 
-  it('가져감 탭을 열 때 목록을 요청하고 안내와 삭제까지 남은 날을 보여준다', async () => {
+  it('가져감 탭을 열 때 목록을 요청하고 삭제까지 남은 날을 보여준다', async () => {
     await renderPage();
     await screen.findByLabelText('미도착 1개');
     expect(mockFetchAllParcels).not.toHaveBeenCalledWith({ status: 'CLAIMED' });
 
     await fireEvent.press(screen.getByRole('tab', { name: '가져감' }));
 
-    expect(screen.getByText('가져간 택배는 3일 동안만 목록에 표시돼요')).toBeOnTheScreen();
     expect(await screen.findByText('5567 3388 1102')).toBeOnTheScreen();
     expect(screen.getByText(/^정하윤 · .+ 회수$/)).toBeOnTheScreen();
     expect(screen.getByText('D-3 삭제')).toBeOnTheScreen();
@@ -397,7 +396,7 @@ describe('관리자 HomePage', () => {
     await renderPage();
 
     expect(await screen.findByText(DRIVER_HOME_NOTICE)).toBeOnTheScreen();
-    expect(screen.getByText('김기사님')).toBeOnTheScreen();
+    expect(screen.getByText('김기사')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: '설정' })).toBeOnTheScreen();
     expect(screen.queryByText('약도, 방치자 보기')).toBeNull();
     expect(screen.queryByTestId('admin-home-list')).toBeNull();

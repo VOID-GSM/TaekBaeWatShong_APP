@@ -21,10 +21,7 @@ export function ZonePicker({ value, onChange }: ZonePickerProps) {
   return (
     <View style={styles.container}>
       <View style={styles.titleRow}>
-        <Typography variant="bodyMStrong">보관 구역</Typography>
-        <Typography variant="caption" color="textSecondary">
-          고른 구역으로 함께 저장돼요
-        </Typography>
+        <Typography variant="sectionTitle">보관 구역</Typography>
       </View>
       <View style={styles.options} accessibilityRole="radiogroup" accessibilityLabel="보관 구역">
         {OPTIONS.map((option) => {
@@ -47,7 +44,7 @@ export function ZonePicker({ value, onChange }: ZonePickerProps) {
             >
               <Typography
                 variant="bodyMStrong"
-                color={selected ? 'textOnBrand' : 'textPrimary'}
+                color={selected ? 'textOnDark' : 'textPrimary'}
                 numberOfLines={1}
               >
                 {option.label}
@@ -69,13 +66,12 @@ const useStyles = makeStyles(({ colors, opacity, radius, size, spacing }) => ({
     minHeight: size.touchTarget,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.borderDefault,
+    flexGrow: 1,
     borderRadius: radius.md,
-    backgroundColor: colors.bgSurface,
+    backgroundColor: colors.bgNeutralSoft,
   },
-  optionWide: { paddingHorizontal: spacing.lg },
-  selected: { borderColor: colors.textBrand, backgroundColor: colors.textBrand },
+  optionWide: { flexBasis: '100%' },
+  // 색을 더하지 않고 먹색으로만 선택을 표시한다.
+  selected: { backgroundColor: colors.bgDark },
   pressed: { opacity: opacity.pressed },
 }));

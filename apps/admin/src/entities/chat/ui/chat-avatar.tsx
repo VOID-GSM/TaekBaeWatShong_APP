@@ -4,7 +4,7 @@ import { makeStyles, Typography } from '@/shared/ui';
 
 export interface ChatAvatarProps {
   name: string;
-  /** xs: 말풍선 옆(32), s: 채팅방 헤더(40), m: 채팅 목록(44) */
+  /** xs: 말풍선 옆(32), s: 채팅방 헤더(40), m: 채팅 목록(52) */
   size?: 'xs' | 's' | 'm';
 }
 
@@ -35,7 +35,7 @@ const useStyles = makeStyles(({ colors, radius, size }) => ({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.full,
-    backgroundColor: colors.bgBrandSoft,
+    backgroundColor: colors.bgBrandSofter,
   },
   xs: { width: size.avatarBubble, height: size.avatarBubble },
   s: { width: size.avatarM, height: size.avatarM },

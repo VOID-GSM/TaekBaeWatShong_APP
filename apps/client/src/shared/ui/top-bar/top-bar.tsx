@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { makeStyles } from '../theme';
@@ -5,32 +6,41 @@ import { Typography } from '../typography';
 
 export interface TopBarProps {
   title: string;
+  /** 제목 아래 한 줄 설명 */
+  subtitle?: string;
+  /** 제목 오른쪽에 둘 버튼 등 */
+  right?: ReactNode;
 }
 
-/** 화면 제목 바(높이 56). */
-export function TopBar({ title }: TopBarProps) {
+/** 탭 화면 맨 위 큰 제목(라지 타이틀) + 설명. */
+export function TopBar({ title, subtitle, right }: TopBarProps) {
   const styles = useStyles();
 
   return (
     <View style={styles.container}>
-      <Typography
-        variant="titlePage"
-        accessibilityRole="header"
-        numberOfLines={1}
-        style={styles.title}
-      >
-        {title}
-      </Typography>
+      <View style={styles.titles}>
+        <Typography variant="titlePage" accessibilityRole="header" numberOfLines={1}>
+          {title}
+        </Typography>
+        {subtitle !== undefined && (
+          <Typography color="textSecondary" numberOfLines={2}>
+            {subtitle}
+          </Typography>
+        )}
+      </View>
+      {right}
     </View>
   );
 }
 
-const useStyles = makeStyles(({ size, spacing }) => ({
+const useStyles = makeStyles(({ spacing }) => ({
   container: {
-    height: size.topBar,
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-end',
+    gap: spacing.sm,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.lg,
     paddingHorizontal: spacing.xl,
   },
-  title: { flex: 1 },
+  titles: { flex: 1, gap: spacing.xs },
 }));

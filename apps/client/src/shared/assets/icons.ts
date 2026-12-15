@@ -62,8 +62,8 @@ export const icons = {
 <circle id="Step dot" cx="5" cy="5" r="5" fill="url(#paint0_linear_0_126)"/>
 <defs>
 <linearGradient id="paint0_linear_0_126" x1="1.17223" y1="1.69823" x2="8.6865" y2="8.31079" gradientUnits="userSpaceOnUse">
-<stop stop-color="#4F5ED8"/>
-<stop offset="1" stop-color="#3A47BE"/>
+<stop stop-color="#FBBB7C"/>
+<stop offset="1" stop-color="#F2A35A"/>
 </linearGradient>
 </defs>
 </svg>`,
@@ -72,11 +72,11 @@ export const icons = {
     width: 22,
     height: 22,
     xml: `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
-<circle id="Step dot" cx="11" cy="11" r="9" fill="url(#paint0_linear_0_125)" stroke-width="4" stroke="#E1E5FF"/>
+<circle id="Step dot" cx="11" cy="11" r="9" fill="url(#paint0_linear_0_125)" stroke-width="4" stroke="#FFDCBD"/>
 <defs>
 <linearGradient id="paint0_linear_0_125" x1="5.64112" y1="6.37752" x2="16.1611" y2="15.6351" gradientUnits="userSpaceOnUse">
-<stop stop-color="#4F5ED8"/>
-<stop offset="1" stop-color="#3A47BE"/>
+<stop stop-color="#FBBB7C"/>
+<stop offset="1" stop-color="#F2A35A"/>
 </linearGradient>
 </defs>
 </svg>`,
@@ -85,7 +85,7 @@ export const icons = {
     width: 10,
     height: 10,
     xml: `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="10" height="10" viewBox="0 0 10 10" fill="none" xmlns="http://www.w3.org/2000/svg">
-<circle id="Step dot" cx="5" cy="5" r="5" fill="#CDD2E6"/>
+<circle id="Step dot" cx="5" cy="5" r="5" fill="#D2D2D9"/>
 </svg>`,
   },
   // 아래 아이콘은 시안에 없어 선택 메뉴·링크용으로 직접 그렸다.
@@ -95,6 +95,17 @@ export const icons = {
     height: 16,
     xml: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
 <path d="M4 6L8 10L12 6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>
+</svg>`,
+  },
+  // 배송중 택배. 시안 없음 — Lucide `truck` 모양.
+  truck: {
+    color: 'iconDefault',
+    width: 20,
+    height: 20,
+    xml: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2M15 18H9M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>
+<circle cx="17" cy="18" r="2" stroke-width="2" stroke="currentColor"/>
+<circle cx="7" cy="18" r="2" stroke-width="2" stroke="currentColor"/>
 </svg>`,
   },
   chevronRight: {

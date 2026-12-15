@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 
-import { BrandSurface, makeStyles, Typography } from '@/shared/ui';
+import { makeStyles, Typography } from '@/shared/ui';
 
 import { formatChatTime } from '../lib/format';
 import type { ChatBubbleItem } from '../model/chat';
@@ -16,12 +16,9 @@ export interface ChatBubbleProps {
   sender?: ChatBubbleSender;
 }
 
-// Figma 말풍선 채움 각도 (270×70 비율)
-const BUBBLE_GRADIENT_ANGLE = 166.46;
-
 /**
- * 내 메시지는 오른쪽 브랜드 그라디언트, 상대 메시지는 왼쪽 흰 말풍선.
- * 같은 사람의 연속 메시지는 간격을 좁히고, 보낸 사람 쪽 모서리를 이어 붙여 한 묶음처럼 보인다.
+ * 내 메시지는 오른쪽 주황색, 상대 메시지는 왼쪽 회색 말풍선.
+ * 같은 사람의 연속 메시지는 간격을 좁혀 한 묶음처럼 보인다.
  */
 export function ChatBubble({ item, sender }: ChatBubbleProps) {
   const styles = useStyles();
@@ -60,12 +57,11 @@ export function ChatBubble({ item, sender }: ChatBubbleProps) {
         style={[styles.row, styles.rowMine, !isFirstInGroup && styles.rowContinued]}
       >
         {meta}
-        <BrandSurface
-          angle={BUBBLE_GRADIENT_ANGLE}
-          style={[styles.bubble, styles.bubbleMine, !isFirstInGroup && styles.bubbleMineContinued]}
-        >
-          <Typography color="textOnBrand">{message.content}</Typography>
-        </BrandSurface>
+        <View style={[styles.bubble, styles.bubbleMine, isFirstInGroup && styles.bubbleMineFirst]}>
+          <Typography variant="bodyL" color="textOnBrand">
+            {message.content}
+          </Typography>
+        </View>
       </View>
     );
   }
@@ -91,13 +87,9 @@ export function ChatBubble({ item, sender }: ChatBubbleProps) {
         )}
         <View style={styles.otherLine}>
           <View
-            style={[
-              styles.bubble,
-              styles.bubbleOther,
-              !isFirstInGroup && styles.bubbleOtherContinued,
-            ]}
+            style={[styles.bubble, styles.bubbleOther, isFirstInGroup && styles.bubbleOtherFirst]}
           >
-            <Typography>{message.content}</Typography>
+            <Typography variant="bodyL">{message.content}</Typography>
           </View>
           {meta}
         </View>
@@ -106,7 +98,7 @@ export function ChatBubble({ item, sender }: ChatBubbleProps) {
   );
 }
 
-const useStyles = makeStyles(({ borderWidth, colors, radius, size, spacing }) => ({
+const useStyles = makeStyles(({ colors, radius, size, spacing }) => ({
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm, marginTop: spacing.lg },
   rowMine: { justifyContent: 'flex-end', alignItems: 'flex-end', gap: spacing.xs },
   // 같은 사람의 연속 메시지는 간격을 좁힌다.
@@ -119,20 +111,13 @@ const useStyles = makeStyles(({ borderWidth, colors, radius, size, spacing }) =>
   bubble: {
     flexShrink: 1,
     maxWidth: size.bubbleMaxWidth,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
+    paddingHorizontal: spacing.mdPlus,
+    paddingVertical: spacing.smPlus,
+    borderRadius: radius.lg,
   },
-  // 보낸 사람 쪽 아래 모서리(꼬리)는 작게 깎고, 묶음의 두 번째부터는 위 모서리도 깎아 앞 말풍선과 잇는다.
-  bubbleMine: { borderBottomLeftRadius: radius.lg, borderBottomRightRadius: radius.xs },
-  bubbleMineContinued: { borderTopRightRadius: radius.xs },
-  bubbleOther: {
-    borderBottomLeftRadius: radius.xs,
-    borderBottomRightRadius: radius.lg,
-    borderWidth: borderWidth.thin,
-    borderColor: colors.borderDefault,
-    backgroundColor: colors.bgSurface,
-  },
-  bubbleOtherContinued: { borderTopLeftRadius: radius.xs },
+  // 묶음의 첫 말풍선만 보낸 사람 쪽 위 모서리를 작게 깎아 꼬리처럼 보이게 한다.
+  bubbleMine: { backgroundColor: colors.bgBubbleMine },
+  bubbleMineFirst: { borderTopRightRadius: radius.xs },
+  bubbleOther: { backgroundColor: colors.bgNeutralSoft },
+  bubbleOtherFirst: { borderTopLeftRadius: radius.xs },
 }));

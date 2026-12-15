@@ -33,7 +33,12 @@ export function ScreenHeader({ title, onBack }: ScreenHeaderProps) {
           />
         </Pressable>
       )}
-      <Typography variant="bodyMStrong" align="center" numberOfLines={1} accessibilityRole="header">
+      <Typography
+        variant="sectionTitle"
+        align="center"
+        numberOfLines={1}
+        accessibilityRole="header"
+      >
         {title}
       </Typography>
     </View>

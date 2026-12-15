@@ -10,5 +10,5 @@ const statusBadge: Record<ParcelStatus, { label: string; tone: BadgeTone }> = {
 };
 
 export function ParcelStatusBadge({ status }: { status: ParcelStatus }) {
-  return <Badge {...statusBadge[status]} />;
+  return <Badge {...statusBadge[status]} size="s" />;
 }

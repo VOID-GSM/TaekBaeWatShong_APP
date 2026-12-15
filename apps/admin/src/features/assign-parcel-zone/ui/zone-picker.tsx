@@ -66,7 +66,7 @@ const useStyles = makeStyles(({ borderWidth, colors, opacity, radius, size, spac
     borderRadius: radius.md,
     backgroundColor: colors.bgSurface,
   },
-  selected: { borderColor: colors.bgBrandEnd, backgroundColor: colors.bgBrandEnd },
+  selected: { borderColor: colors.bgBrand, backgroundColor: colors.bgBrand },
   pressed: { opacity: opacity.pressed },
   disabled: { opacity: opacity.disabled },
 }));

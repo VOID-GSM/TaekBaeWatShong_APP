@@ -33,7 +33,7 @@ export function ChatRoomHeader({ name, title, subtitle, onBack }: ChatRoomHeader
       </Pressable>
       <ChatAvatar name={name} size="s" />
       <View style={styles.texts}>
-        <Typography numberOfLines={1} accessibilityRole="header">
+        <Typography variant="headingH2" numberOfLines={1} accessibilityRole="header">
           {title}
         </Typography>
         {subtitle !== undefined && (
@@ -46,7 +46,7 @@ export function ChatRoomHeader({ name, title, subtitle, onBack }: ChatRoomHeader
   );
 }
 
-const useStyles = makeStyles(({ borderWidth, colors, opacity, size, spacing }) => ({
+const useStyles = makeStyles(({ colors, opacity, size, spacing }) => ({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -54,9 +54,7 @@ const useStyles = makeStyles(({ borderWidth, colors, opacity, size, spacing }) =
     paddingVertical: spacing.smPlus,
     paddingLeft: spacing.sm,
     paddingRight: spacing.lg,
-    borderBottomWidth: borderWidth.thin,
-    borderBottomColor: colors.borderDefault,
-    backgroundColor: colors.bgSurface,
+    backgroundColor: colors.bgApp,
   },
   back: {
     width: size.iconButton,

@@ -54,9 +54,6 @@ export function IssueAdminInviteCodePanel() {
         <View style={styles.field}>
           <View style={styles.texts}>
             <Typography variant="bodyMStrong">관리자 유형</Typography>
-            <Typography variant="caption" color="textSecondary">
-              택배기사는 QR 기능만 쓸 수 있어요
-            </Typography>
           </View>
           <SegmentedControl
             options={ADMIN_TYPE_OPTIONS}
