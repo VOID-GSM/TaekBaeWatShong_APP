@@ -1,77 +1,75 @@
 import { useRouter } from 'expo-router';
 import { Pressable, View } from 'react-native';
+import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { OAuthLoginButtons, useAdminLogin } from '@/features/auth';
-import { Badge, LogoMark, makeStyles, Typography } from '@/shared/ui';
+import { BrandSurface, makeStyles, Mascot, motion, size, Typography } from '@/shared/ui';
 
 export function LoginPage() {
   const styles = useStyles();
   const router = useRouter();
   const { isLoading, pendingProvider, error, login } = useAdminLogin();
+  const reduceMotion = useReducedMotion();
+  const enter = (delay: number) =>
+    reduceMotion ? undefined : FadeInDown.duration(motion.slow).delay(delay);
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
-      <View style={styles.content}>
-        <View style={styles.halo}>
-          <LogoMark />
+    <BrandSurface tone="glow" angle={180} style={styles.screen}>
+      <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
+        <View style={styles.content}>
+          <Animated.View entering={enter(0)} style={styles.mascot}>
+            <Mascot pose="box" width={size.mascotHero} />
+          </Animated.View>
+          <Animated.View entering={enter(120)} style={styles.titles}>
+            <Typography variant="displayTitle" align="center" accessibilityRole="header">
+              {'택배왔숑 관리자,\n오늘도 반가워요'}
+            </Typography>
+          </Animated.View>
         </View>
-        <View style={styles.titles}>
-          <Badge label="ADMIN" />
-          <Typography variant="bodyM" color="textSecondary" align="center">
-            학생생활안전부 · VOID · 택배 기사님
-          </Typography>
-        </View>
-      </View>
 
-      <View style={styles.actions}>
-        <OAuthLoginButtons
-          onLogin={(provider) => login(provider)}
-          disabled={isLoading}
-          pendingProvider={pendingProvider}
-          error={error}
-          footer={
-            // 관리자로 처음 등록하는 사람은 초대 코드가 있어야 한다.
-            <Pressable
-              accessibilityRole="link"
-              accessibilityState={{ disabled: isLoading }}
-              disabled={isLoading}
-              onPress={() => router.push('/invite-code-login')}
-              style={({ pressed }) => [
-                styles.inviteLink,
-                pressed && styles.pressed,
-                isLoading && styles.disabled,
-              ]}
-            >
-              <Typography variant="bodyMStrong" color="textBrand">
-                초대 코드로 처음 등록하기
-              </Typography>
-            </Pressable>
-          }
-        />
-      </View>
-    </SafeAreaView>
+        <Animated.View entering={enter(240)} style={styles.actions}>
+          <OAuthLoginButtons
+            onLogin={(provider) => login(provider)}
+            disabled={isLoading}
+            pendingProvider={pendingProvider}
+            error={error}
+            footer={
+              // 관리자로 처음 등록하는 사람은 초대 코드가 있어야 한다.
+              <Pressable
+                accessibilityRole="link"
+                accessibilityState={{ disabled: isLoading }}
+                disabled={isLoading}
+                onPress={() => router.push('/invite-code-login')}
+                style={({ pressed }) => [
+                  styles.inviteLink,
+                  pressed && styles.pressed,
+                  isLoading && styles.disabled,
+                ]}
+              >
+                <Typography variant="bodyMStrong" color="textBrand">
+                  초대 코드로 처음 등록하기
+                </Typography>
+              </Pressable>
+            }
+          />
+        </Animated.View>
+      </SafeAreaView>
+    </BrandSurface>
   );
 }
 
-const useStyles = makeStyles(({ colors, opacity, size, spacing }) => ({
-  screen: { flex: 1, backgroundColor: colors.bgSurface },
+const useStyles = makeStyles(({ opacity, size, spacing }) => ({
+  screen: { flex: 1 },
   content: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.xl,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.lg,
+    gap: spacing['3xl'],
     paddingHorizontal: spacing['2xl'],
   },
-  halo: {
-    width: size.logoHalo,
-    height: size.logoHalo,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  titles: { alignItems: 'center', gap: spacing.md },
+  titles: { alignItems: 'center', gap: spacing.sm },
+  mascot: { alignItems: 'center', gap: spacing.sm },
   inviteLink: {
     alignSelf: 'center',
     justifyContent: 'center',
@@ -81,8 +79,7 @@ const useStyles = makeStyles(({ colors, opacity, size, spacing }) => ({
   pressed: { opacity: opacity.pressed },
   disabled: { opacity: opacity.disabled },
   actions: {
-    paddingTop: spacing['3xl'],
-    paddingBottom: spacing['4xl'],
-    paddingHorizontal: spacing['2xl'],
+    paddingBottom: spacing.sm,
+    paddingHorizontal: spacing.xl,
   },
 }));
