@@ -1,6 +1,7 @@
 export * from './admin-invite';
 export * from './auth';
 export * from './chat';
+export * from './chatbot';
 export { api, type ApiConfig, ApiError, configureApi, createSessionExpiredError } from './client';
 export * from './device-token';
 export * from './driver';
