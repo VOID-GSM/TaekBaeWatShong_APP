@@ -38,6 +38,7 @@ const useStyles = makeStyles(({ colors, radius, size, spacing, typography }) => 
     height: size.field,
     paddingHorizontal: spacing.lg,
     paddingVertical: 0,
+    // 흰 화면 위 흰 입력칸. 에러일 때 테두리 색이 바뀐다.
     borderWidth: 1,
     borderColor: colors.borderDefault,
     borderRadius: radius.md,
