@@ -15,3 +15,8 @@ export function isStaffAdmin(user: Pick<AdminUser, 'adminType'> | null | undefin
   if (!user || user.adminType === undefined) return true;
   return user.adminType === 'STAFF';
 }
+
+/** 화면에 보여 줄 관리자 유형 이름 */
+export function adminRoleLabel(user: Pick<AdminUser, 'adminType'> | null | undefined): string {
+  return isStaffAdmin(user) ? '학생생활안전부' : '택배기사';
+}
