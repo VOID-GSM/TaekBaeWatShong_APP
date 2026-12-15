@@ -146,7 +146,13 @@ export function ChatbotPage({ onBack, onOpenRoom }: ChatbotPageProps) {
 
   const isAnswering = pendingQuestion !== null;
   // 질문 처리 중에 연결하면 대화가 엇갈리므로, 답변을 받은 뒤에 연결한다.
-  const canHandoff = !isPending && error === null && !isAnswering && !isStartingNew;
+  // 상담이 없으면(null) 연결할 때 새로 만들고, 이미 연결됐거나 닫힌 상담이면 막는다.
+  const canHandoff =
+    !isPending &&
+    error === null &&
+    !isAnswering &&
+    !isStartingNew &&
+    session?.handoffAvailable !== false;
 
   const footer = (
     <View>

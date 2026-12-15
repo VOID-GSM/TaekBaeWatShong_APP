@@ -123,6 +123,15 @@ describe('ChatbotPage', () => {
     await waitFor(() => expect(screen.getByLabelText('메시지 입력')).toHaveDisplayValue(''));
   });
 
+  it('담당자 연결을 요청할 수 없는 상담이면 연결 버튼을 막는다', async () => {
+    const closed = { ...session(1), status: 'HANDED_OFF', handoffAvailable: false };
+    serve({ ...oldChat, 'GET /chatbot/sessions/active': () => ({ session: closed }) });
+    await renderPage();
+    await screen.findByText('예전 답변');
+
+    expect(screen.getByRole('button', { name: '담당자 연결' })).toBeDisabled();
+  });
+
   it('학생회는 이야기할 학생을 골라야 연결되고, 고른 학생을 서버에 보낸다', async () => {
     let body: unknown;
     serve({
