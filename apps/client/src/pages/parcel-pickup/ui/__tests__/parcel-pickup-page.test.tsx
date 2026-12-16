@@ -7,8 +7,11 @@ import type {
   ParcelClaimResponse,
 } from '@taekbae/types';
 import { QueryClient, QueryClientProvider, useMutation } from '@tanstack/react-query';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { useEffect as ReactUseEffect } from 'react';
+import { AppState, type AppStateStatus, type View } from 'react-native';
+
+import { SAME_BARCODE_COOLDOWN_MS } from '@/features/claim-parcel';
 
 import { ParcelPickupPage } from '../parcel-pickup-page';
 
@@ -34,6 +37,20 @@ jest.mock('@taekbae/api', () => {
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<{ useEffect: typeof ReactUseEffect }>('react');
   return { useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]) };
+});
+
+type MockPermission = { granted: boolean; canAskAgain: boolean } | null;
+let mockPermission: MockPermission = { granted: true, canAskAgain: true };
+const mockRequestPermission = jest.fn();
+const mockGetPermission = jest.fn();
+
+// 카메라는 네이티브 뷰라 View 로 바꾸고, 바코드 인식은 onBarcodeScanned 를 직접 불러 흉내 낸다.
+jest.mock('expo-camera', () => {
+  const { View: MockView } = jest.requireActual<{ View: typeof View }>('react-native');
+  return {
+    CameraView: (props: object) => <MockView {...props} />,
+    useCameraPermissions: () => [mockPermission, mockRequestPermission, mockGetPermission],
+  };
 });
 
 jest.setTimeout(10_000);
@@ -69,18 +86,21 @@ function renderPage(claimed: Parcel[] = []) {
   );
 }
 
-const scanner = () => screen.getByTestId('barcode-scanner-input', { includeHiddenElements: true });
-
-/** 스캐너는 글자를 타이핑한 뒤 Enter 를 보낸다. */
-async function scan(value: string) {
-  await fireEvent.changeText(scanner(), value);
-  await fireEvent(scanner(), 'submitEditing');
+/** 카메라가 바코드 한 건을 읽는다. 같은 바코드면 실제 카메라처럼 연달아 여러 번 보낼 수 있다. */
+async function scan(data: string) {
+  await fireEvent(screen.getByTestId('invoice-camera'), 'barcodeScanned', {
+    type: 'code128',
+    data,
+  });
 }
 
 const CONFIRM = { name: '회수 완료 처리' };
 
 describe('ParcelPickupPage', () => {
   beforeEach(() => {
+    mockPermission = { granted: true, canAskAgain: true };
+    mockRequestPermission.mockReset();
+    mockGetPermission.mockReset();
     claimParcel.mockReset();
     mockFetchMine.mockReset();
     mockFetchMine.mockImplementation(async (params) =>
@@ -124,12 +144,111 @@ describe('ParcelPickupPage', () => {
     expect(screen.getByText('방금 회수한 택배')).toBeOnTheScreen();
   });
 
-  it('Enter 대신 줄바꿈을 보내는 스캐너도 한 건으로 받는다', async () => {
+  it('바코드 값을 숫자만 남긴 운송장 번호로 바꿔 조회한다', async () => {
     await renderPage();
 
-    await fireEvent.changeText(scanner(), '3388-1102-5567\n');
+    await scan('3388-1102-5567');
 
     expect(await screen.findByText('무선 이어폰')).toBeOnTheScreen();
+  });
+
+  it('카메라가 같은 바코드를 연달아 보내도 한 번만 조회한다', async () => {
+    await renderPage();
+
+    await scan('338811025567');
+    await scan('338811025567');
+    await scan('338811025567');
+
+    expect(await screen.findByText('무선 이어폰')).toBeOnTheScreen();
+    expect(mockFetchMine.mock.calls.filter(([params]) => !params.status)).toHaveLength(1);
+  });
+
+  it('바코드가 화면에서 벗어났다가 다시 잡히면 새로 조회한다', async () => {
+    const now = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
+    try {
+      mockFetchMine.mockImplementation(async (params) =>
+        params.status === 'CLAIMED' ? [] : [{ ...earphone, status: 'CLAIMED' }],
+      );
+      await renderPage();
+      await scan('338811025567');
+      expect(await screen.findByText('이미 회수한 택배예요.')).toBeOnTheScreen();
+
+      now.mockReturnValue(1_000_000 + SAME_BARCODE_COOLDOWN_MS);
+      await scan('338811025567');
+
+      await act(async () => {});
+      expect(mockFetchMine.mock.calls.filter(([params]) => !params.status)).toHaveLength(2);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
+  describe('확인 카드가 떠 있을 때', () => {
+    const charger: Parcel = { ...earphone, id: 8, invoiceNumber: '556677889900', alias: '충전기' };
+    const lookups = () => mockFetchMine.mock.calls.filter(([params]) => !params.status);
+
+    beforeEach(() => {
+      mockFetchMine.mockImplementation(async (params) =>
+        params.status === 'CLAIMED' ? [] : [earphone, charger],
+      );
+    });
+
+    it('다른 택배 라벨이 잡혀도 카드를 바꾸지 않는다', async () => {
+      await renderPage();
+      await scan('338811025567');
+      expect(await screen.findByText('무선 이어폰')).toBeOnTheScreen();
+
+      await scan('556677889900');
+      await act(async () => {});
+
+      expect(screen.getByText('무선 이어폰')).toBeOnTheScreen();
+      expect(screen.queryByText('충전기')).not.toBeOnTheScreen();
+      expect(lookups()).toHaveLength(1);
+      expect(screen.getByText('아래 택배를 처리하면 다음 택배를 스캔해요')).toBeOnTheScreen();
+    });
+
+    it('다른 택배 스캔하기를 누르면 카드를 닫고 다시 스캔한다', async () => {
+      await renderPage();
+      await scan('338811025567');
+
+      await fireEvent.press(await screen.findByRole('button', { name: '다른 택배 스캔하기' }));
+      expect(screen.queryByRole('button', CONFIRM)).not.toBeOnTheScreen();
+      await scan('556677889900');
+
+      expect(await screen.findByText('충전기')).toBeOnTheScreen();
+    });
+
+    it('회수 처리 중에는 카드를 닫을 수 없다', async () => {
+      claimParcel.mockReturnValue(new Promise(() => {}));
+      await renderPage();
+      await scan('338811025567');
+
+      await fireEvent.press(await screen.findByRole('button', CONFIRM));
+
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: '다른 택배 스캔하기' })).toBeDisabled(),
+      );
+    });
+
+    it('회수를 마친 뒤에도 계속 비추고 있는 라벨은 다시 조회하지 않는다', async () => {
+      claimParcel.mockResolvedValue({
+        id: 7,
+        invoiceNumber: '338811025567',
+        alias: '무선 이어폰',
+        status: 'CLAIMED',
+        message: '회수가 완료되었습니다!',
+      });
+      await renderPage();
+      await scan('338811025567');
+      await fireEvent.press(await screen.findByRole('button', CONFIRM));
+      expect(await screen.findByText('회수가 완료되었습니다!')).toBeOnTheScreen();
+
+      await scan('338811025567');
+      await act(async () => {});
+
+      expect(lookups()).toHaveLength(1);
+      expect(screen.queryByText('이미 회수한 택배예요.')).not.toBeOnTheScreen();
+    });
   });
 
   it('회수 요청이 거절되면 그 사유를 안내하고 카드는 남겨 둔다', async () => {
@@ -176,16 +295,44 @@ describe('ParcelPickupPage', () => {
     expect(screen.queryByRole('button', CONFIRM)).not.toBeOnTheScreen();
   });
 
-  it('운송장 바코드가 아니면 조회하지 않고 다시 스캔하라고 안내한다', async () => {
+  it('조회에 실패한 바코드는 계속 비추면 바로 다시 조회한다', async () => {
+    mockFetchMine.mockImplementation(async (params) =>
+      params.status === 'CLAIMED' ? [] : [earphone],
+    );
+    mockFetchMine.mockImplementationOnce(async () => {
+      throw new Error('네트워크 연결을 확인해 주세요.');
+    });
     await renderPage();
 
-    await scan('ABC12');
+    await scan('338811025567');
+    expect(await screen.findByText('네트워크 연결을 확인해 주세요.')).toBeOnTheScreen();
+    await scan('338811025567');
 
-    expect(mockFetchMine).not.toHaveBeenCalledWith({});
-    expect(screen.getByText('운송장 바코드가 아니에요. 다시 스캔해 주세요.')).toBeOnTheScreen();
+    expect(await screen.findByText('무선 이어폰')).toBeOnTheScreen();
   });
 
-  it('조회 중에 잘못된 바코드를 스캔하면 앞선 조회 결과는 반영하지 않는다', async () => {
+  it('운송장 번호보다 짧은 바코드는 조회하지도 안내하지도 않는다', async () => {
+    await renderPage();
+
+    await scan('2A15');
+
+    expect(mockFetchMine).not.toHaveBeenCalledWith({});
+    expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
+    expect(screen.getByText('방금 회수한 택배')).toBeOnTheScreen();
+  });
+
+  it('운송장 번호보다 긴 바코드는 조회하지 않고 읽지 못했다고 안내한다', async () => {
+    await renderPage();
+
+    await scan('1234567890123456');
+
+    expect(mockFetchMine).not.toHaveBeenCalledWith({});
+    expect(
+      screen.getByText('운송장 번호를 읽지 못했어요. 운송장 바코드를 비춰 주세요.'),
+    ).toBeOnTheScreen();
+  });
+
+  it('조회 중에 다른 바코드가 함께 잡혀도 찾은 택배는 확인 카드에 올린다', async () => {
     let resolveLookup: (parcels: Parcel[]) => void = () => {};
     mockFetchMine.mockImplementation((params) =>
       params.status === 'CLAIMED'
@@ -197,11 +344,11 @@ describe('ParcelPickupPage', () => {
     await renderPage();
     await scan('338811025567');
 
-    await scan('ABC12');
+    // 운송장의 분류 코드 같은 짧은 바코드
+    await scan('2A15');
     await act(async () => resolveLookup([earphone]));
 
-    expect(screen.getByText('운송장 바코드가 아니에요. 다시 스캔해 주세요.')).toBeOnTheScreen();
-    expect(screen.queryByRole('button', CONFIRM)).not.toBeOnTheScreen();
+    expect(await screen.findByRole('button', CONFIRM)).toBeOnTheScreen();
   });
 
   it('오늘 회수한 택배만 최근 회수 순으로 보여준다', async () => {
@@ -244,11 +391,43 @@ describe('ParcelPickupPage', () => {
     expect(screen.getByText('오늘 회수한 택배가 아직 없어요')).toBeOnTheScreen();
   });
 
-  it('스캐너 입력칸에 포커스가 있으면 연결됨으로 표시한다', async () => {
-    await renderPage();
+  describe('카메라 권한', () => {
+    it('권한이 없으면 화면을 열 때 바로 권한을 요청한다', async () => {
+      mockPermission = { granted: false, canAskAgain: true };
+      await renderPage();
 
-    await act(() => fireEvent(scanner(), 'focus'));
+      expect(mockRequestPermission).toHaveBeenCalledTimes(1);
+      expect(screen.queryByTestId('invoice-camera')).toBeNull();
+      expect(screen.getByText('카메라 권한이 필요해요')).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: '카메라 허용' })).toBeOnTheScreen();
+    });
 
-    expect(screen.getByText('스캐너 연결됨')).toBeOnTheScreen();
+    it('다시 물을 수 없으면 설정으로 안내한다', async () => {
+      mockPermission = { granted: false, canAskAgain: false };
+      await renderPage();
+
+      expect(mockRequestPermission).not.toHaveBeenCalled();
+      expect(screen.getByRole('button', { name: '설정 열기' })).toBeOnTheScreen();
+    });
+
+    it('설정에 다녀와 앱으로 돌아오면 권한을 다시 읽는다', async () => {
+      const listeners: ((state: AppStateStatus) => void)[] = [];
+      const addListener = jest
+        .spyOn(AppState, 'addEventListener')
+        .mockImplementation((type, listener) => {
+          if (type === 'change') listeners.push(listener as (state: AppStateStatus) => void);
+          return { remove: jest.fn() };
+        });
+      try {
+        mockPermission = { granted: false, canAskAgain: false };
+        await renderPage();
+
+        await act(async () => listeners.forEach((listener) => listener('active')));
+
+        expect(mockGetPermission).toHaveBeenCalled();
+      } finally {
+        addListener.mockRestore();
+      }
+    });
   });
 });
