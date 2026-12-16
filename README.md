@@ -227,6 +227,14 @@ scheme 은 빌드 variant 별로 다릅니다(한 Android 기기에 여러 varia
 
 로컬 서버(`localhost`)도 `.env` 의 `APP_VARIANT=development` 를 따르므로 development 값을 씁니다.
 
+앱과 서버의 scheme 이 다르면 로그인이 안 되므로, scheme 을 바꿀 때는 아래 순서로 전환합니다.
+
+1. 두 앱 `app.config.ts` 의 `version` 을 올려 머지합니다. 기존 빌드는 새 JS 를 OTA 로 받지 않아 이전 scheme 으로 계속 로그인됩니다.
+2. 바뀐 variant 를 새로 빌드해 테스터에게 배포합니다. 서버를 바꾸기 전까지 새 빌드는 로그인되지 않습니다.
+3. 새 빌드 설치를 확인한 뒤 해당 서버의 `OAUTH2_REDIRECT_URI`·`ADMIN_OAUTH2_REDIRECT_URI` 를 표의 값으로 바꿉니다. 이때부터 이전 빌드는 로그인되지 않으니 새 빌드를 설치해야 합니다.
+
+development build 는 JS 를 로컬 Metro 에서 받아 `version` 으로 막히지 않습니다. 이 변경을 받은 뒤에는 development build 도 새로 설치하세요.
+
 커스텀 scheme 딥링크는 Expo Go 에서 받을 수 없으므로 로그인은 development build 에서 확인하세요.
 
 EAS projectId 는 환경 변수가 **아닙니다.** `eas.json` 의 base 프로필에
@@ -259,8 +267,8 @@ pnpm eas:build:client --profile development --platform android
 프로필마다 번들 ID 와 API URL 이 다릅니다(한 기기에 동시 설치 가능).
 
 OTA 업데이트(EAS Update)는 `runtimeVersion.policy: 'appVersion'` 이라 `version` 이 같은 빌드에만
-적용됩니다. **네이티브 모듈을 추가·변경했다면 `app.config.ts` 의 `version` 을 올리고 새로 빌드하세요.**
-그대로 두면 기존 빌드가 새 JS 를 받는 순간 네이티브 모듈을 찾지 못해 앱이 깨집니다.
+적용됩니다. **네이티브 모듈이나 네이티브 설정(`scheme` 등)을 추가·변경했다면 `app.config.ts` 의 `version` 을 올리고 새로 빌드하세요.**
+그대로 두면 기존 빌드가 새 JS 를 받는 순간 네이티브 모듈을 찾지 못해 앱이 깨지거나, 등록되지 않은 scheme 을 써서 로그인이 안 됩니다.
 
 ## CI/CD (GitHub Actions)
 
