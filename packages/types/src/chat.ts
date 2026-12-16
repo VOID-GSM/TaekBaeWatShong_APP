@@ -7,11 +7,12 @@ import { z } from 'zod';
 const serverDateTimeSchema = z.iso.datetime({ local: true });
 
 /**
- * 방 종류. STAFF: 학생생활안전부 관리자 ↔ 학생·선생님, CLIENT: 학생 ↔ 선생님.
+ * 방 종류. STAFF: 학생생활안전부 관리자 ↔ 학생·선생님, CLIENT: 학생 ↔ 선생님,
+ * COUNCIL: 학생 ↔ 학생회 학생(챗봇 연결로만 생김. 둘 다 학생이면 서로의 학번이 null 로 온다 — SERVER#75).
  * 택배기사(`adminType` DRIVER)는 채팅을 쓸 수 없다. 서버가 예전 `DRIVER` 를 `STAFF` 로 바꿨다(SERVER#66).
  * 응답에서는 문자열로 받는다(`chatRoomSchema.type` 참고).
  */
-export const chatRoomTypeSchema = z.enum(['STAFF', 'CLIENT']);
+export const chatRoomTypeSchema = z.enum(['STAFF', 'CLIENT', 'COUNCIL']);
 
 /**
  * 채팅 목록은 한 건만 형식이 달라도 전체가 에러 화면이 되므로, 서버에 값이 추가돼도 구버전 앱이 깨지지 않게
@@ -25,6 +26,11 @@ export const chatPartnerSchema = z.object({
   /** 관리자 유형. `ADMIN` 이 아니면 `null`. 이 필드가 없던 구버전 서버 응답도 받도록 생략을 허용한다. */
   adminType: z.string().nullish(),
   studentNumber: z.string().nullish(),
+  /**
+   * VOID(서비스 개발팀) 계정인지. 이 계정도 `ADMIN`·`STAFF` 라 이 값으로만 학생생활안전부 선생님과 구분된다.
+   * 이 필드가 없는 구버전 서버 응답도 받도록 생략을 허용한다(그때는 학생생활안전부로 보인다).
+   */
+  voidTeam: z.boolean().optional(),
   /**
    * 탈퇴한 사용자인지. true 면 `name` 이 "탈퇴한 사용자"로 오고, 그 방에는 메시지를 보낼 수 없다(서버 403).
    * 이 필드가 없는 구버전 서버 응답도 받도록 기본값 false.
@@ -40,7 +46,7 @@ export const chatPartnerSchema = z.object({
 /** `GET /chat/rooms/{roomId}`, `POST /chat/rooms` 응답. */
 export const chatRoomSchema = z.object({
   id: z.number(),
-  /** 화면에서 쓰지 않는다. 알려진 값은 `chatRoomTypeSchema`. */
+  /** 알려진 값은 `chatRoomTypeSchema`. 학생회 상담방(COUNCIL)만 상대 꼬리표를 바꿔 보여 준다. */
   type: z.string(),
   partner: chatPartnerSchema,
   lastMessage: z.string().nullish(),

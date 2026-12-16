@@ -12,15 +12,24 @@ export interface ChatInputBarProps {
   /**
    * 앞뒤 공백을 뗀 메시지. 빈 문자열이면 호출되지 않는다.
    * Promise 를 돌려주면 끝날 때까지 전송만 막는다(입력창은 잠그지 않아 키보드가 닫히지 않는다).
-   * 성공하면 입력을 비우되, 전송 중에 이어 쓴 글이 있으면 남긴다. 실패하면 입력을 그대로 둔다.
+   * 보내는 즉시 입력을 비운다. 실패하면 보낸 글을 되돌리고, 그사이 쓴 글이 있으면 그 앞에 붙인다.
    */
   onSend: (content: string) => Promise<void> | void;
   disabled?: boolean;
+  /** 기본값은 채팅 메시지 최대 길이. 챗봇 질문처럼 서버 제한이 다르면 넘긴다. */
+  maxLength?: number;
+  placeholder?: string;
   style?: StyleProp<ViewStyle>;
 }
 
 /** 채팅 입력창 + 전송 버튼 (Figma `Input bar`). */
-export function ChatInputBar({ onSend, disabled = false, style }: ChatInputBarProps) {
+export function ChatInputBar({
+  onSend,
+  disabled = false,
+  maxLength = CHAT_MESSAGE_MAX_LENGTH,
+  placeholder = '메시지 입력…',
+  style,
+}: ChatInputBarProps) {
   const styles = useStyles();
   const { colors } = useTheme();
   const [text, setText] = useState('');
@@ -32,11 +41,13 @@ export function ChatInputBar({ onSend, disabled = false, style }: ChatInputBarPr
     if (!canSend) return;
     const sentText = text;
     setIsSending(true);
+    setText('');
     try {
       await onSend(trimmed);
-      setText((current) => (current === sentText ? '' : current));
     } catch {
-      // 실패 문구는 화면이 보여 준다. 다시 보낼 수 있게 입력은 남긴다.
+      // 실패 문구는 화면이 보여 준다. 다시 보낼 수 있게 글을 되돌린다.
+      // TextInput 의 maxLength 는 타이핑만 막으므로 합친 글은 직접 자른다.
+      setText((current) => (current ? `${sentText}\n${current}`.slice(0, maxLength) : sentText));
     } finally {
       setIsSending(false);
     }
@@ -47,12 +58,12 @@ export function ChatInputBar({ onSend, disabled = false, style }: ChatInputBarPr
       <View style={styles.capsule}>
         <TextInput
           accessibilityLabel="메시지 입력"
-          placeholder="메시지 입력…"
+          placeholder={placeholder}
           placeholderTextColor={colors.textTertiary}
           value={text}
           onChangeText={setText}
           editable={!disabled}
-          maxLength={CHAT_MESSAGE_MAX_LENGTH}
+          maxLength={maxLength}
           multiline
           submitBehavior="submit"
           returnKeyType="send"

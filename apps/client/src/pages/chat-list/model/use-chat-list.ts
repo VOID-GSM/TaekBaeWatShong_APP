@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { type ChatRoomSummary, toChatRoomSummary } from '@/entities/chat';
+import { useAuthStore } from '@/features/auth';
 import { isAvailableStaff, useStartStaffChat } from '@/features/contact-staff';
 
 export { NO_STAFF_MESSAGE } from '@/features/contact-staff';
@@ -11,6 +12,8 @@ export interface UseChatListResult {
   rooms: ChatRoomSummary[];
   /** 학생생활안전부 관리자와의 방이 이미 있는지. 없으면 "문의하기"를 보여 준다. */
   hasStaffRoom: boolean;
+  /** 학생만 챗봇 상담을 쓸 수 있다(서버 STUDENT 전용). 학생에게는 학생생활안전부 문의 대신 챗봇을 먼저 안내한다. */
+  canUseChatbot: boolean;
   /** 첫 로딩 중(데이터도 에러도 없음) */
   isPending: boolean;
   error: Error | null;
@@ -37,10 +40,12 @@ export function useChatList(): UseChatListResult {
   const staffRoomId = data?.rooms.find((room) => isAvailableStaff(room.partner))?.id;
 
   const { startStaffChat, isStarting, error: startError } = useStartStaffChat({ staffRoomId });
+  const canUseChatbot = useAuthStore((state) => state.user?.role === 'STUDENT');
 
   return {
     rooms,
     hasStaffRoom: staffRoomId !== undefined,
+    canUseChatbot,
     // 백그라운드 재조회가 실패해도 기존 목록은 보여 준다 — 데이터가 있으면 에러로 보지 않는다.
     isPending: isPending && !error,
     error: data === undefined ? error : null,

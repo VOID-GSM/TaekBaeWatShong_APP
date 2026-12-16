@@ -51,7 +51,10 @@ export function ChatRoomPage({ roomId, onBack }: ChatRoomPageProps) {
   // 보고 있는 방의 새 메시지는 배너로 알리지 않는다.
   useActiveChatRoom(roomId, isFocused);
   const { room, sections, isPending, error, send, refetch } = useChatRoom(roomId, isFocused);
-  const partner = useMemo(() => (room ? toPartnerDisplay(room.partner) : undefined), [room]);
+  const partner = useMemo(
+    () => (room ? toPartnerDisplay(room.partner, room.type) : undefined),
+    [room],
+  );
   const [sendError, setSendError] = useState<string | null>(null);
   const [isMenuOpen, setMenuOpen] = useState(false);
   const reportMessage = useReportChatMessage();

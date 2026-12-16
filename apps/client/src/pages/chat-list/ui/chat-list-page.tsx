@@ -17,16 +17,29 @@ import { useChatList } from '../model/use-chat-list';
 
 export interface ChatListPageProps {
   onOpenRoom: (roomId: number) => void;
+  /** 챗봇 상담 화면을 연다(학생만). */
+  onOpenChatbot: () => void;
 }
 
 /** 학생·선생님 채팅 목록. 방을 누르면 채팅방으로 들어간다. */
-export function ChatListPage({ onOpenRoom }: ChatListPageProps) {
+export function ChatListPage({ onOpenRoom, onOpenChatbot }: ChatListPageProps) {
   const styles = useStyles();
   const glass = useGlassHeader();
   const bottomInset = useBottomScrollInset();
   const { colors } = useTheme();
-  const { rooms, hasStaffRoom, isPending, error, refetch, startStaffChat, isStarting, startError } =
-    useChatList();
+  const {
+    rooms,
+    hasStaffRoom,
+    canUseChatbot,
+    isPending,
+    error,
+    refetch,
+    startStaffChat,
+    isStarting,
+    startError,
+  } = useChatList();
+  // 학생은 늘 챗봇 상담을 맨 위에, 선생님은 학생생활안전부와의 방이 없을 때만 문의하기를 보여 준다.
+  const showStart = canUseChatbot || !hasStaffRoom;
 
   const handleStartStaffChat = async () => {
     // 실패 문구는 startError 로 보여 준다.
@@ -72,9 +85,17 @@ export function ChatListPage({ onOpenRoom }: ChatListPageProps) {
         contentContainerStyle={[styles.content, glass.contentStyle, bottomInset.contentStyle]}
         scrollIndicatorInsets={bottomInset.scrollIndicatorInsets}
         renderItem={({ item }) => <ChatListItem room={item} onPress={() => onOpenRoom(item.id)} />}
-        // 학생생활안전부와의 방이 아직 없으면 맨 위에서 대화를 시작할 수 있게 한다.
+        // 학생은 챗봇 상담을, 선생님은 학생생활안전부와의 방이 아직 없으면 문의하기를 맨 위에 둔다.
         ListHeaderComponent={
-          hasStaffRoom ? undefined : (
+          canUseChatbot ? (
+            <View style={styles.start}>
+              <Typography variant="sectionTitle">궁금한 점이 있나요?</Typography>
+              <Typography color="textSecondary">
+                택배·분실 문의는 챗봇이 먼저 도와드려요. 해결이 어려우면 담당자와 연결해 드려요.
+              </Typography>
+              <Button label="챗봇에게 물어보기" variant="brand" onPress={onOpenChatbot} />
+            </View>
+          ) : hasStaffRoom ? undefined : (
             <View style={styles.start}>
               <Typography variant="sectionTitle">궁금한 점이 있나요?</Typography>
               <Typography color="textSecondary">
@@ -95,7 +116,7 @@ export function ChatListPage({ onOpenRoom }: ChatListPageProps) {
           )
         }
         ListEmptyComponent={
-          hasStaffRoom ? undefined : <EmptyState style={styles.empty} title="아직 채팅이 없어요" />
+          showStart ? <EmptyState style={styles.empty} title="아직 채팅이 없어요" /> : undefined
         }
       />
     );
