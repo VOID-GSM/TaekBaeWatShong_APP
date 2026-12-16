@@ -1,3 +1,4 @@
+export * from './apple-icon';
 export * from './badge';
 export * from './brand-surface';
 export * from './button';
