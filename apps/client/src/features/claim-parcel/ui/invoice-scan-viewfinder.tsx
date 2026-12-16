@@ -1,6 +1,6 @@
 import { type BarcodeType, CameraView, useCameraPermissions } from 'expo-camera';
 import { useEffect, useRef } from 'react';
-import { AppState, Linking, StyleSheet, View } from 'react-native';
+import { AppState, Linking, Platform, StyleSheet, View } from 'react-native';
 
 import { Badge, Button, makeStyles, Typography } from '@/shared/ui';
 
@@ -22,6 +22,14 @@ export interface InvoiceScanViewfinderProps {
  * - 상자에 붙은 상품 바코드(EAN·UPC)는 운송장에 쓰이지 않고 자릿수가 겹쳐 잘못 조회되므로 받지 않는다.
  */
 const INVOICE_BARCODE_TYPES: BarcodeType[] = ['code128', 'code39', 'code93', 'codabar', 'itf14'];
+
+/**
+ * iOS 는 일반(광각) 렌즈를 직접 고른다.
+ * expo-camera 58.0.12 는 접사가 되는 아이폰에서 기본으로 멀티 렌즈 카메라를 쓰고 배율을 일반 렌즈(1x)에 맞추는데,
+ * 세션을 시작하며 화질 프리셋을 바꿀 때 배율이 초광각(0.5x)으로 되돌아가 화면이 넓게 보인다.
+ * 운송장 바코드는 일반 렌즈 최소 초점 거리(약 15~20cm)에서도 충분히 읽힌다. Android 에는 영향이 없다.
+ */
+const IOS_LENS = 'AVCaptureDeviceTypeBuiltInWideAngleCamera';
 
 /** 운송장 바코드 인식 카메라. 권한이 없으면 같은 자리에 권한 안내를 보여 준다. */
 export function InvoiceScanViewfinder({
@@ -73,6 +81,7 @@ export function InvoiceScanViewfinder({
           testID="invoice-camera"
           style={StyleSheet.absoluteFill}
           facing="back"
+          selectedLens={Platform.OS === 'ios' ? IOS_LENS : undefined}
           barcodeScannerSettings={{ barcodeTypes: INVOICE_BARCODE_TYPES }}
           onBarcodeScanned={({ data }) => onScan(data)}
         />
