@@ -21,16 +21,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 2
 
       # 푸시 직전 커밋(before)과 비교해 이번 푸시에 들어온 변경 전체를 본다. 문서만 바뀌었으면 배포하지 않는다.
       # 커밋 여러 개를 한 번에 푸시해도 앞 커밋의 앱 변경을 놓치지 않는다. 새 브랜치 첫 푸시는 before 가 0 이라 직전 커밋과 비교한다.
+      # before 커밋만 따로 받는다. force push 로 사라져 받을 수 없으면 무엇이 바뀌었는지 알 수 없으니 배포한다.
       - id: diff
         env:
           BEFORE: ${{ github.event.before }}
         run: |
           BASE="$BEFORE"
-          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then BASE=HEAD^1; fi
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
+            BASE=HEAD^1
+          elif ! git fetch --no-tags --depth=1 origin "$BASE"; then
+            echo "before 커밋($BASE)을 받을 수 없어 배포합니다."
+            echo "app=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           if git diff --quiet "$BASE" HEAD -- apps packages pnpm-lock.yaml; then
             echo "app=false" >> "$GITHUB_OUTPUT"
           else
