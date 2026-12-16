@@ -4,6 +4,11 @@ import { loginAdmin, useAdminAuthStore } from '@/features/auth';
 
 import { InviteCodeLoginPage } from '../invite-code-login-page';
 
+// Apple 버튼은 서버 준비가 끝난 환경에서만 보인다. 기본은 켠 상태로 검사한다.
+jest.mock('@/features/auth/model/apple-login', () => ({
+  isAppleLoginEnabled: jest.fn(() => true),
+}));
+
 // 로그인 요청만 막고, 화면이 쓰는 훅·버튼·스토어는 실제 구현을 쓴다.
 jest.mock('@/features/auth/model/auth', () => ({
   ...jest.requireActual('@/features/auth/model/auth'),
