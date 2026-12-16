@@ -23,6 +23,7 @@ const { router, navigation } = jest.requireMock<{
 
 const DATAGSM_LABEL = 'DataGSM으로 계속하기';
 const GOOGLE_LABEL = 'Google로 계속하기';
+const APPLE_LABEL = 'Apple로 계속하기';
 
 // 캐시가 없는 첫 실행에서는 첫 렌더가 RN 모듈을 지연 로드하느라 기본 5초를 넘길 수 있다.
 jest.setTimeout(10_000);
@@ -105,6 +106,7 @@ describe('InviteCodeLoginPage', () => {
   it.each([
     [DATAGSM_LABEL, 'datagsm'],
     [GOOGLE_LABEL, 'google'],
+    [APPLE_LABEL, 'apple'],
   ] as const)(
     '8자를 넣고 %s 를 누르면 코드와 함께 %s 로그인을 시작한다',
     async (label, provider) => {

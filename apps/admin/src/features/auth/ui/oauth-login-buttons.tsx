@@ -2,11 +2,11 @@ import type { OAuthProvider } from '@taekbae/api';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { Button, DataGsmIcon, GoogleIcon, makeStyles, Typography } from '@/shared/ui';
+import { AppleIcon, Button, DataGsmIcon, GoogleIcon, makeStyles, Typography } from '@/shared/ui';
 
 export interface OAuthLoginButtonsProps {
   onLogin: (provider: OAuthProvider) => void;
-  /** 두 버튼을 모두 끈다 (로그인 중, 입력이 덜 됨 등) */
+  /** 버튼을 모두 끈다 (로그인 중, 입력이 덜 됨 등) */
   disabled: boolean;
   /** 이 방식의 버튼에만 로딩을 보여 준다 */
   pendingProvider: OAuthProvider | null;
@@ -16,7 +16,7 @@ export interface OAuthLoginButtonsProps {
   footer?: ReactNode;
 }
 
-/** 관리자 로그인 버튼 묶음 — DataGSM·Google 버튼, 기사님 안내 한 줄, 실패 문구. 로그인 화면과 초대 코드 화면이 같이 쓴다. */
+/** 관리자 로그인 버튼 묶음 — DataGSM·Google·Apple 버튼, 기사님 안내 한 줄, 실패 문구. 로그인 화면과 초대 코드 화면이 같이 쓴다. */
 export function OAuthLoginButtons({
   onLogin,
   disabled,
@@ -46,6 +46,17 @@ export function OAuthLoginButtons({
         loading={pendingProvider === 'google'}
         disabled={disabled}
         onPress={() => onLogin('google')}
+        style={styles.button}
+      />
+      <Button
+        label="Apple로 계속하기"
+        variant="outline"
+        labelVariant="buttonL"
+        leftIcon={<AppleIcon />}
+        loading={pendingProvider === 'apple'}
+        disabled={disabled}
+        onPress={() => onLogin('apple')}
+        style={styles.button}
       />
       {footer}
       {error !== null && (
@@ -59,6 +70,6 @@ export function OAuthLoginButtons({
 
 const useStyles = makeStyles(({ size, spacing }) => ({
   container: { gap: spacing.smPlus },
-  // 두 버튼의 높이를 맞춘다.
+  // 버튼 높이를 맞춘다.
   button: { height: size.buttonL },
 }));
