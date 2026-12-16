@@ -1,13 +1,19 @@
 import { tokenResponseSchema, type User, userSchema } from '@taekbae/types';
 
-export type OAuthProvider = 'google' | 'datagsm';
+/** 학생·선생님 로그인(`/auth/login`)에서 쓸 수 있는 방식 */
+export type ClientOAuthProvider = 'google' | 'datagsm';
 
-export type OAuthLoginTarget = {
-  audience: 'client' | 'admin';
-  provider: OAuthProvider;
-  /** 관리자 첫 등록용 초대 코드. 비어 있으면 보내지 않는다. */
-  inviteCode?: string;
-};
+/** 관리자 로그인(`/auth/admin/login`)에서 쓸 수 있는 방식. Apple 은 서버가 관리자 로그인에만 연다. */
+export type OAuthProvider = ClientOAuthProvider | 'apple';
+
+export type OAuthLoginTarget =
+  | { audience: 'client'; provider: ClientOAuthProvider; inviteCode?: undefined }
+  | {
+      audience: 'admin';
+      provider: OAuthProvider;
+      /** 관리자 첫 등록용 초대 코드. 비어 있으면 보내지 않는다. */
+      inviteCode?: string;
+    };
 
 export class AuthError extends Error {
   constructor(

@@ -1,8 +1,14 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { loginAdmin, useAdminAuthStore } from '@/features/auth';
+import { isAppleLoginEnabled } from '@/features/auth/model/apple-login';
 
 import { LoginPage } from '../login-page';
+
+// Apple 버튼은 서버 준비가 끝난 환경에서만 보인다. 기본은 켠 상태로 검사한다.
+jest.mock('@/features/auth/model/apple-login', () => ({
+  isAppleLoginEnabled: jest.fn(() => true),
+}));
 
 // 로그인 요청만 막고, 화면이 쓰는 훅·버튼·스토어는 실제 구현을 쓴다.
 jest.mock('@/features/auth/model/auth', () => ({
@@ -19,6 +25,7 @@ const { router } = jest.requireMock<{ router: { push: jest.Mock } }>('expo-route
 
 const DATAGSM_LABEL = 'DataGSM으로 계속하기';
 const GOOGLE_LABEL = 'Google로 계속하기';
+const APPLE_LABEL = 'Apple로 계속하기';
 const INVITE_LINK_LABEL = '초대 코드로 처음 등록하기';
 
 // 캐시가 없는 첫 실행에서는 첫 렌더가 RN 모듈을 지연 로드하느라 기본 5초를 넘길 수 있다.
@@ -34,6 +41,7 @@ describe('LoginPage', () => {
   it.each([
     [DATAGSM_LABEL, 'datagsm'],
     [GOOGLE_LABEL, 'google'],
+    [APPLE_LABEL, 'apple'],
   ] as const)('%s 버튼을 누르면 %s 로그인을 시작한다', async (label, provider) => {
     jest.mocked(loginAdmin).mockResolvedValue(true);
     await render(<LoginPage />);
@@ -43,6 +51,14 @@ describe('LoginPage', () => {
     expect(loginAdmin).toHaveBeenCalledTimes(1);
     // 로그인 화면은 초대 코드 없이 로그인한다.
     expect(loginAdmin).toHaveBeenCalledWith(provider, undefined);
+  });
+
+  it('Apple 로그인이 꺼진 환경에서는 Apple 버튼을 보여 주지 않는다', async () => {
+    jest.mocked(isAppleLoginEnabled).mockReturnValueOnce(false);
+    await render(<LoginPage />);
+
+    expect(screen.queryByRole('button', { name: APPLE_LABEL })).toBeNull();
+    expect(screen.getByRole('button', { name: GOOGLE_LABEL })).toBeOnTheScreen();
   });
 
   it('로그인이 실패하면 에러 문구를 보여준다', async () => {

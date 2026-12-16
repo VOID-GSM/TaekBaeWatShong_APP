@@ -44,7 +44,7 @@ export async function requestOAuthCode(
   const { code, error } = Linking.parse(result.url).queryParams ?? {};
 
   if (typeof error === 'string' && error) {
-    throw new AuthError(toAdminLoginErrorMessage(error));
+    throw new AuthError(toAdminLoginErrorMessage(error, provider));
   }
 
   if (typeof code !== 'string' || !code) {

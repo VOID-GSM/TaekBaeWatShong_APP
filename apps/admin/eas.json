@@ -19,7 +19,8 @@
       "env": {
         "APP_VARIANT": "development",
         "EXPO_PUBLIC_API_URL": "https://dev-api.taekbaewatshong.kr",
-        "EXPO_PUBLIC_WS_URL": "wss://dev-api.taekbaewatshong.kr/ws"
+        "EXPO_PUBLIC_WS_URL": "wss://dev-api.taekbaewatshong.kr/ws",
+        "EXPO_PUBLIC_APPLE_LOGIN_ENABLED": "false"
       },
       "android": { "buildType": "apk" },
       "ios": { "simulator": true }
@@ -31,7 +32,8 @@
       "env": {
         "APP_VARIANT": "preview",
         "EXPO_PUBLIC_API_URL": "https://stg-api.taekbaewatshong.kr",
-        "EXPO_PUBLIC_WS_URL": "wss://stg-api.taekbaewatshong.kr/ws"
+        "EXPO_PUBLIC_WS_URL": "wss://stg-api.taekbaewatshong.kr/ws",
+        "EXPO_PUBLIC_APPLE_LOGIN_ENABLED": "false"
       },
       "android": { "buildType": "apk" }
     },
@@ -42,7 +44,8 @@
       "env": {
         "APP_VARIANT": "production",
         "EXPO_PUBLIC_API_URL": "https://api.taekbaewatshong.kr",
-        "EXPO_PUBLIC_WS_URL": "wss://api.taekbaewatshong.kr/ws"
+        "EXPO_PUBLIC_WS_URL": "wss://api.taekbaewatshong.kr/ws",
+        "EXPO_PUBLIC_APPLE_LOGIN_ENABLED": "false"
       },
       "android": { "buildType": "app-bundle" }
     }
