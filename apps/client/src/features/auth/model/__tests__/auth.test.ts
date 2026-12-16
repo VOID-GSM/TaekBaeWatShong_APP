@@ -1,4 +1,5 @@
 import { ApiError, withdrawCurrentUser } from '@taekbae/api';
+import Constants from 'expo-constants';
 import * as Linking from 'expo-linking';
 import * as SecureStore from 'expo-secure-store';
 import * as WebBrowser from 'expo-web-browser';
@@ -19,6 +20,11 @@ jest.mock('@taekbae/api', () => ({
   withdrawCurrentUser: jest.fn(),
 }));
 
+jest.mock('expo-constants', () => ({
+  __esModule: true,
+  default: { expoConfig: { scheme: 'taekbaewatshong' } },
+}));
+
 jest.mock('expo-secure-store', () => ({
   setItemAsync: jest.fn(),
   getItemAsync: jest.fn(),
@@ -32,6 +38,8 @@ jest.mock('expo-linking', () => ({
 jest.mock('expo-web-browser', () => ({
   openAuthSessionAsync: jest.fn(),
 }));
+
+const constants = Constants as { expoConfig: { scheme?: string | string[] } | null };
 
 const SESSION_KEY = 'taekbaewatshong.auth.session';
 const EXPIRES_AT_SECONDS = Math.floor(Date.now() / 1000) + 3600;
@@ -68,6 +76,7 @@ describe('client DataGSM login', () => {
     }));
     process.env.EXPO_PUBLIC_API_URL = 'https://api.example.test/';
     globalThis.fetch = fetchMock;
+    constants.expoConfig = { scheme: 'taekbaewatshong' };
     useAuthStore.setState({ status: 'unauthenticated', user: null, error: null });
   });
 
@@ -103,6 +112,40 @@ describe('client DataGSM login', () => {
       JSON.stringify({ accessToken: token, expiresAt: EXPIRES_AT_SECONDS * 1000, user }),
     );
     expect(useAuthStore.getState()).toMatchObject({ status: 'authenticated', user });
+  });
+
+  it.each([
+    ['taekbaewatshong-dev', 'taekbaewatshong-dev'],
+    [['taekbaewatshong-preview', 'other'], 'taekbaewatshong-preview'],
+  ])('uses the variant scheme %j for the redirect URI', async (scheme, expected) => {
+    constants.expoConfig = { scheme };
+    jest.mocked(WebBrowser.openAuthSessionAsync).mockResolvedValue({
+      type: 'cancel' as WebBrowser.WebBrowserResultType,
+    });
+
+    await loginWithDataGsm();
+
+    expect(WebBrowser.openAuthSessionAsync).toHaveBeenCalledWith(
+      expect.any(String),
+      `${expected}://oauth2/redirect`,
+    );
+  });
+
+  it('warns and falls back to the production scheme when the config is unreadable', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    constants.expoConfig = null;
+    jest.mocked(WebBrowser.openAuthSessionAsync).mockResolvedValue({
+      type: 'cancel' as WebBrowser.WebBrowserResultType,
+    });
+
+    await loginWithDataGsm();
+
+    expect(WebBrowser.openAuthSessionAsync).toHaveBeenCalledWith(
+      expect.any(String),
+      'taekbaewatshong://oauth2/redirect',
+    );
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('taekbaewatshong'));
+    warn.mockRestore();
   });
 
   it('returns false without touching the session when the user cancels', async () => {

@@ -1,4 +1,10 @@
-import { AuthError, buildOAuthLoginUrl, type OAuthProvider, resolveApiBaseUrl } from '@taekbae/api';
+import {
+  AuthError,
+  buildOAuthLoginUrl,
+  type OAuthProvider,
+  resolveApiBaseUrl,
+  resolveAppScheme,
+} from '@taekbae/api';
 import Constants from 'expo-constants';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
@@ -7,13 +13,13 @@ import { toAdminLoginErrorMessage } from '../model/login-error';
 
 export const OAUTH_REDIRECT_PATH = 'oauth2/redirect';
 
-/** app.config 의 scheme 이 빌드 variant 별로 다르다(dev·preview·production). 읽을 수 없으면 production 값. */
-const configScheme = Constants.expoConfig?.scheme;
-const APP_SCHEME =
-  (Array.isArray(configScheme) ? configScheme[0] : configScheme) ?? 'taekbaewatshong-admin';
+const PRODUCTION_SCHEME = 'taekbaewatshong-admin';
 
-// 백엔드의 ADMIN_OAUTH2_REDIRECT_URI 와 정확히 같아야 한다.
-const OAUTH_REDIRECT_URI = `${APP_SCHEME}://${OAUTH_REDIRECT_PATH}`;
+/** 백엔드의 ADMIN_OAUTH2_REDIRECT_URI 와 정확히 같아야 한다. scheme 은 빌드 variant 별로 다르다(app.config). */
+function getOAuthRedirectUri(): string {
+  const scheme = resolveAppScheme(Constants.expoConfig?.scheme, PRODUCTION_SCHEME);
+  return `${scheme}://${OAUTH_REDIRECT_PATH}`;
+}
 
 export interface OAuthCodeRequestOptions {
   /** 정규화된 초대 코드. 비어 있으면 보내지 않는다. */
@@ -29,7 +35,7 @@ export async function requestOAuthCode(
     provider,
     inviteCode: options.inviteCode,
   });
-  const result = await WebBrowser.openAuthSessionAsync(loginUrl, OAUTH_REDIRECT_URI);
+  const result = await WebBrowser.openAuthSessionAsync(loginUrl, getOAuthRedirectUri());
 
   if (result.type !== 'success') {
     return null;
