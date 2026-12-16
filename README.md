@@ -217,13 +217,14 @@ provider 와 관계없이 백엔드 `ADMIN_EMAILS` 에 등록된 이메일만 �
 4. `google-services.json` 이 없으면 빌드는 되지만, 앱을 켤 때 `Default FirebaseApp failed to initialize` 로그가 찍히고 Android 푸시 토큰이 발급되지 않습니다.
 
 백엔드 환경 변수의 리다이렉트 URI 는 앱 scheme 과 정확히 일치해야 합니다.
-scheme 은 빌드 variant 별로 다릅니다(한 Android 기기에 여러 variant 를 깔아도 콜백이 섞이지 않게). 각 서버는 그 서버를 바라보는 variant 의 값을 씁니다.
+서버는 리다이렉트 URI 를 앱마다 하나만 가지므로, scheme 은 바라보는 서버별로 나눕니다. stg 서버가 없어 preview 도 dev 서버와 development 의 scheme 을 함께 씁니다.
 
-| variant               | `OAUTH2_REDIRECT_URI`                       | `ADMIN_OAUTH2_REDIRECT_URI`                       |
-| --------------------- | ------------------------------------------- | ------------------------------------------------- |
-| development (dev-api) | `taekbaewatshong-dev://oauth2/redirect`     | `taekbaewatshong-admin-dev://oauth2/redirect`     |
-| preview (stg-api)     | `taekbaewatshong-preview://oauth2/redirect` | `taekbaewatshong-admin-preview://oauth2/redirect` |
-| production (api)      | `taekbaewatshong://oauth2/redirect`         | `taekbaewatshong-admin://oauth2/redirect`         |
+| variant               | 서버                                           | `OAUTH2_REDIRECT_URI`                   | `ADMIN_OAUTH2_REDIRECT_URI`                   |
+| --------------------- | ---------------------------------------------- | --------------------------------------- | --------------------------------------------- |
+| development · preview | `https://taekbaewatshong-dev.https.gsmsv.site` | `taekbaewatshong-dev://oauth2/redirect` | `taekbaewatshong-admin-dev://oauth2/redirect` |
+| production            | `https://taekbaewatshong.https.gsmsv.site`     | `taekbaewatshong://oauth2/redirect`     | `taekbaewatshong-admin://oauth2/redirect`     |
+
+한 기기에 development 와 preview 를 같이 깔면 로그인 뒤 다른 쪽 앱이 열릴 수 있으니 하나만 설치하세요.
 
 로컬 서버(`localhost`)도 `.env` 의 `APP_VARIANT=development` 를 따르므로 development 값을 씁니다.
 
@@ -264,7 +265,7 @@ pnpm eas:build:client --profile development --platform android
 **`.gitignore` 가 통째로 무시되어** `.env` 같은 파일이 빌드 서버로 올라가므로 두지 않습니다.
 
 `eas.json` 에 `development` / `preview` / `production` 세 프로필이 있고,
-프로필마다 번들 ID 와 API URL 이 다릅니다(한 기기에 동시 설치 가능).
+프로필마다 번들 ID 가 다릅니다. API 서버는 `development`·`preview` 가 dev 서버, `production` 이 운영 서버입니다.
 
 OTA 업데이트(EAS Update)는 `runtimeVersion.policy: 'appVersion'` 이라 `version` 이 같은 빌드에만
 적용됩니다. **네이티브 모듈이나 네이티브 설정(`scheme` 등)을 추가·변경했다면 `app.config.ts` 의 `version` 을 올리고 새로 빌드하세요.**
