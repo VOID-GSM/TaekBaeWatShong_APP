@@ -30,7 +30,7 @@ const config: ExpoConfig = {
   slug: 'taekbaewatshong-admin',
   /** 동적 설정(app.config.ts)에서는 소유 계정을 명시해야 EAS 가 프로젝트를 찾는다. */
   owner: 'jyuuuuu0',
-  version: '0.2.0',
+  version: '0.2.1',
   orientation: 'portrait',
   icon: './assets/icon.png',
   scheme,
@@ -45,7 +45,8 @@ const config: ExpoConfig = {
    *
    * runtimeVersion 이 같은 빌드끼리만 업데이트가 적용된다.
    * appVersion 정책이면 위의 `version` 값이 기준이 되므로,
-   * 네이티브 의존성을 추가했다면 version 을 올리고 새로 빌드해야 한다.
+   * 네이티브 의존성이나 scheme 같은 네이티브 설정을 바꿨다면 version 을 올리고 새로 빌드해야 한다.
+   * 안 올리면 기존 빌드가 OTA 로 새 JS 만 받아, 네이티브에 등록되지 않은 scheme 으로 로그인을 시도한다.
    */
   updates: {
     url: 'https://u.expo.dev/73c8dedd-a41b-4016-bac5-fa32a4b9e294',
