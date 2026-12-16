@@ -29,7 +29,7 @@ export function TermsAgreementPage() {
 }
 
 const useStyles = makeStyles(({ colors, spacing }) => ({
-  screen: { flex: 1, backgroundColor: colors.bgSurface },
+  screen: { flex: 1, backgroundColor: colors.bgApp },
   header: {
     gap: spacing.sm,
     paddingTop: spacing['4xl'],

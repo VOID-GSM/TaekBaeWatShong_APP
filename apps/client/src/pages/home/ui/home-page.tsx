@@ -2,7 +2,6 @@ import { normalizeInvoiceNumber } from '@taekbae/utils';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useUnreadNotificationCount } from '@/entities/notification';
 import {
@@ -13,24 +12,30 @@ import {
   ParcelSummaryCard,
   useMyParcels,
 } from '@/entities/parcel';
+import { USER_ROLE_LABEL } from '@/entities/user';
 import { useAuthStore } from '@/features/auth';
 import { useBottomScrollInset } from '@/shared/hooks';
 import {
   Button,
   Card,
+  Chip,
+  EmptyState,
+  GlassScreen,
   Icon,
   IconButton,
   makeStyles,
-  SelectMenu,
   Typography,
+  useGlassHeader,
   useTheme,
 } from '@/shared/ui';
 
 export function HomePage() {
   const styles = useStyles();
+  const glass = useGlassHeader();
   const bottomInset = useBottomScrollInset();
   const { colors, size } = useTheme();
   const userName = useAuthStore((state) => state.user?.name);
+  const userRole = useAuthStore((state) => state.user?.role);
   const error = useAuthStore((state) => state.error);
   const [filter, setFilter] = useState<ParcelFilter>('latest');
   const router = useRouter();
@@ -45,51 +50,49 @@ export function HomePage() {
       params: { invoiceNumber: normalizeInvoiceNumber(trackingNumber) },
     });
 
-  return (
-    <SafeAreaView style={styles.screen} edges={['top']}>
-      <View style={styles.header}>
-        <View style={styles.flex}>
-          <Typography variant="bodyL" color="textSecondary">
-            안녕하세요 👋
+  const header = (
+    <View style={styles.header}>
+      <View style={styles.flex}>
+        <View style={styles.nameRow}>
+          <Typography
+            variant="titlePage"
+            accessibilityRole="header"
+            numberOfLines={1}
+            style={styles.name}
+          >
+            {userRole !== undefined ? (userName ?? '회원') : `${userName ?? '회원'}님`}
           </Typography>
-          <Typography variant="titlePage" accessibilityRole="header">
-            {userName ?? '회원'}님
-          </Typography>
-          {/* 로그아웃은 설정 화면으로 옮겼다. 여기에는 자동 로그아웃(토큰 만료 등) 실패 문구만 남는다. */}
-          {error !== null && (
-            <Typography variant="caption" color="textDanger" accessibilityRole="alert">
-              {error}
+          {userRole !== undefined && (
+            <Typography variant="bodyMStrong" color="textSecondary">
+              {USER_ROLE_LABEL[userRole]}
             </Typography>
           )}
         </View>
-        {/* 약도·방치자 화면으로 가는 탭이 없어 인사말 옆에 눈에 덜 띄는 링크로 둔다. */}
-        <Pressable
-          accessibilityRole="link"
-          onPress={() => router.push('/zone')}
-          hitSlop={{ left: 8, right: 8 }}
-          style={({ pressed }) => [styles.zoneLink, pressed && styles.pressed]}
-        >
-          <Typography variant="caption" color="textTertiary">
-            택배 약도 확인하기
+        {/* 로그아웃은 설정 화면으로 옮겼다. 여기에는 자동 로그아웃(토큰 만료 등) 실패 문구만 남는다. */}
+        {error !== null && (
+          <Typography variant="caption" color="textDanger" accessibilityRole="alert">
+            {error}
           </Typography>
-          <Icon name="chevronRight" size={size.iconS} />
-        </Pressable>
-        <IconButton
-          icon="bell"
-          accessibilityLabel={hasUnreadNotifications ? '알림, 안 읽은 알림 있음' : '알림'}
-          showDot={hasUnreadNotifications}
-          onPress={() => router.push('/notifications')}
-        />
-        {/* 설정 시안이 없어 알림 버튼 옆에 같은 모양의 톱니 버튼으로 둔다 — 디자인 미대조. */}
-        <IconButton
-          icon="settings"
-          accessibilityLabel="설정"
-          onPress={() => router.push('/settings')}
-        />
+        )}
       </View>
+      <IconButton
+        icon="bell"
+        accessibilityLabel={hasUnreadNotifications ? '알림, 안 읽은 알림 있음' : '알림'}
+        showDot={hasUnreadNotifications}
+        onPress={() => router.push('/notifications')}
+      />
+      <IconButton
+        icon="settings"
+        accessibilityLabel="설정"
+        onPress={() => router.push('/settings')}
+      />
+    </View>
+  );
 
+  return (
+    <GlassScreen style={styles.screen} glass={glass} header={header}>
       <ScrollView
-        contentContainerStyle={[styles.content, bottomInset.contentStyle]}
+        contentContainerStyle={[styles.content, glass.contentStyle, bottomInset.contentStyle]}
         scrollIndicatorInsets={bottomInset.scrollIndicatorInsets}
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -100,44 +103,76 @@ export function HomePage() {
           />
         }
       >
-        {myParcels.summary && <ParcelSummaryCard summary={myParcels.summary} />}
+        {myParcels.summary && (
+          <ParcelSummaryCard
+            summary={myParcels.summary}
+            footer={
+              // 약도·방치자 화면은 탭이 없어 요약 카드 아래 링크로 들어간다.
+              <Pressable
+                accessibilityRole="link"
+                accessibilityLabel="택배 약도 확인하기"
+                onPress={() => router.push('/zone')}
+                hitSlop={8}
+                style={({ pressed }) => [styles.zoneLink, pressed && styles.pressed]}
+              >
+                <Icon name="map" color="iconDefault" size={size.iconS} />
+                <Typography color="textSecondary">보관 구역 약도 보기</Typography>
+                <Icon name="chevronRight" color="iconDefault" size={size.iconS} />
+              </Pressable>
+            }
+          />
+        )}
 
-        <View style={styles.listHeader}>
-          <Typography variant="bodyMStrong" style={styles.flex}>
+        <View style={styles.section}>
+          <Typography variant="sectionTitle" accessibilityRole="header">
             내 택배
           </Typography>
-          <SelectMenu
-            value={filter}
-            options={PARCEL_FILTERS}
-            onChange={setFilter}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.filters}
+            style={styles.filterScroll}
+            accessibilityRole="radiogroup"
             accessibilityLabel="내 택배 필터"
-          />
+          >
+            {PARCEL_FILTERS.map((option) => (
+              <Chip
+                key={option.value}
+                label={option.label}
+                selected={filter === option.value}
+                onPress={() => setFilter(option.value)}
+              />
+            ))}
+          </ScrollView>
         </View>
 
         {myParcels.parcels === undefined ? (
           // 재조회가 실패해도 이미 받은 목록은 유지하고, 첫 조회 전·실패 시에만 이 자리를 쓴다.
-          <Card style={styles.status}>
-            {myParcels.error === null ? (
+          myParcels.error === null ? (
+            <Card style={styles.status}>
               <ActivityIndicator
                 color={colors.textBrand}
                 accessibilityLabel="내 택배를 불러오는 중"
               />
-            ) : (
-              <View style={styles.statusMessage}>
-                <Typography variant="bodyMStrong" align="center" accessibilityRole="alert">
-                  내 택배를 불러오지 못했어요.
-                </Typography>
-                <Typography color="textSecondary" align="center">
-                  {myParcels.error.message}
-                </Typography>
+            </Card>
+          ) : (
+            <EmptyState
+              style={styles.empty}
+              pose="sit"
+              alert
+              title="내 택배를 불러오지 못했어요."
+              description={myParcels.error.message}
+              action={
                 <Button label="다시 시도" variant="outline" size="m" onPress={myParcels.refetch} />
-              </View>
-            )}
-          </Card>
+              }
+            />
+          )
         ) : parcels.length === 0 ? (
-          <Typography variant="bodyMStrong" color="textTertiary" align="center">
-            {emptyMessage[filter]}
-          </Typography>
+          <EmptyState
+            style={styles.empty}
+            title={emptyMessage[filter]}
+            description="택배를 등록하면 도착했을 때 알려드려요"
+          />
         ) : (
           parcels.map((parcel) => (
             <ParcelCard
@@ -150,7 +185,7 @@ export function HomePage() {
           ))
         )}
       </ScrollView>
-    </SafeAreaView>
+    </GlassScreen>
   );
 }
 
@@ -166,26 +201,33 @@ const useStyles = makeStyles(({ colors, opacity, size, spacing }) => ({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    paddingTop: spacing.xs,
-    paddingBottom: spacing.sm,
-    paddingHorizontal: spacing.lg,
+    gap: spacing.xs,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.lg,
+    paddingHorizontal: spacing.xl,
   },
   content: {
     gap: spacing.lg,
-    paddingTop: spacing.sm,
+    paddingTop: spacing.xs,
     paddingBottom: spacing.lg,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.xl,
   },
-  listHeader: { flexDirection: 'row', alignItems: 'center' },
-  status: { alignItems: 'center', justifyContent: 'center', minHeight: 120 },
-  statusMessage: { alignItems: 'center', gap: spacing.sm },
+  nameRow: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
+  name: { flexShrink: 1 },
   zoneLink: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing['2xs'],
-    minHeight: size.touchTarget,
+    alignSelf: 'flex-start',
+    gap: spacing.xs,
+    minHeight: size.touchTarget / 2,
   },
+  section: { gap: spacing.md, paddingTop: spacing.sm },
+  // 필터 칩이 화면 끝까지 스크롤되도록 바깥 여백을 상쇄한다.
+  filterScroll: { marginHorizontal: -spacing.xl },
+  filters: { gap: spacing.sm, paddingHorizontal: spacing.xl },
+  // 캐릭터가 필터 칩에 붙어 보이지 않게 위를 띄운다.
+  empty: { marginTop: spacing['4xl'] },
+  status: { alignItems: 'center', justifyContent: 'center', minHeight: 120 },
   pressed: { opacity: opacity.pressed },
   flex: { flex: 1 },
 }));

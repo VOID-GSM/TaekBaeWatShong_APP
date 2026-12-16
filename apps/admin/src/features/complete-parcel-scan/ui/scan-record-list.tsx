@@ -30,7 +30,7 @@ export function ScanRecordList({ items, counts }: ScanRecordListProps) {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Typography variant="headingH1" accessibilityRole="header">
+        <Typography variant="sectionTitle" accessibilityRole="header">
           {`이번에 처리한 택배 ${counts.success}건`}
         </Typography>
         {counts.failed > 0 && (
@@ -98,8 +98,8 @@ const useStyles = makeStyles(({ colors, radius, shadow, spacing }) => ({
   container: {
     alignSelf: 'stretch',
     gap: spacing.md,
-    padding: spacing.lg,
-    borderRadius: radius.lg,
+    padding: spacing.xl,
+    borderRadius: radius.xl,
     backgroundColor: colors.bgSurface,
     ...shadow.card,
   },

@@ -380,7 +380,7 @@ describe('ParcelPickupPage', () => {
 
     expect(screen.getByText('5567 3388 1102')).toBeOnTheScreen();
     expect(screen.getByText('최서준 · 도착 07.07 10:10')).toBeOnTheScreen();
-    expect(screen.getByText('F구역')).toBeOnTheScreen();
+    expect(screen.getByLabelText('F구역')).toBeOnTheScreen();
     expect(screen.getByText('1건')).toBeOnTheScreen();
     expect(screen.queryByText('7720 9945 0031')).not.toBeOnTheScreen();
   });

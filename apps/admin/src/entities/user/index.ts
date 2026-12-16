@@ -1,1 +1,1 @@
-export { type AdminUser, adminUserSchema, isStaffAdmin } from './model/user';
+export { adminRoleLabel, type AdminUser, adminUserSchema, isStaffAdmin } from './model/user';

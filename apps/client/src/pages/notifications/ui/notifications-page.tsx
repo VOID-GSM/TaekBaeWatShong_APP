@@ -7,7 +7,6 @@ import {
   RefreshControl,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
   NotificationItem,
@@ -16,7 +15,17 @@ import {
 } from '@/entities/notification';
 import { useReadNotification } from '@/features/read-notification';
 import { useBottomScrollInset } from '@/shared/hooks';
-import { Badge, Button, makeStyles, TopBar, Typography, useTheme } from '@/shared/ui';
+import {
+  Badge,
+  Button,
+  EmptyState,
+  GlassScreen,
+  makeStyles,
+  TopBar,
+  Typography,
+  useGlassHeader,
+  useTheme,
+} from '@/shared/ui';
 
 export interface NotificationsPageProps {
   /** 사용자용 택배 화면이 생기면 연결한다. 없으면 누른 알림을 읽음 처리만 한다. */
@@ -26,6 +35,7 @@ export interface NotificationsPageProps {
 /** 택배 상태 알림 목록. 시안이 없어 기존 토큰·컴포넌트로 구성했다 — 디자인 미대조. */
 export function NotificationsPage({ onOpenParcel }: NotificationsPageProps) {
   const styles = useStyles();
+  const glass = useGlassHeader();
   const bottomInset = useBottomScrollInset();
   const { colors } = useTheme();
   const {
@@ -79,20 +89,21 @@ export function NotificationsPage({ onOpenParcel }: NotificationsPageProps) {
     // 재조회가 실패해도 react-query 는 받아 둔 페이지를 유지한다 — 목록이 있으면 목록을 우선 보여준다.
     if (notifications.length === 0 && error !== null) {
       return (
-        <View style={[styles.center, styles.message]}>
-          <Typography variant="bodyMStrong" align="center" accessibilityRole="alert">
-            알림을 불러오지 못했어요.
-          </Typography>
-          <Typography color="textSecondary" align="center">
-            {error.message}
-          </Typography>
-          <Button
-            variant="brand"
-            label="다시 시도"
-            onPress={() => void refetch()}
-            style={styles.retry}
-          />
-        </View>
+        <EmptyState
+          style={styles.center}
+          pose="sit"
+          alert
+          title="알림을 불러오지 못했어요."
+          description={error.message}
+          action={
+            <Button
+              variant="brand"
+              label="다시 시도"
+              onPress={() => void refetch()}
+              style={styles.retry}
+            />
+          }
+        />
       );
     }
 
@@ -104,7 +115,7 @@ export function NotificationsPage({ onOpenParcel }: NotificationsPageProps) {
         renderItem={renderItem}
         // 기준 시각이 바뀌면 데이터가 같아도 행을 다시 그려 상대 시각을 갱신한다.
         extraData={now}
-        contentContainerStyle={[styles.content, bottomInset.contentStyle]}
+        contentContainerStyle={[styles.content, glass.contentStyle, bottomInset.contentStyle]}
         scrollIndicatorInsets={bottomInset.scrollIndicatorInsets}
         onEndReached={() => {
           // 다음 페이지가 실패했으면 자동으로 다시 부르지 않는다 — footer 의 다시 시도로만 재요청한다.
@@ -134,18 +145,18 @@ export function NotificationsPage({ onOpenParcel }: NotificationsPageProps) {
               )}
               {unreadCount > 0 && (
                 <View style={styles.summary}>
-                  <Badge label={`안 읽은 알림 ${unreadCount}개`} />
+                  <Badge size="s" label={`안 읽은 알림 ${unreadCount}개`} />
                 </View>
               )}
             </View>
           ) : undefined
         }
         ListEmptyComponent={
-          <View style={styles.empty}>
-            <Typography color="textSecondary" align="center">
-              아직 받은 알림이 없어요.
-            </Typography>
-          </View>
+          <EmptyState
+            style={styles.empty}
+            title="아직 받은 알림이 없어요."
+            description="택배가 도착하거나 방치되면 여기로 알려드려요"
+          />
         }
         ListFooterComponent={
           isFetchingNextPage ? (
@@ -177,10 +188,9 @@ export function NotificationsPage({ onOpenParcel }: NotificationsPageProps) {
   };
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top']}>
-      <TopBar title="알림" />
+    <GlassScreen style={styles.screen} glass={glass} header={<TopBar title="알림" />}>
       {renderBody()}
-    </SafeAreaView>
+    </GlassScreen>
   );
 }
 
@@ -203,10 +213,10 @@ const useStyles = makeStyles(({ colors, radius, spacing }) => ({
   screen: { flex: 1, backgroundColor: colors.bgApp },
   content: {
     flexGrow: 1,
-    gap: spacing.md,
-    paddingTop: spacing.sm,
+    gap: spacing.xs,
+    paddingTop: spacing.xs,
     paddingBottom: spacing.lg,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.sm,
   },
   header: { gap: spacing.md },
   refreshError: {
@@ -216,10 +226,9 @@ const useStyles = makeStyles(({ colors, radius, spacing }) => ({
     borderRadius: radius.md,
     backgroundColor: colors.bgDangerSoft,
   },
-  summary: { flexDirection: 'row' },
+  summary: { flexDirection: 'row', paddingHorizontal: spacing.md, paddingBottom: spacing.sm },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  message: { gap: spacing.sm, paddingHorizontal: spacing['2xl'] },
-  retry: { marginTop: spacing.lg },
+  retry: { alignSelf: 'stretch' },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   footer: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.lg },
   footerRetry: { alignSelf: 'center' },

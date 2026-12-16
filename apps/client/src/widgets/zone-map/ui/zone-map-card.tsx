@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 
 import { type Zone, ZoneTile } from '@/entities/zone';
-import { Badge, Card, Icon, makeStyles, Typography } from '@/shared/ui';
+import { Card, Icon, makeStyles, Typography } from '@/shared/ui';
 
 export interface ZoneMapCardProps {
   leftShelf: Zone[];
@@ -19,11 +19,12 @@ export function ZoneMapCard({ leftShelf, rightShelf }: ZoneMapCardProps) {
   return (
     <Card style={styles.card}>
       <View style={styles.header}>
-        <Icon name="map" />
-        <Typography variant="bodyMStrong" accessibilityRole="header" style={styles.flex}>
+        <Typography variant="sectionTitle" accessibilityRole="header" style={styles.flex}>
           택배 보관 구역
         </Typography>
-        <Badge label={`${total}개 보관 중`} tone="brand" />
+        <Typography variant="bodyMStrong" color="textBrand">
+          {`${total}개 보관 중`}
+        </Typography>
       </View>
 
       <View style={styles.shelves}>
@@ -33,7 +34,7 @@ export function ZoneMapCard({ leftShelf, rightShelf }: ZoneMapCardProps) {
 
       <View style={styles.note}>
         <Icon name="info" size={14} color="iconMuted" />
-        <Typography variant="bodyMStrong" color="textTertiary" style={styles.flex}>
+        <Typography variant="caption" color="textSecondary" style={styles.flex}>
           3층 선반 · 위칸부터 {shelfOrder}
         </Typography>
       </View>
@@ -46,7 +47,7 @@ function Shelf({ title, zones }: { title: string; zones: Zone[] }) {
 
   return (
     <View style={styles.shelf}>
-      <Typography variant="bodyMStrong" color="textSecondary" align="center">
+      <Typography variant="caption" color="textSecondary" style={styles.shelfTitle}>
         {title}
       </Typography>
       {zones.map((zone) => (
@@ -57,16 +58,17 @@ function Shelf({ title, zones }: { title: string; zones: Zone[] }) {
 }
 
 const useStyles = makeStyles(({ colors, radius, spacing }) => ({
-  card: { gap: spacing.md },
+  card: { gap: spacing.lg },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   shelves: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
   shelf: {
     flex: 1,
-    gap: spacing.sm,
+    gap: spacing.xsPlus,
     padding: spacing.sm,
     borderRadius: radius.lg,
-    backgroundColor: colors.bgSubtle,
+    backgroundColor: colors.bgNeutralSoft,
   },
+  shelfTitle: { paddingHorizontal: spacing.xs, paddingVertical: spacing['2xs'] },
   note: { flexDirection: 'row', alignItems: 'center', gap: spacing.xsPlus },
   flex: { flex: 1 },
 }));

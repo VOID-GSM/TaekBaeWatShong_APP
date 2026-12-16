@@ -4,7 +4,6 @@ import {
   Pressable,
   type PressableProps,
   type StyleProp,
-  StyleSheet,
   type ViewStyle,
 } from 'react-native';
 import Animated, {
@@ -15,12 +14,11 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated';
 
-import { BrandSurface } from '../brand-surface';
 import { type ColorToken, makeStyles, type TypographyVariant, useTheme } from '../theme';
 import { Typography } from '../typography';
 
-/** navy: 로그인 등 주 버튼 · brand: 브랜드 그라데이션 · dangerSoft: 연한 빨강(분실 신고 등) · outline: 흰 배경 + 테두리(취소 등 보조) */
-export type ButtonVariant = 'navy' | 'brand' | 'dangerSoft' | 'outline';
+/** dark: 로그인 등 주 버튼 · brand: 브랜드 단색 · dangerSoft: 연한 빨강 · neutral: 연한 회색(카드 안 보조 동작) · outline: 흰 배경 + 테두리(취소 등 보조) */
+export type ButtonVariant = 'dark' | 'brand' | 'dangerSoft' | 'neutral' | 'outline';
 /** l: 높이 56 · m: 높이 40(카드 안 버튼) */
 export type ButtonSize = 'l' | 'm';
 
@@ -36,9 +34,6 @@ export interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> 
   style?: StyleProp<ViewStyle>;
 }
 
-/** brand 그라디언트 각도. 요소 비율마다 Figma 값이 다르다. (l: 택배 등록 버튼, m: 카드 안 버튼) */
-const BRAND_GRADIENT_ANGLE: Record<ButtonSize, number> = { l: 170.63, m: 164 };
-
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 /** 누르는 동안 줄어드는 비율. 떼면 살짝 튕기며 돌아온다. */
@@ -47,15 +42,16 @@ const PRESS_IN_SPRING = { stiffness: 600, damping: 40, mass: 1 };
 const PRESS_OUT_SPRING = { stiffness: 400, damping: 18, mass: 1 };
 
 const labelColors: Record<ButtonVariant, ColorToken> = {
-  navy: 'textOnNavy',
+  dark: 'textOnDark',
   brand: 'textOnBrand',
   dangerSoft: 'textDanger',
+  neutral: 'textSecondary',
   outline: 'textPrimary',
 };
 
 export function Button({
   label,
-  variant = 'navy',
+  variant = 'dark',
   size = 'l',
   leftIcon,
   labelVariant = size === 'm' ? 'bodyMStrong' : 'buttonL',
@@ -70,7 +66,6 @@ export function Button({
   const reduceMotion = useReducedMotion();
   const pressProgress = useSharedValue(0);
   const isDisabled = disabled === true || loading;
-  const isBrand = variant === 'brand';
   const labelColor = labelColors[variant];
 
   // '동작 줄이기'를 켠 사용자에게는 크기 변화 대신 투명도로만 눌림을 보여 준다.
@@ -112,7 +107,6 @@ export function Button({
         pressStyle,
       ]}
     >
-      {isBrand && <BrandSurface angle={BRAND_GRADIENT_ANGLE[size]} style={styles.gradient} />}
       {loading ? <ActivityIndicator color={colors[labelColor]} style={styles.icon} /> : leftIcon}
       <Typography variant={labelVariant} color={labelColor} numberOfLines={1}>
         {label}
@@ -140,12 +134,10 @@ const useStyles = makeStyles(({ borderWidth, colors, opacity, radius, shadow, si
     paddingHorizontal: spacing['2xl'],
     borderRadius: radius.md,
   },
-  navy: { backgroundColor: colors.bgNavy, ...shadow.card },
-  // zIndex 0 으로 쌓임 맥락을 만들어, 아래 gradient(zIndex -1)가 라벨 뒤·버튼 배경 위에 깔리게 한다.
-  brand: { zIndex: 0 },
-  // 웹은 absolute 요소가 일반 자식 위에 그려져 라벨을 덮으므로 뒤로 보낸다.
-  gradient: { ...StyleSheet.absoluteFill, zIndex: -1 },
+  dark: { backgroundColor: colors.bgDark, ...shadow.card },
+  brand: { backgroundColor: colors.bgBrand },
   dangerSoft: { backgroundColor: colors.bgDangerSoft },
+  neutral: { backgroundColor: colors.bgNeutralSoft },
   outline: {
     backgroundColor: colors.bgSurface,
     borderWidth: borderWidth.thin,

@@ -3,19 +3,14 @@ import { Pressable, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
 import { useUnreadNotificationCount } from '@/entities/notification';
+import { adminRoleLabel } from '@/entities/user';
 import { useAdminAuthStore } from '@/features/auth';
 import { bellXml } from '@/shared/assets/bell';
-import { chevronRightXml } from '@/shared/assets/chevron-right';
 import { settingsXml } from '@/shared/assets/settings';
 import { borderWidth, IconButton, makeStyles, Typography, useTheme } from '@/shared/ui';
 
-export interface HomeHeaderProps {
-  /** "약도, 방치자 보기" 링크. 구역 조회는 학생생활안전부 관리자만 할 수 있어 택배기사 홈에서는 끈다. */
-  showZoneLink?: boolean;
-}
-
-/** 홈 상단 — 인사, (구역 링크), 설정, 알림. */
-export function HomeHeader({ showZoneLink = false }: HomeHeaderProps) {
+/** 홈 상단 — 이름·역할, 알림, 설정. */
+export function HomeHeader() {
   const styles = useStyles();
   const { colors, size } = useTheme();
   const router = useRouter();
@@ -27,42 +22,25 @@ export function HomeHeader({ showZoneLink = false }: HomeHeaderProps) {
   return (
     <View style={styles.header}>
       <View style={styles.flex}>
-        <Typography variant="bodyL" color="textSecondary">
-          안녕하세요 👋
-        </Typography>
-        <Typography variant="titlePage" accessibilityRole="header" numberOfLines={1}>
-          {user ? `${user.name}님` : '관리자님'}
-        </Typography>
+        <View style={styles.nameRow}>
+          <Typography
+            variant="titlePage"
+            accessibilityRole="header"
+            numberOfLines={1}
+            style={styles.name}
+          >
+            {user?.name ?? '관리자'}
+          </Typography>
+          <Typography variant="bodyMStrong" color="textSecondary">
+            {adminRoleLabel(user)}
+          </Typography>
+        </View>
         {authError !== null && (
           <Typography variant="caption" color="textDanger" accessibilityRole="alert">
             {authError}
           </Typography>
         )}
       </View>
-      {showZoneLink && (
-        <Pressable
-          accessibilityRole="link"
-          onPress={() => router.push('/zone')}
-          hitSlop={{ left: 8, right: 8 }}
-          style={({ pressed }) => [styles.zoneLink, pressed && styles.pressed]}
-        >
-          <Typography variant="caption" color="textTertiary">
-            약도, 방치자 보기
-          </Typography>
-          <SvgXml
-            xml={chevronRightXml}
-            width={size.iconXs}
-            height={size.iconXs}
-            color={colors.textTertiary}
-          />
-        </Pressable>
-      )}
-      {/* 로그아웃·관리자 초대는 설정 화면에 있다. */}
-      <IconButton
-        icon={settingsXml}
-        accessibilityLabel="설정"
-        onPress={() => router.push('/settings')}
-      />
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={hasUnreadNotifications ? '알림, 안 읽은 알림 있음' : '알림'}
@@ -70,14 +48,15 @@ export function HomeHeader({ showZoneLink = false }: HomeHeaderProps) {
         hitSlop={4}
         style={({ pressed }) => [styles.bell, pressed && styles.pressed]}
       >
-        <SvgXml
-          xml={bellXml}
-          width={size.iconHeading}
-          height={size.iconHeading}
-          color={colors.iconStrong}
-        />
+        <SvgXml xml={bellXml} width={size.iconL} height={size.iconL} color={colors.iconStrong} />
         {hasUnreadNotifications && <View testID="bell-dot" style={styles.bellDot} />}
       </Pressable>
+      {/* 로그아웃·관리자 초대는 설정 화면에 있다. */}
+      <IconButton
+        icon={settingsXml}
+        accessibilityLabel="설정"
+        onPress={() => router.push('/settings')}
+      />
     </View>
   );
 }
@@ -87,20 +66,14 @@ const BELL_DOT_SIZE = 7 + borderWidth.thick * 2;
 // 사용자 앱 spacing.xsPlus 와 같은 값 (시안에 없는 요소)
 const BELL_DOT_INSET = 6;
 
-const useStyles = makeStyles(({ colors, opacity, radius, shadow, size, spacing }) => ({
+const useStyles = makeStyles(({ colors, opacity, radius, size, spacing }) => ({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    paddingTop: spacing.xs,
-    paddingBottom: spacing.sm,
-    paddingHorizontal: spacing.lg,
-  },
-  zoneLink: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing['2xs'],
-    minHeight: size.touchTarget,
+    gap: spacing.xs,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.md,
+    paddingHorizontal: spacing.xl,
   },
   bell: {
     width: size.iconButton,
@@ -108,8 +81,6 @@ const useStyles = makeStyles(({ colors, opacity, radius, shadow, size, spacing }
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.full,
-    backgroundColor: colors.bgSurface,
-    ...shadow.card,
   },
   // 사용자 앱 알림 버튼의 점과 같은 모양·위치.
   bellDot: {
@@ -120,9 +91,11 @@ const useStyles = makeStyles(({ colors, opacity, radius, shadow, size, spacing }
     height: BELL_DOT_SIZE,
     borderRadius: radius.full,
     borderWidth: borderWidth.thick,
-    borderColor: colors.bgSurface,
+    borderColor: colors.bgApp,
     backgroundColor: colors.textDanger,
   },
+  nameRow: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
+  name: { flexShrink: 1 },
   pressed: { opacity: opacity.pressed },
   flex: { flex: 1 },
 }));

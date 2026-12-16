@@ -13,6 +13,9 @@ export interface ApiConfig {
   onUnauthorized?: () => void;
 }
 
+/** 서버 응답을 기다리다 시간이 초과된 `ApiError` 의 `code`. 문구 대신 이 값으로 구분한다. */
+export const API_TIMEOUT_CODE = 'TIMEOUT';
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -65,7 +68,12 @@ export function configureApi(config: ApiConfig) {
       if (status === 401) config.onUnauthorized?.();
       const body = readErrorBody(error.response?.data);
       return Promise.reject(
-        new ApiError(getErrorMessage(error, body), status, body.code, body.message),
+        new ApiError(
+          getErrorMessage(error, body),
+          status,
+          isTimeout(error) ? API_TIMEOUT_CODE : body.code,
+          body.message,
+        ),
       );
     },
   );
@@ -95,10 +103,14 @@ function readErrorBody(data: unknown): { message?: string; code?: string } {
   };
 }
 
+function isTimeout(error: AxiosError): boolean {
+  return !error.response && error.code === 'ECONNABORTED';
+}
+
 function getErrorMessage(error: AxiosError, body: { message?: string }): string {
   if (body.message) return body.message;
   if (error.response) return `요청을 처리하지 못했습니다. (HTTP ${error.response.status})`;
-  if (error.code === 'ECONNABORTED') return '요청 시간이 초과되었습니다.';
+  if (isTimeout(error)) return '요청 시간이 초과되었습니다.';
   return '네트워크 오류가 발생했습니다.';
 }
 

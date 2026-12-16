@@ -204,7 +204,7 @@ const useStyles = makeStyles(({ colors, spacing }) => ({
   screen: { flex: 1, backgroundColor: colors.bgApp },
   flex: { flex: 1 },
   // 입력창 배경을 떠 있는 탭 바 뒤까지 이어 메시지가 탭 바 사이로 비치지 않게 한다.
-  inputArea: { backgroundColor: colors.bgSurface },
+  inputArea: { backgroundColor: colors.bgApp },
   // 말풍선 사이 간격은 묶음(같은 사람의 연속 메시지)에 따라 말풍선이 정한다.
   content: {
     paddingTop: spacing.xs,

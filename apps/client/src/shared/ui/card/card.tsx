@@ -7,7 +7,7 @@ export interface CardProps extends ViewProps {
   rounded?: 'lg' | 'xl';
 }
 
-/** 흰 배경 + Shadow/Card + 안쪽 여백 16 의 카드 틀. */
+/** 흰 배경 + 옅은 그림자 + 안쪽 여백 20 의 카드 틀. */
 export function Card({ rounded = 'xl', style, ...props }: CardProps) {
   const styles = useStyles();
 
@@ -17,7 +17,7 @@ export function Card({ rounded = 'xl', style, ...props }: CardProps) {
 const useStyles = makeStyles(({ colors, radius, shadow, spacing }) => ({
   card: {
     alignSelf: 'stretch',
-    padding: spacing.lg,
+    padding: spacing.xl,
     backgroundColor: colors.bgSurface,
     ...shadow.card,
   },

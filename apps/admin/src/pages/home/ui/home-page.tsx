@@ -1,26 +1,30 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, RefreshControl, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { FlatList, Pressable, RefreshControl, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
 import {
   type ListedParcel,
+  ParcelOverviewCard,
   ParcelRow,
-  ParcelStatCard,
   type StoredParcel,
   useAdminParcelOverview,
   useListedParcels,
 } from '@/entities/parcel';
 import { useAssignedZones, useZoneAssignment } from '@/features/assign-parcel-zone';
 import { useIsStaffAdmin } from '@/features/auth';
-import { infoSmallXml } from '@/shared/assets/info-small';
+import { chevronRightXml } from '@/shared/assets/chevron-right';
+import { mapXml } from '@/shared/assets/map';
 import { useBottomScrollInset } from '@/shared/hooks';
 import {
   Badge,
+  EmptyState,
+  GlassScreen,
   makeStyles,
   SectionStatus,
   SegmentedControl,
   Typography,
+  useGlassHeader,
   useTheme,
 } from '@/shared/ui';
 import { ArrivedParcelRow } from '@/widgets/arrived-parcel-row';
@@ -63,8 +67,10 @@ export function HomePage() {
 /** 학생생활안전부 관리자 홈 (시안 A3 도착 · A4 미도착 · A5 가져감). */
 function StaffHome() {
   const styles = useStyles();
+  const glass = useGlassHeader();
   const bottomInset = useBottomScrollInset();
   const { colors, size } = useTheme();
+  const router = useRouter();
   const [tab, setTab] = useState<HomeTab>('arrived');
 
   const overviewQuery = useAdminParcelOverview();
@@ -140,15 +146,13 @@ function StaffHome() {
   };
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top']}>
-      <HomeHeader showZoneLink />
-
+    <GlassScreen style={styles.screen} glass={glass} header={<HomeHeader />}>
       <FlatList
         testID="admin-home-list"
         data={rows ?? []}
         keyExtractor={(row) => `${row.kind}-${row.parcel.id}`}
         renderItem={renderRow}
-        contentContainerStyle={[styles.content, bottomInset.contentStyle]}
+        contentContainerStyle={[styles.content, glass.contentStyle, bottomInset.contentStyle]}
         scrollIndicatorInsets={bottomInset.scrollIndicatorInsets}
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -161,30 +165,40 @@ function StaffHome() {
         }
         ListHeaderComponent={
           <View style={styles.listHeader}>
-            <View style={styles.stats}>
-              <ParcelStatCard label="도착" value={overview?.storedCount} tone="brand" />
-              <ParcelStatCard label="미도착" value={pendingQuery.parcels?.length} />
-              <ParcelStatCard label="방치 경고" value={overview?.overdueCount} tone="danger" />
-            </View>
+            <ParcelOverviewCard
+              stored={overview?.storedCount}
+              pending={pendingQuery.parcels?.length}
+              overdue={overview?.overdueCount}
+              footer={
+                <Pressable
+                  accessibilityRole="link"
+                  accessibilityLabel="약도, 방치자 보기"
+                  onPress={() => router.push('/zone')}
+                  hitSlop={12}
+                  style={({ pressed }) => [styles.zoneLink, pressed && styles.pressed]}
+                >
+                  <SvgXml
+                    xml={mapXml}
+                    width={size.iconXs}
+                    height={size.iconXs}
+                    color={colors.textSecondary}
+                  />
+                  <Typography color="textSecondary">약도, 방치자 보기</Typography>
+                  <SvgXml
+                    xml={chevronRightXml}
+                    width={size.iconXs}
+                    height={size.iconXs}
+                    color={colors.textSecondary}
+                  />
+                </Pressable>
+              }
+            />
             {hasOtherError && (
               <Typography variant="caption" color="textDanger" accessibilityRole="alert">
                 최신 현황을 일부 불러오지 못했어요. 당겨서 다시 시도해 주세요.
               </Typography>
             )}
             <SegmentedControl options={TABS} value={tab} onChange={setTab} />
-            {tab === 'claimed' && (
-              <View style={styles.info}>
-                <SvgXml
-                  xml={infoSmallXml}
-                  width={size.iconXs}
-                  height={size.iconXs}
-                  color={colors.textBrand}
-                />
-                <Typography variant="caption" color="textBrandStrong" style={styles.flex}>
-                  가져간 택배는 3일 동안만 목록에 표시돼요
-                </Typography>
-              </View>
-            )}
           </View>
         }
         ListEmptyComponent={
@@ -195,36 +209,31 @@ function StaffHome() {
               onRetry={() => void tabQuery.refetch()}
             />
           ) : (
-            <Typography color="textTertiary" align="center" style={styles.empty}>
-              {EMPTY_MESSAGE[tab]}
-            </Typography>
+            <EmptyState style={styles.empty} title={EMPTY_MESSAGE[tab]} />
           )
         }
       />
-    </SafeAreaView>
+    </GlassScreen>
   );
 }
 
-const useStyles = makeStyles(({ colors, radius, spacing }) => ({
+const useStyles = makeStyles(({ colors, opacity, spacing }) => ({
   screen: { flex: 1, backgroundColor: colors.bgApp },
   content: {
     gap: spacing.md,
     paddingTop: spacing.sm,
     paddingBottom: spacing.lg,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.xl,
   },
-  listHeader: { gap: spacing.md },
-  stats: { flexDirection: 'row', gap: spacing.sm },
-  info: {
+  listHeader: { gap: spacing.lg },
+  zoneLink: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.md,
-    backgroundColor: colors.bgBrandSoft,
+    alignSelf: 'flex-start',
+    gap: spacing.xsPlus,
   },
+  pressed: { opacity: opacity.pressed },
   claimed: { alignItems: 'flex-end', gap: spacing.xs },
-  empty: { paddingVertical: spacing['2xl'] },
+  empty: { paddingTop: spacing['4xl'], paddingBottom: spacing['2xl'] },
   flex: { flex: 1 },
 }));

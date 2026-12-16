@@ -139,7 +139,7 @@ const useStyles = makeStyles(({ colors, size, spacing }) => ({
     gap: spacing.lg,
     paddingTop: spacing.md,
     paddingBottom: spacing['2xl'],
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.xl,
   },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   message: { gap: spacing.sm, paddingHorizontal: spacing['2xl'] },
@@ -147,7 +147,7 @@ const useStyles = makeStyles(({ colors, size, spacing }) => ({
   footer: {
     gap: spacing.sm,
     paddingTop: spacing.md,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.xl,
     backgroundColor: colors.bgApp,
   },
   footerRow: { flexDirection: 'row', gap: spacing.sm },

@@ -1,26 +1,29 @@
 import { ScrollView } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { IssueAdminInviteCodePanel } from '@/features/issue-admin-invite-code';
 import { useBottomScrollInset, useGoBack } from '@/shared/hooks';
-import { makeStyles, TopBar } from '@/shared/ui';
+import { GlassScreen, makeStyles, TopBar, useGlassHeader } from '@/shared/ui';
 
 /** 관리자 초대 — 설정 화면의 '관리자 초대'로 들어온다. 시안 없음 — 디자인 미대조. */
 export function AdminInvitePage() {
   const styles = useStyles();
+  const glass = useGlassHeader();
   const goBack = useGoBack();
   const bottomInset = useBottomScrollInset();
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top']}>
-      <TopBar title="관리자 초대" onBack={goBack} />
+    <GlassScreen
+      style={styles.screen}
+      glass={glass}
+      header={<TopBar title="관리자 초대" onBack={goBack} />}
+    >
       <ScrollView
-        contentContainerStyle={[styles.content, bottomInset.contentStyle]}
+        contentContainerStyle={[styles.content, glass.contentStyle, bottomInset.contentStyle]}
         scrollIndicatorInsets={bottomInset.scrollIndicatorInsets}
       >
         <IssueAdminInviteCodePanel />
       </ScrollView>
-    </SafeAreaView>
+    </GlassScreen>
   );
 }
 
@@ -30,6 +33,6 @@ const useStyles = makeStyles(({ colors, spacing }) => ({
     flexGrow: 1,
     paddingTop: spacing.sm,
     paddingBottom: spacing.lg,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.xl,
   },
 }));

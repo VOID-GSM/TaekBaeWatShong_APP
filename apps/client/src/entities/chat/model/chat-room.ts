@@ -1,7 +1,7 @@
 /** 채팅 목록 카드 한 장. 서버 `ChatRoom` 을 화면에 보일 문자열로 바꾼 것. */
 export interface ChatRoomSummary {
   id: number;
-  /** 관리자(ADMIN)와의 방은 학생생활안전부로 보여 준다. */
+  /** 운영 창구(학생생활안전부·VOID)와의 방인지. 아바타를 마스코트로 보여 준다. */
   isStaff: boolean;
   partnerName: string;
   /** 학번(`20614`), 학번이 없으면 역할(`선생님`). 학생생활안전부·탈퇴한 사용자는 빈 문자열. */
@@ -15,7 +15,7 @@ export interface ChatRoomSummary {
 
 /** 채팅 상대를 화면에 보일 형태(헤더·말풍선 이름). */
 export interface PartnerDisplay {
-  /** 관리자(ADMIN)는 학생생활안전부로 보여 준다. 탈퇴한 관리자는 false. */
+  /** 운영 창구(학생생활안전부·VOID)인지. 차단할 수 없고 아바타는 마스코트다. 탈퇴한 관리자는 false. */
   isStaff: boolean;
   name: string;
   /** 학번 또는 역할. 학생생활안전부·탈퇴한 사용자는 빈 문자열. */

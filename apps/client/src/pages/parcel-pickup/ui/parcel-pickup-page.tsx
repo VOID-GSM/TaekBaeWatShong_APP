@@ -2,7 +2,6 @@ import { formatInvoiceNumber, formatMonthDayTime } from '@taekbae/utils';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { type ClaimedParcel, ClaimedParcelRow, useRecentlyClaimedParcels } from '@/entities/parcel';
 import {
@@ -12,7 +11,16 @@ import {
   useClaimParcelByScan,
 } from '@/features/claim-parcel';
 import { useBottomScrollInset } from '@/shared/hooks';
-import { makeStyles, TopBar, Typography, useTheme } from '@/shared/ui';
+import {
+  Badge,
+  EmptyState,
+  GlassScreen,
+  makeStyles,
+  TopBar,
+  Typography,
+  useGlassHeader,
+  useTheme,
+} from '@/shared/ui';
 
 /**
  * 택배 회수. 카메라로 운송장 바코드를 찍으면
@@ -20,6 +28,7 @@ import { makeStyles, TopBar, Typography, useTheme } from '@/shared/ui';
  */
 export function ParcelPickupPage() {
   const styles = useStyles();
+  const glass = useGlassHeader();
   const bottomInset = useBottomScrollInset();
   const { colors } = useTheme();
   // 탭 화면은 다른 탭으로 가도 언마운트되지 않는다 — 보일 때만 카메라를 켠다.
@@ -52,14 +61,10 @@ export function ParcelPickupPage() {
         />
       ) : (
         <View style={styles.sectionHeader}>
-          <Typography variant="bodyL" accessibilityRole="header" style={styles.flex}>
+          <Typography variant="sectionTitle" accessibilityRole="header" style={styles.flex}>
             방금 회수한 택배
           </Typography>
-          {recent.parcels.length > 0 && (
-            <Typography variant="caption" color="textBrand">
-              {recent.parcels.length}건
-            </Typography>
-          )}
+          {recent.parcels.length > 0 && <Badge size="s" label={`${recent.parcels.length}건`} />}
         </View>
       )}
     </View>
@@ -79,15 +84,11 @@ export function ParcelPickupPage() {
       </Pressable>
     </View>
   ) : (
-    <Typography color="textTertiary" align="center" style={styles.status}>
-      오늘 회수한 택배가 아직 없어요
-    </Typography>
+    <EmptyState title="오늘 회수한 택배가 아직 없어요" />
   );
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top']}>
-      <TopBar title="택배 회수" />
-
+    <GlassScreen style={styles.screen} glass={glass} header={<TopBar title="택배 회수" />}>
       <View style={styles.flex}>
         <FlatList
           data={showRecent ? recent.parcels : EMPTY}
@@ -102,13 +103,13 @@ export function ParcelPickupPage() {
           )}
           ListHeaderComponent={header}
           ListEmptyComponent={showRecent ? empty : undefined}
-          contentContainerStyle={[styles.content, bottomInset.contentStyle]}
+          contentContainerStyle={[styles.content, glass.contentStyle, bottomInset.contentStyle]}
           scrollIndicatorInsets={bottomInset.scrollIndicatorInsets}
           showsVerticalScrollIndicator={false}
         />
         <ClaimResultToast result={result} />
       </View>
-    </SafeAreaView>
+    </GlassScreen>
   );
 }
 
@@ -127,9 +128,9 @@ const useStyles = makeStyles(({ colors, spacing }) => ({
     gap: spacing.lg,
     paddingTop: spacing.sm,
     paddingBottom: spacing.lg,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.xl,
   },
-  header: { gap: spacing.lg },
+  header: { gap: spacing['2xl'], paddingBottom: spacing.xs },
   sectionHeader: { flexDirection: 'row', alignItems: 'center' },
   status: { paddingVertical: spacing['2xl'], gap: spacing.sm },
   flex: { flex: 1 },

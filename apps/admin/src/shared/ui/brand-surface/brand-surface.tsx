@@ -5,10 +5,11 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { makeStyles, useTheme } from '../theme';
 
 // Figma 브랜드 채움: linear-gradient(<angle>, start 14.184%, end 85.106%)
-// 네이비 채움(방치 1위 배지): linear-gradient(180deg, 0%, 100%)
+// 연한 채움(요약·스캔 안내 카드): linear-gradient(<angle>, 0%, 100%)
 const STOPS = {
   brand: { start: 0.14184, end: 0.85106 },
-  navy: { start: 0, end: 1 },
+  soft: { start: 0, end: 1 },
+  glow: { start: 0, end: 0.75 },
 };
 
 type GradientTone = keyof typeof STOPS;
@@ -27,10 +28,11 @@ export interface BrandGradientProps {
 /** CSS linear-gradient 와 같은 방향·길이의 그라디언트를 부모 크기에 맞춰 깐다. */
 export function BrandGradient({ width, height, angle, tone = 'brand' }: BrandGradientProps) {
   const { colors } = useTheme();
-  const [startColor, endColor] =
-    tone === 'navy'
-      ? [colors.bgNavyStart, colors.bgNavyEnd]
-      : [colors.bgBrandStart, colors.bgBrandEnd];
+  const [startColor, endColor] = {
+    brand: [colors.bgBrandStart, colors.bgBrandEnd],
+    soft: [colors.bgSoftStart, colors.bgSoftEnd],
+    glow: [colors.bgGlowStart, colors.bgApp],
+  }[tone];
   // 한 화면에 여러 개가 그려질 때(웹은 id 가 문서 전역) 겹치지 않게 한다.
   const id = `brand-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const rad = (angle * Math.PI) / 180;
@@ -99,5 +101,6 @@ const useStyles = makeStyles(({ colors }) => ({
   // zIndex 0 으로 쌓임 맥락을 만들어, zIndex -1 그라디언트가 이 View 배경 밑으로 빠지지 않게 한다.
   container: { overflow: 'hidden', zIndex: 0 },
   brand: { backgroundColor: colors.bgBrandEnd },
-  navy: { backgroundColor: colors.bgNavyEnd },
+  soft: { backgroundColor: colors.bgSoftEnd },
+  glow: { backgroundColor: colors.bgApp },
 }));

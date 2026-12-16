@@ -1,14 +1,24 @@
 import { useLocalSearchParams } from 'expo-router';
 import { Linking, ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { findOssLicense } from '@/shared/constants';
 import { useBottomScrollInset, useGoBack } from '@/shared/hooks';
-import { Badge, Button, Card, ListRow, makeStyles, TopBar, Typography } from '@/shared/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  GlassScreen,
+  ListRow,
+  makeStyles,
+  TopBar,
+  Typography,
+  useGlassHeader,
+} from '@/shared/ui';
 
 /** 설정 → 오픈소스 라이선스 → 패키지 하나의 라이선스 전문. 시안 없음 — 디자인 미대조. */
 export function OpenSourceLicenseDetailPage() {
   const styles = useStyles();
+  const glass = useGlassHeader();
   const goBack = useGoBack();
   const bottomInset = useBottomScrollInset();
   const { licenseId } = useLocalSearchParams<{ licenseId: string }>();
@@ -16,25 +26,31 @@ export function OpenSourceLicenseDetailPage() {
 
   if (license === undefined) {
     return (
-      <SafeAreaView style={styles.screen} edges={['top']}>
-        <TopBar title="오픈소스 라이선스" onBack={goBack} />
+      <GlassScreen
+        style={styles.screen}
+        glass={glass}
+        header={<TopBar title="오픈소스 라이선스" onBack={goBack} />}
+      >
         <View style={styles.notFound}>
           <Typography align="center" accessibilityRole="alert">
             라이선스를 찾을 수 없어요.
           </Typography>
           <Button label="뒤로 가기" variant="soft" onPress={goBack} />
         </View>
-      </SafeAreaView>
+      </GlassScreen>
     );
   }
 
   const { repository } = license;
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top']}>
-      <TopBar title={license.name} onBack={goBack} />
+    <GlassScreen
+      style={styles.screen}
+      glass={glass}
+      header={<TopBar title={license.name} onBack={goBack} />}
+    >
       <ScrollView
-        contentContainerStyle={[styles.content, bottomInset.contentStyle]}
+        contentContainerStyle={[styles.content, glass.contentStyle, bottomInset.contentStyle]}
         scrollIndicatorInsets={bottomInset.scrollIndicatorInsets}
       >
         <Card style={styles.summary}>
@@ -70,13 +86,13 @@ export function OpenSourceLicenseDetailPage() {
           )}
         </Card>
       </ScrollView>
-    </SafeAreaView>
+    </GlassScreen>
   );
 }
 
 const useStyles = makeStyles(({ colors, spacing }) => ({
   screen: { flex: 1, backgroundColor: colors.bgApp },
-  content: { gap: spacing.md, paddingTop: spacing.sm, paddingHorizontal: spacing.lg },
+  content: { gap: spacing.md, paddingTop: spacing.sm, paddingHorizontal: spacing.xl },
   summary: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   summaryTexts: { flex: 1, gap: spacing['2xs'] },
   // 목록 행이 자기 여백·모서리를 가진다.

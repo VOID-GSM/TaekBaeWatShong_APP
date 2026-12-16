@@ -22,7 +22,7 @@ export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
 /** 초점·에러일 때 테두리 두께 (Figma `border-focus` 2px) */
 const EMPHASIS_BORDER_WIDTH = 2;
 
-/** 라벨 + 흰 입력 카드. react-hook-form 은 모르고 `Controller` 로 연결한다. */
+/** 라벨 + 연한 면으로 채운 입력칸. react-hook-form 은 모르고 `Controller` 로 연결한다. */
 export function TextField({
   label,
   required = false,
@@ -82,7 +82,7 @@ export function TextField({
         </Typography>
       ) : (
         helperText !== undefined && (
-          <Typography variant="bodyMStrong" color="textTertiary">
+          <Typography variant="caption" color="textSecondary">
             {helperText}
           </Typography>
         )
@@ -96,12 +96,13 @@ const useStyles = makeStyles(({ borderWidth, colors, radius, size, spacing, typo
   input: {
     paddingHorizontal: spacing.lg,
     borderRadius: radius.md,
+    // 흰 화면 위 흰 입력칸. 초점·에러일 때 테두리 색이 바뀐다.
     borderWidth: borderWidth.thin,
     borderColor: colors.borderDefault,
     backgroundColor: colors.bgSurface,
     color: colors.textPrimary,
-    fontFamily: typography.bodyMStrong.fontFamily,
-    fontSize: typography.bodyMStrong.fontSize,
+    fontFamily: typography.bodyL.fontFamily,
+    fontSize: typography.bodyL.fontSize,
     // 웹 브라우저의 기본 초점 외곽선 대신 테두리 색으로 초점을 보여 준다.
     // 브라우저 기본값(outline-style: auto)은 두께를 무시하므로 모양도 지정한다.
     outlineStyle: 'solid',
@@ -114,7 +115,7 @@ const useStyles = makeStyles(({ borderWidth, colors, radius, size, spacing, typo
     minHeight: size.inputMultiline,
     paddingTop: spacing.lg,
     paddingBottom: spacing.lg,
-    lineHeight: typography.bodyMStrong.lineHeight,
+    lineHeight: typography.bodyL.lineHeight,
   },
   focused: { borderColor: colors.borderFocus },
   invalid: { borderColor: colors.textDanger },

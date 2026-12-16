@@ -2,13 +2,23 @@ import * as Clipboard from 'expo-clipboard';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { adminRoleLabel } from '@/entities/user';
 import { logoutAdmin, useAdminAuthStore, useWithdrawAccount } from '@/features/auth';
 import { SUPPORT_EMAIL } from '@/shared/constants';
 import { useBottomScrollInset, useGoBack } from '@/shared/hooks';
 import { confirmAsync, getAppVersion, openMail } from '@/shared/lib';
-import { Badge, Button, Card, ListRow, makeStyles, TopBar, Typography } from '@/shared/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  GlassScreen,
+  ListRow,
+  makeStyles,
+  TopBar,
+  Typography,
+  useGlassHeader,
+} from '@/shared/ui';
 
 import { SettingsSection } from './settings-section';
 
@@ -17,6 +27,7 @@ const MAIL_ERROR_MESSAGE = `메일 앱을 열 수 없어요. ${SUPPORT_EMAIL} �
 /** 설정 — 홈 오른쪽 위 톱니 버튼으로 들어온다. 시안 없음 — 디자인 미대조. */
 export function SettingsPage() {
   const styles = useStyles();
+  const glass = useGlassHeader();
   const router = useRouter();
   const goBack = useGoBack();
   const bottomInset = useBottomScrollInset();
@@ -105,10 +116,13 @@ export function SettingsPage() {
   );
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top']}>
-      <TopBar title="설정" onBack={goBack} />
+    <GlassScreen
+      style={styles.screen}
+      glass={glass}
+      header={<TopBar title="설정" onBack={goBack} />}
+    >
       <ScrollView
-        contentContainerStyle={[styles.content, bottomInset.contentStyle]}
+        contentContainerStyle={[styles.content, glass.contentStyle, bottomInset.contentStyle]}
         scrollIndicatorInsets={bottomInset.scrollIndicatorInsets}
       >
         <Card style={styles.account}>
@@ -122,14 +136,13 @@ export function SettingsPage() {
               </Typography>
             )}
           </View>
-          <Badge label="ADMIN" />
+          <Badge label={adminRoleLabel(user)} />
         </Card>
 
         <SettingsSection>
           <ListRow
             title="관리자 초대"
             // 서버는 첫 관리자만 발급을 허용하지만 앱은 첫 관리자인지 알 수 없어, 메뉴는 모두에게 보이고 문구로 알린다.
-            description="새 관리자에게 줄 초대 코드를 만들어요 (첫 관리자만)"
             showChevron
             accessibilityRole="link"
             onPress={() => router.push('/admin-invite')}
@@ -206,7 +219,7 @@ export function SettingsPage() {
           </Typography>
         )}
       </ScrollView>
-    </SafeAreaView>
+    </GlassScreen>
   );
 }
 
@@ -216,7 +229,7 @@ const useStyles = makeStyles(({ colors, spacing }) => ({
     gap: spacing.lg,
     paddingTop: spacing.sm,
     paddingBottom: spacing.lg,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.xl,
   },
   account: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.xl },
   accountTexts: { flex: 1, gap: spacing['2xs'] },

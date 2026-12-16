@@ -86,14 +86,14 @@ export function InvoiceScanViewfinder({
             <View style={[styles.corner, styles.bottomLeft]} />
             <View style={[styles.corner, styles.bottomRight]} />
           </View>
-          <Typography variant="bodyMStrong" color="textOnNavy" align="center">
+          <Typography variant="bodyMStrong" color="textOnDark" align="center">
             {guide}
           </Typography>
           <View style={styles.badge}>
             {busyLabel ? (
               <Badge size="s" tone="brand" label={busyLabel} />
             ) : (
-              <Typography variant="caption" color="textOnNavyMuted" align="center">
+              <Typography variant="caption" color="textOnDarkMuted" align="center">
                 {'스캔한 택배는 ‘가져간 택배’로 바뀌고 관리자에게 알림이 가요'}
               </Typography>
             )}
@@ -101,19 +101,19 @@ export function InvoiceScanViewfinder({
         </>
       ) : (
         <View style={styles.permission}>
-          <Typography variant="bodyMStrong" color="textOnNavy" align="center">
+          <Typography variant="bodyMStrong" color="textOnDark" align="center">
             {permission === null ? '카메라를 준비하고 있어요' : '카메라 권한이 필요해요'}
           </Typography>
           {permission !== null && (
             <>
-              <Typography variant="caption" color="textOnNavyMuted" align="center">
+              <Typography variant="caption" color="textOnDarkMuted" align="center">
                 {canAskAgain
                   ? '택배 운송장 바코드를 찍으려면 카메라를 허용해 주세요.'
                   : '설정에서 카메라 권한을 허용해 주세요.'}
               </Typography>
               <Button
                 size="m"
-                // 네이비 뷰파인더 위라 navy 버튼은 묻힌다.
+                // 먹색 뷰파인더 위라 dark 버튼은 묻힌다.
                 variant="brand"
                 label={canAskAgain ? '카메라 허용' : '설정 열기'}
                 onPress={() => void (canAskAgain ? requestPermission() : Linking.openSettings())}

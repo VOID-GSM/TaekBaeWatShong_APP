@@ -2,7 +2,7 @@ import { formatInvoiceNumber } from '@taekbae/utils';
 import { useEffect } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Platform, View } from 'react-native';
 
-import { Badge, makeStyles, Typography, useTheme } from '@/shared/ui';
+import { Badge, makeStyles, ScanIllustration, Typography, useTheme } from '@/shared/ui';
 
 import type { ArrivalScanResult } from '../model/arrival-scan';
 import { HEADLINE_COLOR, type ResultView, toResultView } from './arrival-result-view';
@@ -43,15 +43,13 @@ export function ArrivalResultCard({ result, isPending }: ArrivalResultCardProps)
   if (!view) {
     return (
       <View style={[styles.card, styles.idle]} accessibilityLiveRegion="polite">
+        <ScanIllustration />
         {pendingIndicator ?? (
-          <>
-            <Typography variant="headingH1" align="center">
+          <View style={styles.texts}>
+            <Typography variant="sectionTitle" align="center">
               스캐너로 운송장 바코드를 찍어 주세요
             </Typography>
-            <Typography color="textSecondary" align="center">
-              찍으면 바로 도착 처리돼요.
-            </Typography>
-          </>
+          </View>
         )}
       </View>
     );
@@ -82,17 +80,18 @@ export function ArrivalResultCard({ result, isPending }: ArrivalResultCardProps)
   );
 }
 
-const useStyles = makeStyles(({ colors, radius, shadow, size, spacing }) => ({
+const useStyles = makeStyles(({ colors, radius, size, spacing }) => ({
   card: {
     alignSelf: 'stretch',
     minHeight: size.arrivalResult,
     justifyContent: 'center',
     gap: spacing.sm,
     padding: spacing.xl,
-    borderRadius: radius.xl,
-    ...shadow.card,
+    borderRadius: radius['2xl'],
   },
-  idle: { alignItems: 'center', backgroundColor: colors.bgSurface },
+  // 아래 입력·목록과 구분되게 옅은 회색 면 위에 둔다.
+  idle: { alignItems: 'center', gap: spacing.xl, backgroundColor: colors.bgSubtle },
+  texts: { gap: spacing.xs },
   success: { backgroundColor: colors.bgSuccessSoft },
   warning: { backgroundColor: colors.bgWarningSoft },
   danger: { backgroundColor: colors.bgDangerSoft },

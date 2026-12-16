@@ -1,25 +1,35 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
-import type { UserRole } from '@/entities/user';
+import { USER_ROLE_LABEL } from '@/entities/user';
 import { logout, useAuthStore, useWithdrawAccount } from '@/features/auth';
 import { usePushPreference } from '@/features/push-notification';
 import { SUPPORT_EMAIL } from '@/shared/constants';
 import { useBottomScrollInset, useGoBack } from '@/shared/hooks';
 import { confirmAsync, getAppVersion, openMail } from '@/shared/lib';
-import { Badge, Card, ListRow, makeStyles, ScreenHeader, Switch, Typography } from '@/shared/ui';
+import {
+  Badge,
+  Card,
+  GlassScreen,
+  ListRow,
+  makeStyles,
+  Mascot,
+  ScreenHeader,
+  size,
+  Switch,
+  Typography,
+  useGlassHeader,
+} from '@/shared/ui';
 
 import { SettingsSection } from './settings-section';
-
-const ROLE_LABEL: Record<UserRole, string> = { STUDENT: '학생', TEACHER: '선생님' };
 
 const MAIL_ERROR_MESSAGE = `메일 앱을 열 수 없어요. ${SUPPORT_EMAIL} 으로 보내 주세요.`;
 
 /** 설정 — 홈 오른쪽 위 톱니 버튼으로 들어온다. 시안 없음 — admin 설정 화면 기준, 디자인 미대조. */
 export function SettingsPage() {
   const styles = useStyles();
+  const glass = useGlassHeader();
   const router = useRouter();
   const goBack = useGoBack();
   const bottomInset = useBottomScrollInset();
@@ -78,13 +88,19 @@ export function SettingsPage() {
       : '택배 알림을 받아요';
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top']}>
-      <ScreenHeader title="설정" onBack={goBack} />
+    <GlassScreen
+      style={styles.screen}
+      glass={glass}
+      header={<ScreenHeader title="설정" onBack={goBack} />}
+    >
       <ScrollView
-        contentContainerStyle={[styles.content, bottomInset.contentStyle]}
+        contentContainerStyle={[styles.content, glass.contentStyle, bottomInset.contentStyle]}
         scrollIndicatorInsets={bottomInset.scrollIndicatorInsets}
       >
         <Card style={styles.account}>
+          <View style={styles.avatar}>
+            <Mascot pose="sit" width={size.avatarL} />
+          </View>
           <View style={styles.accountTexts}>
             <Typography variant="headingH1" numberOfLines={1}>
               {user ? `${user.name}님` : '회원님'}
@@ -95,7 +111,7 @@ export function SettingsPage() {
               </Typography>
             )}
           </View>
-          {user && <Badge label={ROLE_LABEL[user.role]} />}
+          {user && <Badge label={USER_ROLE_LABEL[user.role]} />}
         </Card>
 
         <SettingsSection title="알림">
@@ -207,18 +223,26 @@ export function SettingsPage() {
           </Typography>
         )}
       </ScrollView>
-    </SafeAreaView>
+    </GlassScreen>
   );
 }
 
-const useStyles = makeStyles(({ colors, spacing }) => ({
+const useStyles = makeStyles(({ colors, radius, size, spacing }) => ({
   screen: { flex: 1, backgroundColor: colors.bgApp },
   content: {
-    gap: spacing.lg,
+    gap: spacing.xl,
     paddingTop: spacing.sm,
     paddingBottom: spacing.lg,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.xl,
   },
-  account: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.xl },
+  account: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, padding: spacing.xl },
+  avatar: {
+    width: size.avatarProfile,
+    height: size.avatarProfile,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.full,
+    backgroundColor: colors.bgBrandSoft,
+  },
   accountTexts: { flex: 1, gap: spacing['2xs'] },
 }));

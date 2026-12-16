@@ -27,7 +27,9 @@ export function ArrivedParcelRow({ parcel, zone, assignment }: ArrivedParcelRowP
       meta={`${parcel.ownerName} · ${parcel.arrivedAt ? `도착 ${parcel.arrivedAt}` : '도착 시각 없음'}`}
       right={
         <View style={styles.right}>
-          {parcel.deviceArrivedAt !== null && <ArrivedElapsed since={parcel.deviceArrivedAt} />}
+          {parcel.deviceArrivedAt !== null && (
+            <ArrivedElapsed since={parcel.deviceArrivedAt} isOverdue={parcel.isOverdue} />
+          )}
           {zone !== null ? (
             <Badge size="s" label={`${zone}구역`} />
           ) : (
