@@ -493,6 +493,12 @@ describe('buildOAuthLoginUrl', () => {
     ).toBe('https://api.example.test/auth/admin/login?provider=google&inviteCode=A%20B%26C%3D1');
   });
 
+  it('관리자 로그인은 apple 을 provider 로 보낸다', () => {
+    expect(buildOAuthLoginUrl(baseUrl, { audience: 'admin', provider: 'apple' })).toBe(
+      'https://api.example.test/auth/admin/login?provider=apple',
+    );
+  });
+
   it('빈 초대 코드는 보내지 않는다', () => {
     expect(
       buildOAuthLoginUrl(baseUrl, { audience: 'admin', provider: 'google', inviteCode: '' }),
