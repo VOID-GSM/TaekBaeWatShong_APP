@@ -1,4 +1,5 @@
 import { ApiError, withdrawCurrentUser } from '@taekbae/api';
+import Constants from 'expo-constants';
 import * as Linking from 'expo-linking';
 import * as SecureStore from 'expo-secure-store';
 import * as WebBrowser from 'expo-web-browser';
@@ -17,6 +18,11 @@ jest.mock('@taekbae/api', () => ({
   withdrawCurrentUser: jest.fn(),
 }));
 
+jest.mock('expo-constants', () => ({
+  __esModule: true,
+  default: { expoConfig: { scheme: 'taekbaewatshong-admin' } },
+}));
+
 jest.mock('expo-secure-store', () => ({
   setItemAsync: jest.fn(),
   getItemAsync: jest.fn(),
@@ -30,6 +36,8 @@ jest.mock('expo-linking', () => ({
 jest.mock('expo-web-browser', () => ({
   openAuthSessionAsync: jest.fn(),
 }));
+
+const constants = Constants as { expoConfig: { scheme?: string | string[] } | null };
 
 const SESSION_KEY = 'taekbaewatshong.admin.auth.session';
 const EXPIRES_AT_SECONDS = Math.floor(Date.now() / 1000) + 3600;
@@ -74,6 +82,7 @@ describe('admin sign-up and login', () => {
     }));
     process.env.EXPO_PUBLIC_API_URL = 'https://api.example.test/';
     globalThis.fetch = fetchMock;
+    constants.expoConfig = { scheme: 'taekbaewatshong-admin' };
     useAdminAuthStore.setState({ status: 'unauthenticated', user: null, error: null });
   });
 
@@ -81,6 +90,40 @@ describe('admin sign-up and login', () => {
     // 로그인한 테스트가 남긴 만료 타이머를 정리한다.
     await logoutAdmin();
     delete process.env.EXPO_PUBLIC_API_URL;
+  });
+
+  it.each([
+    ['taekbaewatshong-admin-dev', 'taekbaewatshong-admin-dev'],
+    [['taekbaewatshong-admin-preview', 'other'], 'taekbaewatshong-admin-preview'],
+  ])('uses the variant scheme %j for the redirect URI', async (scheme, expected) => {
+    constants.expoConfig = { scheme };
+    jest.mocked(WebBrowser.openAuthSessionAsync).mockResolvedValue({
+      type: 'cancel' as WebBrowser.WebBrowserResultType,
+    });
+
+    await loginAdmin('datagsm');
+
+    expect(WebBrowser.openAuthSessionAsync).toHaveBeenCalledWith(
+      expect.any(String),
+      `${expected}://oauth2/redirect`,
+    );
+  });
+
+  it('warns and falls back to the production scheme when the config is unreadable', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    constants.expoConfig = null;
+    jest.mocked(WebBrowser.openAuthSessionAsync).mockResolvedValue({
+      type: 'cancel' as WebBrowser.WebBrowserResultType,
+    });
+
+    await loginAdmin('datagsm');
+
+    expect(WebBrowser.openAuthSessionAsync).toHaveBeenCalledWith(
+      expect.any(String),
+      'taekbaewatshong-admin://oauth2/redirect',
+    );
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('taekbaewatshong-admin'));
+    warn.mockRestore();
   });
 
   it.each(['datagsm', 'google'] as const)(
