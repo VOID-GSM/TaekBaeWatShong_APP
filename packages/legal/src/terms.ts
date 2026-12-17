@@ -6,7 +6,7 @@ import { formatKoreanDate } from './date';
  * 앱 안 공지 기능이 아직 없어서 제3조 2호(시행 7일·30일 전 사전 고지)는 운영 정책으로 지킨다.
  * 고지는 따로 하고, 이 값은 바뀐 약관의 시행일에 맞춰 올린다(부칙의 시행일도 이 값으로 만든다).
  */
-export const TERMS_VERSION = '2026-12-16';
+export const TERMS_VERSION = '2026-12-24';
 
 export interface TermsSection {
   heading?: string;
