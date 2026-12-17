@@ -72,9 +72,8 @@ const config: ExpoConfig = {
     googleServicesFile,
     adaptiveIcon: {
       foregroundImage: './assets/android-icon-foreground.png',
-      backgroundImage: './assets/android-icon-background.png',
       monochromeImage: './assets/android-icon-monochrome.png',
-      backgroundColor: '#FFE7DD',
+      backgroundColor: '#FDF2DF',
     },
     predictiveBackGestureEnabled: false,
   },
