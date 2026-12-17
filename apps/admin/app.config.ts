@@ -64,9 +64,8 @@ const config: ExpoConfig = {
     package: bundleId,
     adaptiveIcon: {
       foregroundImage: './assets/android-icon-foreground.png',
-      backgroundImage: './assets/android-icon-background.png',
       monochromeImage: './assets/android-icon-monochrome.png',
-      backgroundColor: '#FFE7DD',
+      backgroundColor: '#222226',
     },
     predictiveBackGestureEnabled: false,
   },
