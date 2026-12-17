@@ -1,3 +1,4 @@
+export { type AccountDeletionGuide, getAccountDeletionGuide } from './account-deletion';
 export { formatKoreanDate } from './date';
 export { getPrivacyPolicy, PRIVACY_CONTACT_EMAIL, type PrivacyPolicy } from './privacy-policy';
 export {

@@ -272,12 +272,12 @@ OTA 업데이트(EAS Update)는 `runtimeVersion.policy: 'appVersion'` 이라 `ve
 
 ## CI/CD (GitHub Actions)
 
-| 워크플로우                           | 언제                      | 하는 일                                                                                |
-| ------------------------------------ | ------------------------- | -------------------------------------------------------------------------------------- |
-| `CI` (`ci.yml`)                      | PR                        | `format:check` → `lint` → `typecheck` → `test`                                         |
-| `Deploy (EAS Update)` (`deploy.yml`) | `develop`·`main` 푸시     | CI 통과 후 두 앱에 OTA 배포. `develop` → `preview` 채널, `main` → `production` 채널    |
-| `EAS Build` (`eas-build.yml`)        | Actions 탭에서 직접 실행  | 앱·프로필·플랫폼을 골라 EAS 빌드를 등록(완료는 expo.dev 에서 확인)                     |
-| `Legal Pages` (`legal-pages.yml`)    | `main` 푸시(약관 변경 시) | `packages/legal` 로 개인정보 처리방침·이용약관 웹 페이지를 만들어 GitHub Pages 에 배포 |
+| 워크플로우                           | 언제                      | 하는 일                                                                                               |
+| ------------------------------------ | ------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `CI` (`ci.yml`)                      | PR                        | `format:check` → `lint` → `typecheck` → `test`                                                        |
+| `Deploy (EAS Update)` (`deploy.yml`) | `develop`·`main` 푸시     | CI 통과 후 두 앱에 OTA 배포. `develop` → `preview` 채널, `main` → `production` 채널                   |
+| `EAS Build` (`eas-build.yml`)        | Actions 탭에서 직접 실행  | 앱·프로필·플랫폼을 골라 EAS 빌드를 등록(완료는 expo.dev 에서 확인)                                    |
+| `Legal Pages` (`legal-pages.yml`)    | `main` 푸시(약관 변경 시) | `packages/legal` 로 개인정보 처리방침·이용약관·계정 삭제 안내 웹 페이지를 만들어 GitHub Pages 에 배포 |
 
 - pnpm store 와 turbo 캐시를 저장해 두어 바뀌지 않은 패키지는 다시 검사하지 않습니다.
 - OTA 는 `apps`·`packages`·`pnpm-lock.yaml` 이 바뀐 경우에만 배포합니다. `eas update` 는 빌드 프로필의 env 를
