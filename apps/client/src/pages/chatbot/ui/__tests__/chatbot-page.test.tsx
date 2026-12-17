@@ -1,10 +1,22 @@
 import { configureApi } from '@taekbae/api';
+import { TERMS_VERSION } from '@taekbae/legal';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import axios, { type AxiosAdapter, type InternalAxiosRequestConfig } from 'axios';
+import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
+import { useTermsAgreementStore } from '@/features/agree-terms';
+
 import { ChatbotPage } from '../chatbot-page';
+
+jest.mock('expo-secure-store', () => ({
+  getItemAsync: jest.fn(),
+  setItemAsync: jest.fn(),
+  deleteItemAsync: jest.fn(),
+}));
+const getItemAsync = jest.mocked(SecureStore.getItemAsync);
+const CONSENT_KEY = 'taekbaewatshong.terms.chatbotAgreedVersion.7';
 
 jest.setTimeout(15_000);
 
@@ -68,6 +80,10 @@ const oldChat = {
 beforeEach(() => {
   adapter.mockReset();
   onOpenRoom.mockClear();
+  useTermsAgreementStore.setState({ status: 'agreed', userId: 7 });
+  getItemAsync.mockReset().mockResolvedValue(TERMS_VERSION);
+  jest.mocked(SecureStore.setItemAsync).mockReset().mockResolvedValue(undefined);
+  jest.mocked(SecureStore.deleteItemAsync).mockReset().mockResolvedValue(undefined);
   jest.spyOn(axios, 'create').mockImplementation((config) => realCreate({ ...config, adapter }));
   configureApi({ baseURL: 'https://api.test', getAccessToken: async () => 'token' });
 });
@@ -75,6 +91,63 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks());
 
 describe('ChatbotPage', () => {
+  it.each([
+    ['동의한 적이 없으면', null],
+    ['예전 버전에만 동의했으면', '2000-01-01'],
+  ])('%s 질문을 막고, 동의하면 입력창을 연다', async (_, version) => {
+    getItemAsync.mockResolvedValue(version);
+    serve(oldChat);
+    await renderPage();
+
+    const submit = await screen.findByRole('button', { name: '동의하고 챗봇 시작하기' });
+    expect(submit).toBeDisabled();
+    expect(screen.queryByLabelText('메시지 입력')).toBeNull();
+
+    await fireEvent.press(screen.getByRole('checkbox'));
+    await fireEvent.press(submit);
+
+    expect(await screen.findByLabelText('메시지 입력')).toBeOnTheScreen();
+    expect(SecureStore.setItemAsync).toHaveBeenCalledWith(CONSENT_KEY, TERMS_VERSION);
+  });
+
+  it('동의를 저장하지 못하면 안내하고 질문을 계속 막는다', async () => {
+    getItemAsync.mockResolvedValue(null);
+    jest.mocked(SecureStore.setItemAsync).mockRejectedValue(new Error('storage'));
+    serve(oldChat);
+    await renderPage();
+
+    await fireEvent.press(await screen.findByRole('checkbox'));
+    await fireEvent.press(screen.getByRole('button', { name: '동의하고 챗봇 시작하기' }));
+
+    expect(await screen.findByRole('alert')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('메시지 입력')).toBeNull();
+  });
+
+  it('동의하지 않아도 담당자 연결은 할 수 있다', async () => {
+    getItemAsync.mockResolvedValue(null);
+    serve(oldChat);
+    await renderPage();
+    await screen.findByRole('button', { name: '동의하고 챗봇 시작하기' });
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '담당자 연결' })).not.toBeDisabled(),
+    );
+  });
+
+  it('메뉴에서 동의를 철회하면 질문을 다시 막는다', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    serve(oldChat);
+    await renderPage();
+    await screen.findByText('예전 답변');
+
+    await fireEvent.press(screen.getByRole('button', { name: '상담 메뉴' }));
+    await fireEvent.press(screen.getByRole('menuitem', { name: '챗봇 동의 철회' }));
+
+    expect(await screen.findByRole('button', { name: '동의하고 챗봇 시작하기' })).toBeOnTheScreen();
+    expect(screen.queryByLabelText('메시지 입력')).toBeNull();
+    expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith(CONSENT_KEY);
+  });
+
   it('질문을 보내면 답변을 기다리는 동안에도 입력창이 바로 비워진다', async () => {
     let answer: (value: unknown) => void = () => {};
     serve({
