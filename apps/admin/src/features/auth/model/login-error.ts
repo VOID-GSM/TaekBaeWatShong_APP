@@ -1,3 +1,5 @@
+import type { OAuthProvider } from '@taekbae/api';
+
 /** 앞뒤 공백과 끝 마침표를 무시하고 비교한다 — 서버 문구의 마침표 유무가 들쭉날쭉하다. */
 function toKey(message: string): string {
   return message.trim().replace(/[.\s]+$/, '');
@@ -27,7 +29,16 @@ const ADMIN_LOGIN_ERROR_MESSAGES = new Map(
   ).map(([server, app]) => [toKey(server), app]),
 );
 
+const NOT_ADMIN_KEY = toKey('관리자 계정이 아닙니다');
+
+// Apple 에서 "나의 이메일 가리기"를 고르면 relay 주소가 와 기존 관리자 계정과 이어지지 않고 "관리자 계정이 아닙니다"로 실패한다.
+// 이미 관리자인 사람은 초대 코드 안내만 봐서는 원인을 알 수 없어, 이메일 공유로 다시 시도하라고 먼저 알려 준다.
+const APPLE_NOT_ADMIN_MESSAGE =
+  "Apple 로그인에서 '나의 이메일 가리기'를 고르면 기존 관리자 계정과 연결되지 않아요. '이메일 공유'로 다시 시도해 주세요. 처음이라면 '초대 코드로 처음 등록하기'를 눌러 주세요.";
+
 /** 로그인 `?error=` 서버 문구 → 앱 문구. 모르는 문구는 원문을 그대로 돌려준다. */
-export function toAdminLoginErrorMessage(serverMessage: string): string {
-  return ADMIN_LOGIN_ERROR_MESSAGES.get(toKey(serverMessage)) ?? serverMessage;
+export function toAdminLoginErrorMessage(serverMessage: string, provider?: OAuthProvider): string {
+  const key = toKey(serverMessage);
+  if (provider === 'apple' && key === NOT_ADMIN_KEY) return APPLE_NOT_ADMIN_MESSAGE;
+  return ADMIN_LOGIN_ERROR_MESSAGES.get(key) ?? serverMessage;
 }

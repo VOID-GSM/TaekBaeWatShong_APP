@@ -28,7 +28,7 @@ export function ZoneMapCard({ zones }: ZoneMapCardProps) {
           height={size.iconHeading}
           color={colors.textBrand}
         />
-        <Typography variant="headingH2" accessibilityRole="header" style={styles.flex}>
+        <Typography variant="sectionTitle" accessibilityRole="header" style={styles.flex}>
           구역별 택배
         </Typography>
         <Badge label={`총 ${total}개`} />
@@ -65,7 +65,7 @@ const useStyles = makeStyles(({ colors, radius, spacing }) => ({
     gap: spacing.sm,
     padding: spacing.sm,
     borderRadius: radius.lg,
-    backgroundColor: colors.bgSubtle,
+    backgroundColor: colors.bgNeutralSoft,
   },
   flex: { flex: 1 },
 }));

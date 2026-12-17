@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 
-import { Button, Card, type ColorToken, Icon, makeStyles, Typography } from '@/shared/ui';
+import { Button, Card, Icon, makeStyles, Typography, useTheme } from '@/shared/ui';
 
 import type { Parcel } from '../model/parcel';
 import { ParcelStatusBadge } from './parcel-status-badge';
@@ -11,48 +11,75 @@ export interface ParcelCardProps {
   onReportLost?: () => void;
 }
 
+/** 내 택배 한 건. 왼쪽 구역 타일 · 이름/운송장 · 상태 배지, 보관 중이면 경과 시간과 회수·분실 신고 버튼. */
 export function ParcelCard({ parcel, onRetrieve, onReportLost }: ParcelCardProps) {
   const styles = useStyles();
+  const { size } = useTheme();
   const isOverdue = parcel.status === 'overdue';
+  const isStored = parcel.status === 'arrived' || isOverdue;
 
   return (
-    <Card style={[styles.card, isOverdue && styles.overdue]}>
+    <Card style={styles.card}>
       <View style={styles.header}>
+        <View
+          style={[
+            styles.tile,
+            isStored ? (isOverdue ? styles.tileDanger : styles.tileBrand) : styles.tileMuted,
+          ]}
+          accessible={isStored}
+          accessibilityLabel={isStored ? `보관 구역 ${parcel.zone ?? '-'}구역` : undefined}
+        >
+          {isStored ? (
+            <>
+              <Typography
+                variant="headingH1"
+                color={isOverdue ? 'textDanger' : 'textBrand'}
+                numberOfLines={1}
+              >
+                {parcel.zone ?? '-'}
+              </Typography>
+              <Typography variant="caption" color={isOverdue ? 'textDanger' : 'textBrand'}>
+                구역
+              </Typography>
+            </>
+          ) : (
+            <Icon
+              name={parcel.status === 'claimed' ? 'check' : 'truck'}
+              color="iconDefault"
+              size={size.iconM}
+            />
+          )}
+        </View>
+
         <View style={styles.titleCol}>
-          <Typography variant="bodyMStrong" numberOfLines={1}>
+          <Typography variant="bodyL" style={styles.name} numberOfLines={1}>
             {parcel.name}
           </Typography>
-          <Typography variant="bodyMStrong" color="textSecondary" numberOfLines={1}>
+          <Typography variant="caption" color="textSecondary" numberOfLines={1}>
             {parcel.carrier} · {parcel.trackingNumber}
           </Typography>
+          {!isStored && (
+            <Typography variant="caption" color="textSecondary" numberOfLines={1}>
+              {parcel.status === 'inTransit'
+                ? '도착하면 바로 알려드릴게요'
+                : parcel.claimedAt
+                  ? `${parcel.claimedAt}에 수령했어요`
+                  : '수령을 완료했어요'}
+            </Typography>
+          )}
         </View>
         <ParcelStatusBadge status={parcel.status} />
       </View>
 
-      {parcel.status === 'claimed' ? (
-        <View style={[styles.note, styles.noteMuted]}>
-          <Icon name="info" size={14} color="iconMuted" />
-          <Typography variant="bodyMStrong" color="textSecondary" style={styles.flex}>
-            {parcel.claimedAt ? `${parcel.claimedAt}에 수령했어요.` : '수령을 완료했어요.'}
-          </Typography>
-        </View>
-      ) : parcel.status === 'inTransit' ? (
-        <View style={styles.note}>
-          <Icon name="info" />
-          <Typography variant="bodyMStrong" color="textBrandStrong" style={styles.flex}>
-            아직 도착 전이에요. 도착하면 바로 알려드릴게요.
-          </Typography>
-        </View>
-      ) : (
+      {isStored && (
         <>
-          <View style={styles.meta}>
-            <MetaBox label="보관 구역" value={`${parcel.zone ?? '-'}구역`} valueColor="textBrand" />
-            <MetaBox
-              label={parcel.arrivedAt ? `도착 ${parcel.arrivedAt}` : '도착'}
-              value={parcel.timeLabel ? `${parcel.timeLabel} 경과` : '-'}
-              valueColor={isOverdue ? 'textDanger' : 'textPrimary'}
-              danger={isOverdue}
-            />
+          <View style={styles.elapsed}>
+            <Typography color="textSecondary" style={styles.flex} numberOfLines={1}>
+              {parcel.arrivedAt ? `도착 ${parcel.arrivedAt}` : '도착'}
+            </Typography>
+            <Typography variant="bodyMStrong" color={isOverdue ? 'textDanger' : 'textPrimary'}>
+              {parcel.timeLabel ? `${parcel.timeLabel} 경과` : '-'}
+            </Typography>
           </View>
           <View style={styles.actions}>
             <Button
@@ -64,7 +91,7 @@ export function ParcelCard({ parcel, onRetrieve, onReportLost }: ParcelCardProps
             />
             <Button
               label="분실 신고"
-              variant="dangerSoft"
+              variant="neutral"
               size="m"
               style={styles.flex}
               onPress={onReportLost}
@@ -76,52 +103,22 @@ export function ParcelCard({ parcel, onRetrieve, onReportLost }: ParcelCardProps
   );
 }
 
-interface MetaBoxProps {
-  label: string;
-  value: string;
-  valueColor: ColorToken;
-  danger?: boolean;
-}
-
-function MetaBox({ label, value, valueColor, danger = false }: MetaBoxProps) {
-  const styles = useStyles();
-
-  return (
-    <View style={[styles.metaBox, danger && styles.metaBoxDanger]}>
-      <Typography variant="bodyMStrong" color="textTertiary" numberOfLines={1}>
-        {label}
-      </Typography>
-      <Typography variant="bodyMStrong" color={valueColor} numberOfLines={1}>
-        {value}
-      </Typography>
-    </View>
-  );
-}
-
-const useStyles = makeStyles(({ colors, radius, spacing }) => ({
-  // 테두리 두께를 항상 잡아 둬야 방치 카드와 일반 카드의 크기가 같다.
-  card: { gap: spacing.md, borderWidth: 1.5, borderColor: 'transparent' },
-  overdue: { borderColor: colors.borderDanger },
-  header: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
-  titleCol: { flex: 1, gap: spacing['2xs'] },
-  meta: { flexDirection: 'row', gap: spacing.sm },
-  metaBox: {
-    flex: 1,
-    gap: spacing['2xs'],
-    padding: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.bgSubtle,
-  },
-  metaBoxDanger: { backgroundColor: colors.bgDangerSoft },
-  actions: { flexDirection: 'row', gap: spacing.sm },
-  note: {
-    flexDirection: 'row',
+const useStyles = makeStyles(({ colors, radius, size, spacing, typography }) => ({
+  card: { gap: spacing.lg },
+  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  tile: {
+    width: size.parcelTile,
+    height: size.parcelTile,
     alignItems: 'center',
-    gap: spacing.sm,
-    padding: spacing.md,
+    justifyContent: 'center',
     borderRadius: radius.md,
-    backgroundColor: colors.bgBrandSoft,
   },
-  noteMuted: { backgroundColor: colors.bgSubtle },
+  tileBrand: { backgroundColor: colors.bgBrandSoft },
+  tileDanger: { backgroundColor: colors.bgDangerSoft },
+  tileMuted: { backgroundColor: colors.bgNeutralSoft },
+  titleCol: { flex: 1, gap: spacing['2xs'] },
+  name: { fontFamily: typography.bodyMStrong.fontFamily },
+  elapsed: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  actions: { flexDirection: 'row', gap: spacing.sm },
   flex: { flex: 1 },
 }));

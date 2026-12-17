@@ -22,7 +22,7 @@ import { useBlockChatUser } from '@/features/block-chat-user';
 import { ReportMessageSheet, useReportChatMessage } from '@/features/report-chat-message';
 import { ChatInputBar, ChatInputNotice } from '@/features/send-chat-message';
 import { useScreenFocused, useStickToBottom } from '@/shared/hooks';
-import { ActionSheet, Button, makeStyles, Typography, useTheme } from '@/shared/ui';
+import { ActionSheet, Button, EmptyState, makeStyles, Typography, useTheme } from '@/shared/ui';
 
 import { useChatRoom } from '../model/use-chat-room';
 import { ChatRoomHeader } from './chat-room-header';
@@ -51,7 +51,10 @@ export function ChatRoomPage({ roomId, onBack }: ChatRoomPageProps) {
   // 보고 있는 방의 새 메시지는 배너로 알리지 않는다.
   useActiveChatRoom(roomId, isFocused);
   const { room, sections, isPending, error, send, refetch } = useChatRoom(roomId, isFocused);
-  const partner = useMemo(() => (room ? toPartnerDisplay(room.partner) : undefined), [room]);
+  const partner = useMemo(
+    () => (room ? toPartnerDisplay(room.partner, room.type) : undefined),
+    [room],
+  );
   const [sendError, setSendError] = useState<string | null>(null);
   const [isMenuOpen, setMenuOpen] = useState(false);
   const reportMessage = useReportChatMessage();
@@ -150,9 +153,10 @@ export function ChatRoomPage({ roomId, onBack }: ChatRoomPageProps) {
         contentContainerStyle={[styles.content, listSections.length === 0 && styles.grow]}
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={
-          <Typography color="textTertiary" align="center">
-            {partner?.isStaff ? '궁금한 점을 남겨 주세요' : '아직 주고받은 메시지가 없어요'}
-          </Typography>
+          <EmptyState
+            pose={partner?.isStaff ? 'sit' : 'sleep'}
+            title={partner?.isStaff ? '궁금한 점을 남겨 주세요' : '아직 주고받은 메시지가 없어요'}
+          />
         }
         // 새 메시지가 붙으면 바닥 근처에 있을 때(또는 본인이 보낸 직후)만 맨 아래로 내린다.
         onContentSizeChange={stickToBottom.onContentSizeChange}
@@ -243,7 +247,7 @@ const useStyles = makeStyles(({ colors, spacing }) => ({
   screen: { flex: 1, backgroundColor: colors.bgApp },
   flex: { flex: 1 },
   // 입력창 배경을 떠 있는 탭 바 뒤까지 이어 메시지가 탭 바 사이로 비치지 않게 한다.
-  inputArea: { backgroundColor: colors.bgSurface },
+  inputArea: { backgroundColor: colors.bgApp },
   // 말풍선 사이 간격은 묶음(같은 사람의 연속 메시지)에 따라 말풍선이 정한다.
   content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
   dateDivider: { marginTop: spacing.lg },

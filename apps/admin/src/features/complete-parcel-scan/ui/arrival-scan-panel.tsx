@@ -1,8 +1,6 @@
 import { useWindowDimensions, View } from 'react-native';
-import { SvgXml } from 'react-native-svg';
 
-import { infoXml } from '@/shared/assets/info';
-import { makeStyles, Typography, useTheme } from '@/shared/ui';
+import { makeStyles, useTheme } from '@/shared/ui';
 
 import { useCompleteParcelScan } from '../model/use-complete-parcel-scan';
 import { ArrivalResultCard } from './arrival-result-card';
@@ -21,7 +19,7 @@ export interface ArrivalScanPanelProps {
  */
 export function ArrivalScanPanel({ active }: ArrivalScanPanelProps) {
   const styles = useStyles();
-  const { colors, size } = useTheme();
+  const { size } = useTheme();
   const { width } = useWindowDimensions();
   const wide = width >= size.wideLayout;
   const { submit, zone, setZone, isPending, result, records, counts } = useCompleteParcelScan();
@@ -29,15 +27,8 @@ export function ArrivalScanPanel({ active }: ArrivalScanPanelProps) {
   return (
     <View style={[styles.container, wide && styles.containerWide]}>
       <View style={[styles.column, wide && styles.columnWide]}>
-        <ScanInput active={active} onSubmit={submit} />
         <ArrivalResultCard result={result} isPending={isPending} />
-        <View style={styles.info}>
-          <SvgXml xml={infoXml} width={size.iconS} height={size.iconS} color={colors.textBrand} />
-          <Typography variant="caption" color="textBrandStrong" style={styles.infoText}>
-            스캐너로 운송장 바코드를 찍으면 바로 도착 처리돼요. 바코드가 안 읽히면 &apos;직접
-            입력&apos;을 눌러 번호를 넣어 주세요.
-          </Typography>
-        </View>
+        <ScanInput active={active} onSubmit={submit} />
       </View>
       <View style={[styles.column, wide && styles.columnWide]}>
         <View style={styles.card}>
@@ -56,18 +47,9 @@ const useStyles = makeStyles(({ colors, radius, shadow, spacing }) => ({
   columnWide: { flex: 1, alignSelf: 'flex-start' },
   card: {
     alignSelf: 'stretch',
-    padding: spacing.lg,
-    borderRadius: radius.lg,
+    padding: spacing.xl,
+    borderRadius: radius.xl,
     backgroundColor: colors.bgSurface,
     ...shadow.card,
   },
-  info: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.sm,
-    padding: spacing.lg,
-    borderRadius: radius.lg,
-    backgroundColor: colors.bgBrandSoft,
-  },
-  infoText: { flex: 1 },
 }));

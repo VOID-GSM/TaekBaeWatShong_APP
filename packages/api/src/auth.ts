@@ -1,13 +1,19 @@
 import { tokenResponseSchema, type User, userSchema } from '@taekbae/types';
 
-export type OAuthProvider = 'google' | 'datagsm';
+/** 학생·선생님 로그인(`/auth/login`)에서 쓸 수 있는 방식 */
+export type ClientOAuthProvider = 'google' | 'datagsm';
 
-export type OAuthLoginTarget = {
-  audience: 'client' | 'admin';
-  provider: OAuthProvider;
-  /** 관리자 첫 등록용 초대 코드. 비어 있으면 보내지 않는다. */
-  inviteCode?: string;
-};
+/** 관리자 로그인(`/auth/admin/login`)에서 쓸 수 있는 방식. Apple 은 서버가 관리자 로그인에만 연다. */
+export type OAuthProvider = ClientOAuthProvider | 'apple';
+
+export type OAuthLoginTarget =
+  | { audience: 'client'; provider: ClientOAuthProvider; inviteCode?: undefined }
+  | {
+      audience: 'admin';
+      provider: OAuthProvider;
+      /** 관리자 첫 등록용 초대 코드. 비어 있으면 보내지 않는다. */
+      inviteCode?: string;
+    };
 
 export class AuthError extends Error {
   constructor(
@@ -37,6 +43,24 @@ export function buildOAuthLoginUrl(baseUrl: string, target: OAuthLoginTarget): s
   const path = target.audience === 'admin' ? '/auth/admin/login' : '/auth/login';
   const url = `${baseUrl}${path}?provider=${encodeURIComponent(target.provider)}`;
   return target.inviteCode ? `${url}&inviteCode=${encodeURIComponent(target.inviteCode)}` : url;
+}
+
+/**
+ * 앱 설정(`Constants.expoConfig.scheme`)에서 OAuth 콜백을 받을 딥링크 scheme 을 고른다.
+ * 읽을 수 없으면 fallback 을 쓰되, dev·preview 빌드에서는 로그인이 안 되는 원인이 되므로 로그를 남긴다.
+ */
+export function resolveAppScheme(
+  configScheme: string | string[] | undefined,
+  fallbackScheme: string,
+): string {
+  const scheme = Array.isArray(configScheme) ? configScheme[0] : configScheme;
+
+  if (!scheme) {
+    console.warn(`앱 설정에서 scheme 을 읽지 못해 '${fallbackScheme}' 로 로그인 콜백을 받습니다.`);
+    return fallbackScheme;
+  }
+
+  return scheme;
 }
 
 async function readJson(response: Response): Promise<unknown> {

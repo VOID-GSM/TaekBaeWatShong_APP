@@ -20,9 +20,6 @@ export function MaxUsesStepper({ value, onChange, disabled = false }: MaxUsesSte
     <View style={styles.row}>
       <View style={styles.texts}>
         <Typography variant="bodyMStrong">최대 사용 인원</Typography>
-        <Typography variant="caption" color="textSecondary">
-          {`${INVITE_MAX_USES_MIN}~${INVITE_MAX_USES_MAX}명까지 정할 수 있어요`}
-        </Typography>
       </View>
       <View style={styles.controls}>
         <IconButton

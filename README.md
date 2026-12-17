@@ -217,11 +217,24 @@ provider 와 관계없이 백엔드 `ADMIN_EMAILS` 에 등록된 이메일만 �
 4. `google-services.json` 이 없으면 빌드는 되지만, 앱을 켤 때 `Default FirebaseApp failed to initialize` 로그가 찍히고 Android 푸시 토큰이 발급되지 않습니다.
 
 백엔드 환경 변수의 리다이렉트 URI 는 앱 scheme 과 정확히 일치해야 합니다.
+서버는 리다이렉트 URI 를 앱마다 하나만 가지므로, scheme 은 바라보는 서버별로 나눕니다. stg 서버가 없어 preview 도 dev 서버와 development 의 scheme 을 함께 씁니다.
 
-| 백엔드 변수                 | 값                                        |
-| --------------------------- | ----------------------------------------- |
-| `OAUTH2_REDIRECT_URI`       | `taekbaewatshong://oauth2/redirect`       |
-| `ADMIN_OAUTH2_REDIRECT_URI` | `taekbaewatshong-admin://oauth2/redirect` |
+| variant               | 서버                                           | `OAUTH2_REDIRECT_URI`                   | `ADMIN_OAUTH2_REDIRECT_URI`                   |
+| --------------------- | ---------------------------------------------- | --------------------------------------- | --------------------------------------------- |
+| development · preview | `https://taekbaewatshong-dev.https.gsmsv.site` | `taekbaewatshong-dev://oauth2/redirect` | `taekbaewatshong-admin-dev://oauth2/redirect` |
+| production            | `https://taekbaewatshong.https.gsmsv.site`     | `taekbaewatshong://oauth2/redirect`     | `taekbaewatshong-admin://oauth2/redirect`     |
+
+한 기기에 development 와 preview 를 같이 깔면 로그인 뒤 다른 쪽 앱이 열릴 수 있으니 하나만 설치하세요.
+
+로컬 서버(`localhost`)도 `.env` 의 `APP_VARIANT=development` 를 따르므로 development 값을 씁니다.
+
+앱과 서버의 scheme 이 다르면 로그인이 안 되므로, scheme 을 바꿀 때는 아래 순서로 전환합니다.
+
+1. 두 앱 `app.config.ts` 의 `version` 을 올려 머지합니다. 기존 빌드는 새 JS 를 OTA 로 받지 않아 이전 scheme 으로 계속 로그인됩니다.
+2. 바뀐 variant 를 새로 빌드해 테스터에게 배포합니다. 서버를 바꾸기 전까지 새 빌드는 로그인되지 않습니다.
+3. 새 빌드 설치를 확인한 뒤 해당 서버의 `OAUTH2_REDIRECT_URI`·`ADMIN_OAUTH2_REDIRECT_URI` 를 표의 값으로 바꿉니다. 이때부터 이전 빌드는 로그인되지 않으니 새 빌드를 설치해야 합니다.
+
+development build 는 JS 를 로컬 Metro 에서 받아 `version` 으로 막히지 않습니다. 이 변경을 받은 뒤에는 development build 도 새로 설치하세요.
 
 커스텀 scheme 딥링크는 Expo Go 에서 받을 수 없으므로 로그인은 development build 에서 확인하세요.
 
@@ -252,20 +265,20 @@ pnpm eas:build:client --profile development --platform android
 **`.gitignore` 가 통째로 무시되어** `.env` 같은 파일이 빌드 서버로 올라가므로 두지 않습니다.
 
 `eas.json` 에 `development` / `preview` / `production` 세 프로필이 있고,
-프로필마다 번들 ID 와 API URL 이 다릅니다(한 기기에 동시 설치 가능).
+프로필마다 번들 ID 가 다릅니다. API 서버는 `development`·`preview` 가 dev 서버, `production` 이 운영 서버입니다.
 
 OTA 업데이트(EAS Update)는 `runtimeVersion.policy: 'appVersion'` 이라 `version` 이 같은 빌드에만
-적용됩니다. **네이티브 모듈을 추가·변경했다면 `app.config.ts` 의 `version` 을 올리고 새로 빌드하세요.**
-그대로 두면 기존 빌드가 새 JS 를 받는 순간 네이티브 모듈을 찾지 못해 앱이 깨집니다.
+적용됩니다. **네이티브 모듈이나 네이티브 설정(`scheme` 등)을 추가·변경했다면 `app.config.ts` 의 `version` 을 올리고 새로 빌드하세요.**
+그대로 두면 기존 빌드가 새 JS 를 받는 순간 네이티브 모듈을 찾지 못해 앱이 깨지거나, 등록되지 않은 scheme 을 써서 로그인이 안 됩니다.
 
 ## CI/CD (GitHub Actions)
 
-| 워크플로우                           | 언제                      | 하는 일                                                                                |
-| ------------------------------------ | ------------------------- | -------------------------------------------------------------------------------------- |
-| `CI` (`ci.yml`)                      | PR                        | `format:check` → `lint` → `typecheck` → `test`                                         |
-| `Deploy (EAS Update)` (`deploy.yml`) | `develop`·`main` 푸시     | CI 통과 후 두 앱에 OTA 배포. `develop` → `preview` 채널, `main` → `production` 채널    |
-| `EAS Build` (`eas-build.yml`)        | Actions 탭에서 직접 실행  | 앱·프로필·플랫폼을 골라 EAS 빌드를 등록(완료는 expo.dev 에서 확인)                     |
-| `Legal Pages` (`legal-pages.yml`)    | `main` 푸시(약관 변경 시) | `packages/legal` 로 개인정보 처리방침·이용약관 웹 페이지를 만들어 GitHub Pages 에 배포 |
+| 워크플로우                           | 언제                      | 하는 일                                                                                               |
+| ------------------------------------ | ------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `CI` (`ci.yml`)                      | PR                        | `format:check` → `lint` → `typecheck` → `test`                                                        |
+| `Deploy (EAS Update)` (`deploy.yml`) | `develop`·`main` 푸시     | CI 통과 후 두 앱에 OTA 배포. `develop` → `preview` 채널, `main` → `production` 채널                   |
+| `EAS Build` (`eas-build.yml`)        | Actions 탭에서 직접 실행  | 앱·프로필·플랫폼을 골라 EAS 빌드를 등록(완료는 expo.dev 에서 확인)                                    |
+| `Legal Pages` (`legal-pages.yml`)    | `main` 푸시(약관 변경 시) | `packages/legal` 로 개인정보 처리방침·이용약관·계정 삭제 안내 웹 페이지를 만들어 GitHub Pages 에 배포 |
 
 - pnpm store 와 turbo 캐시를 저장해 두어 바뀌지 않은 패키지는 다시 검사하지 않습니다.
 - OTA 는 `apps`·`packages`·`pnpm-lock.yaml` 이 바뀐 경우에만 배포합니다. `eas update` 는 빌드 프로필의 env 를

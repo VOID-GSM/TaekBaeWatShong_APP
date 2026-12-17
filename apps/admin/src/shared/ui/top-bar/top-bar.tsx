@@ -18,7 +18,7 @@ export function TopBar({ title, variant = 'center', onBack }: TopBarProps) {
 
   if (variant === 'title') {
     return (
-      <View style={[styles.container, onBack ? styles.titleWithBack : styles.titleContainer]}>
+      <View style={[styles.large, onBack ? styles.titleWithBack : styles.titleContainer]}>
         {onBack && <BackButton onPress={onBack} />}
         <Typography
           variant="titlePage"
@@ -36,7 +36,7 @@ export function TopBar({ title, variant = 'center', onBack }: TopBarProps) {
     <View style={styles.container}>
       {onBack ? <BackButton onPress={onBack} /> : <View style={styles.side} />}
       <Typography
-        variant="headingH2"
+        variant="sectionTitle"
         align="center"
         numberOfLines={1}
         accessibilityRole="header"
@@ -74,6 +74,14 @@ const useStyles = makeStyles(({ opacity, size, spacing }) => ({
     alignItems: 'center',
     height: size.topBar,
     paddingHorizontal: spacing.sm,
+  },
+  // 탭 첫 화면의 큰 제목: 높이를 고정하지 않고 위아래 여백으로 띄운다.
+  large: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: size.topBar,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.md,
   },
   titleContainer: { paddingHorizontal: spacing.xl },
   // 뒤로가기 화살표가 본문 왼쪽 끝과 맞도록 버튼 안쪽 여백만큼 당긴다.

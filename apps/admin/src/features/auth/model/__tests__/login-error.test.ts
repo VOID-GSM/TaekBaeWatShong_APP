@@ -40,4 +40,19 @@ describe('toAdminLoginErrorMessage', () => {
       '알 수 없는 오류가 발생했습니다.',
     );
   });
+
+  it('Apple 로그인이 관리자 계정이 아니라서 실패하면 이메일 가리기 안내를 먼저 보여 준다', () => {
+    expect(toAdminLoginErrorMessage('관리자 계정이 아닙니다', 'apple')).toContain(
+      "'나의 이메일 가리기'",
+    );
+  });
+
+  it('Apple 이 아닌 로그인이나 다른 실패에는 기존 문구를 쓴다', () => {
+    expect(toAdminLoginErrorMessage('관리자 계정이 아닙니다', 'google')).toBe(
+      toAdminLoginErrorMessage('관리자 계정이 아닙니다'),
+    );
+    expect(toAdminLoginErrorMessage('초대 코드 형식이 올바르지 않습니다.', 'apple')).toBe(
+      '초대 코드 형식이 맞지 않아요. 8자리 코드를 다시 확인해 주세요.',
+    );
+  });
 });

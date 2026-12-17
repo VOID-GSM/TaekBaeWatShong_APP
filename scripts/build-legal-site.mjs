@@ -6,6 +6,7 @@
  * 2. `dist/legal-site/` 에 정적 HTML 을 쓴다.
  *    - `/privacy/` 개인정보 처리방침 (App Store Connect·Play Console 의 개인정보 처리방침 URL)
  *    - `/terms/`   서비스 이용약관
+ *    - `/account-deletion/` 계정 삭제 안내 (Play Console 데이터 보안 양식의 계정 삭제 URL)
  * 3. main 에 머지되면 `.github/workflows/legal-pages.yml` 이 GitHub Pages 로 배포한다.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -102,12 +103,24 @@ function buildTermsPage() {
   return page({ title, body });
 }
 
+function buildAccountDeletionPage() {
+  const guide = legal.getAccountDeletionGuide();
+  const body = [
+    `<h1>${escapeHtml(guide.title)}</h1>`,
+    `<p>${escapeHtml(guide.intro)}</p>`,
+    ...guide.sections.map((section) => renderSection(section)),
+    '<p class="meta"><a href="../privacy/">개인정보 처리방침</a></p>',
+  ].join('\n');
+  return page({ title: guide.title, body });
+}
+
 function buildIndexPage() {
   const body = [
     '<h1>택배왔숑</h1>',
     '<p class="meta">기숙사 택배 알림 서비스 · VOID 팀</p>',
     '<p><a href="./privacy/">개인정보 처리방침</a></p>',
     '<p><a href="./terms/">서비스 이용약관</a></p>',
+    '<p><a href="./account-deletion/">계정 삭제 안내</a></p>',
     `<p>문의: <a href="mailto:${legal.PRIVACY_CONTACT_EMAIL}">${legal.PRIVACY_CONTACT_EMAIL}</a></p>`,
   ].join('\n');
   return page({ title: '택배왔숑', body });
@@ -123,5 +136,6 @@ function write(path, html) {
 write('index.html', buildIndexPage());
 write('privacy/index.html', buildPrivacyPage());
 write('terms/index.html', buildTermsPage());
+write('account-deletion/index.html', buildAccountDeletionPage());
 // Jekyll 처리를 끈다(정적 파일 그대로 배포).
 write('.nojekyll', '');

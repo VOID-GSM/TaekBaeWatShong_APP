@@ -63,9 +63,6 @@ export function InviteCodeLoginPage() {
         >
           <View style={styles.intro}>
             <Typography variant="headingH1">초대 코드를 입력해 주세요</Typography>
-            <Typography color="textSecondary">
-              처음 등록할 때만 필요해요. 이미 관리자라면 코드 없이 로그인하세요.
-            </Typography>
           </View>
 
           <TextField
@@ -97,7 +94,7 @@ export function InviteCodeLoginPage() {
 }
 
 const useStyles = makeStyles(({ colors, spacing }) => ({
-  screen: { flex: 1, backgroundColor: colors.bgSurface },
+  screen: { flex: 1, backgroundColor: colors.bgApp },
   flex: { flex: 1 },
   content: {
     flexGrow: 1,

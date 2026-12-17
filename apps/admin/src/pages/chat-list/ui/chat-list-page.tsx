@@ -1,10 +1,19 @@
 import { useMemo } from 'react';
 import { ActivityIndicator, SectionList, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ChatListItem, type ChatRoomSummary } from '@/entities/chat';
 import { useBottomScrollInset } from '@/shared/hooks';
-import { Badge, Button, makeStyles, TopBar, Typography, useTheme } from '@/shared/ui';
+import {
+  Badge,
+  Button,
+  EmptyState,
+  GlassScreen,
+  makeStyles,
+  TopBar,
+  Typography,
+  useGlassHeader,
+  useTheme,
+} from '@/shared/ui';
 
 import { useChatList } from '../model/use-chat-list';
 
@@ -21,6 +30,7 @@ interface ChatSection {
 /** 관리자 1:1 채팅 목록 (시안 A8). */
 export function ChatListPage({ onOpenRoom }: ChatListPageProps) {
   const styles = useStyles();
+  const glass = useGlassHeader();
   const bottomInset = useBottomScrollInset();
   const { colors } = useTheme();
   const { requested, active, isPending, error, refetch } = useChatList();
@@ -70,11 +80,11 @@ export function ChatListPage({ onOpenRoom }: ChatListPageProps) {
         sections={sections}
         keyExtractor={(room) => String(room.id)}
         stickySectionHeadersEnabled={false}
-        contentContainerStyle={[styles.content, bottomInset.contentStyle]}
+        contentContainerStyle={[styles.content, glass.contentStyle, bottomInset.contentStyle]}
         scrollIndicatorInsets={bottomInset.scrollIndicatorInsets}
         renderSectionHeader={({ section }) => (
           <View style={[styles.sectionHeader, section.key === 'active' && styles.sectionGap]}>
-            <Typography variant="headingH2" accessibilityRole="header" style={styles.flex}>
+            <Typography variant="sectionTitle" accessibilityRole="header" style={styles.flex}>
               {section.title}
             </Typography>
             {section.key === 'requested' && (
@@ -87,22 +97,19 @@ export function ChatListPage({ onOpenRoom }: ChatListPageProps) {
           </View>
         )}
         renderItem={({ item }) => <ChatListItem room={item} onPress={() => onOpenRoom(item.id)} />}
-        ListEmptyComponent={
-          <View style={styles.center}>
-            <Typography color="textSecondary" align="center">
-              아직 채팅이 없어요
-            </Typography>
-          </View>
-        }
+        ListEmptyComponent={<EmptyState style={styles.center} title="아직 채팅이 없어요" />}
       />
     );
   };
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top']}>
-      <TopBar variant="title" title="1:1 채팅" />
+    <GlassScreen
+      style={styles.screen}
+      glass={glass}
+      header={<TopBar variant="title" title="1:1 채팅" />}
+    >
       {renderBody()}
-    </SafeAreaView>
+    </GlassScreen>
   );
 }
 
@@ -114,10 +121,14 @@ const useStyles = makeStyles(({ colors, spacing }) => ({
     gap: spacing.smPlus,
     paddingTop: spacing.xs,
     paddingBottom: spacing.lg,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.xl,
   },
-  sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  sectionGap: { paddingTop: spacing.sm },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  sectionGap: { paddingTop: spacing.md },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   message: { gap: spacing.sm, paddingHorizontal: spacing['2xl'] },
   retry: { marginTop: spacing.lg },

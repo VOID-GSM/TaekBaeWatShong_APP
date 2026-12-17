@@ -1,4 +1,5 @@
 import {
+  API_TIMEOUT_CODE,
   ApiError,
   assignParcelZone,
   buildOAuthLoginUrl,
@@ -112,6 +113,23 @@ describe('fetchMyParcels', () => {
       status: 403,
     });
     expect((error as ApiError).serverMessage).toBeUndefined();
+  });
+
+  it('응답 없이 시간이 초과되면 code 로 구분할 수 있고, 다른 네트워크 오류에는 붙지 않는다', async () => {
+    adapter.mockImplementationOnce(async (config) => {
+      throw new AxiosError('timeout of 10000ms exceeded', AxiosError.ECONNABORTED, config);
+    });
+    await expect(fetchMyParcels()).rejects.toMatchObject({
+      code: API_TIMEOUT_CODE,
+      status: undefined,
+    });
+
+    adapter.mockImplementationOnce(async (config) => {
+      throw new AxiosError('Network Error', AxiosError.ERR_NETWORK, config);
+    });
+    const error = await fetchMyParcels().catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as ApiError).code).toBeUndefined();
   });
 
   it('401 이면 onUnauthorized 를 부른다', async () => {
@@ -473,6 +491,12 @@ describe('buildOAuthLoginUrl', () => {
     expect(
       buildOAuthLoginUrl(baseUrl, { audience: 'admin', provider: 'google', inviteCode: 'A B&C=1' }),
     ).toBe('https://api.example.test/auth/admin/login?provider=google&inviteCode=A%20B%26C%3D1');
+  });
+
+  it('관리자 로그인은 apple 을 provider 로 보낸다', () => {
+    expect(buildOAuthLoginUrl(baseUrl, { audience: 'admin', provider: 'apple' })).toBe(
+      'https://api.example.test/auth/admin/login?provider=apple',
+    );
   });
 
   it('빈 초대 코드는 보내지 않는다', () => {

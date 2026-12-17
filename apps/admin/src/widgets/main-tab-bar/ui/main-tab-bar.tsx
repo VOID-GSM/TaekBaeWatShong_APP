@@ -5,18 +5,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SvgXml } from 'react-native-svg';
 
 import { useKeyboardVisible } from '@/shared/hooks';
-import {
-  borderWidth,
-  BrandSurface,
-  makeStyles,
-  size,
-  spacing,
-  Typography,
-  useTheme,
-} from '@/shared/ui';
+import { borderWidth, makeStyles, size, spacing, Typography, useTheme } from '@/shared/ui';
 
 /** 블러 세기(1~100). Android 는 `blurReductionFactor`(기본 4)로 나눠 iOS 와 비슷하게 맞춘다. */
-const BLUR_INTENSITY = 60;
+const BLUR_INTENSITY = 30;
 
 /** 탭 바 아래 끝과 화면 아래 끝 사이. 홈 인디케이터가 있으면 그 위, 없으면 최소 여백만 띄운다. */
 function barBottom(safeAreaBottom: number) {
@@ -66,7 +58,7 @@ export function MainTabBar({ style, children, blurTarget, ...props }: MainTabBar
     >
       <View style={styles.bar}>
         <BlurView
-          tint="systemUltraThinMaterialLight"
+          tint="light"
           intensity={BLUR_INTENSITY}
           blurTarget={blurTarget}
           // Android 12 미만은 성능 문제로 블러 없이 반투명 면만 그린다.
@@ -115,24 +107,18 @@ export function MainTabButton({
   const hasBadge = badgeCount > 0;
   const badgeLabel = badgeCount > MAX_BADGE_COUNT ? `${MAX_BADGE_COUNT}+` : String(badgeCount);
   const iconNode = (
-    <>
-      <SvgXml
-        xml={icon}
-        width={size.iconM}
-        height={size.iconM}
-        // 반투명 면 위라 연한 회색(textTertiary)은 뒤 화면에 묻혀 한 단계 진한 색을 쓴다.
-        color={isFocused ? colors.textOnBrand : colors.textSecondary}
-      />
+    <View style={styles.icon}>
+      <SvgXml xml={icon} width={size.iconM} height={size.iconM} color={colors.iconStrong} />
       {hasBadge ? (
         <View style={styles.badge}>
-          <Typography color="textOnBrand" style={styles.badgeText}>
+          <Typography color="textOnDark" style={styles.badgeText}>
             {badgeLabel}
           </Typography>
         </View>
       ) : (
         showDot && <View style={styles.dot} />
       )}
-    </>
+    </View>
   );
 
   return (
@@ -154,13 +140,8 @@ export function MainTabButton({
         state.pressed && styles.pressed,
       ]}
     >
-      {isFocused ? (
-        <BrandSurface angle={149} style={styles.pill}>
-          {iconNode}
-        </BrandSurface>
-      ) : (
-        <View style={styles.pill}>{iconNode}</View>
-      )}
+      {/* 선택된 칸은 반투명 알약을 깔아 표시한다(아이콘 색은 그대로). */}
+      <View style={[styles.pill, isFocused && styles.pillSelected]}>{iconNode}</View>
     </Pressable>
   );
 }
@@ -172,9 +153,9 @@ const BADGE_HEIGHT = 18;
 
 // 점 지름 7 + 양쪽 테두리
 const DOT_SIZE = 7 + borderWidth.thick * 2;
-// 점 중심: 알약 가운데 놓인 아이콘의 오른쪽 위 모서리 근처
-const DOT_CENTER_X = (size.tabPillWidth + size.iconM) / 2 - 1;
-const DOT_CENTER_Y = (size.tabPillHeight - size.iconM) / 2 + 1;
+// 점 중심: 아이콘의 오른쪽 위 모서리 근처 (아이콘 상자 기준)
+const DOT_CENTER_X = size.iconM - 1;
+const DOT_CENTER_Y = 1;
 
 const useStyles = makeStyles(({ colors, opacity, radius, shadow, size, spacing, typography }) => ({
   container: {
@@ -198,15 +179,17 @@ const useStyles = makeStyles(({ colors, opacity, radius, shadow, size, spacing, 
     overflow: 'hidden',
   },
   glass: { backgroundColor: colors.bgGlass },
-  row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm },
+  row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.xsPlus },
   tab: { flex: 1, flexDirection: 'column', alignItems: 'center', justifyContent: 'center' },
   pill: {
-    width: size.tabPillWidth,
+    alignSelf: 'stretch',
     height: size.tabPillHeight,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.full,
   },
+  pillSelected: { backgroundColor: colors.bgGlassSelected },
+  icon: { width: size.iconM, height: size.iconM },
   dot: {
     position: 'absolute',
     top: DOT_CENTER_Y - DOT_SIZE / 2,

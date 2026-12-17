@@ -18,8 +18,9 @@
       "channel": "development",
       "env": {
         "APP_VARIANT": "development",
-        "EXPO_PUBLIC_API_URL": "https://dev-api.taekbaewatshong.kr",
-        "EXPO_PUBLIC_WS_URL": "wss://dev-api.taekbaewatshong.kr/ws"
+        "EXPO_PUBLIC_API_URL": "https://taekbaewatshong-dev.https.gsmsv.site",
+        "EXPO_PUBLIC_WS_URL": "wss://taekbaewatshong-dev.https.gsmsv.site/ws-chat",
+        "EXPO_PUBLIC_APPLE_LOGIN_ENABLED": "false"
       },
       "android": { "buildType": "apk" },
       "ios": { "simulator": true }
@@ -30,8 +31,9 @@
       "channel": "preview",
       "env": {
         "APP_VARIANT": "preview",
-        "EXPO_PUBLIC_API_URL": "https://stg-api.taekbaewatshong.kr",
-        "EXPO_PUBLIC_WS_URL": "wss://stg-api.taekbaewatshong.kr/ws"
+        "EXPO_PUBLIC_API_URL": "https://taekbaewatshong-dev.https.gsmsv.site",
+        "EXPO_PUBLIC_WS_URL": "wss://taekbaewatshong-dev.https.gsmsv.site/ws-chat",
+        "EXPO_PUBLIC_APPLE_LOGIN_ENABLED": "false"
       },
       "android": { "buildType": "apk" }
     },
@@ -41,8 +43,9 @@
       "autoIncrement": true,
       "env": {
         "APP_VARIANT": "production",
-        "EXPO_PUBLIC_API_URL": "https://api.taekbaewatshong.kr",
-        "EXPO_PUBLIC_WS_URL": "wss://api.taekbaewatshong.kr/ws"
+        "EXPO_PUBLIC_API_URL": "https://taekbaewatshong.https.gsmsv.site",
+        "EXPO_PUBLIC_WS_URL": "wss://taekbaewatshong.https.gsmsv.site/ws-chat",
+        "EXPO_PUBLIC_APPLE_LOGIN_ENABLED": "false"
       },
       "android": { "buildType": "app-bundle" }
     }

@@ -1,5 +1,6 @@
 export * from './admin-invite';
 export * from './chat';
+export * from './chatbot';
 export * from './device-token';
 export * from './driver';
 export * from './notification';

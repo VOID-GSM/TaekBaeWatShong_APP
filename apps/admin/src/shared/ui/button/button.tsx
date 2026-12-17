@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from 'react';
+import type { ReactNode } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -14,14 +14,16 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated';
 
-import { BrandGradient } from '../brand-surface';
 import { type ColorToken, makeStyles, type TypographyVariant, useTheme } from '../theme';
 import { Typography } from '../typography';
 
 export interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> {
   label: string;
-  /** navy: 단색 + 그림자(로그인), brand: 그라디언트(주요 액션), soft: 연한 브랜드 배경(보조 액션). */
-  variant?: 'navy' | 'brand' | 'soft';
+  /**
+   * dark: 짙은 단색 + 그림자(로그인), brand: 단색 주황(주요 액션), soft: 연한 브랜드 배경(보조 액션),
+   * outline: 흰 배경 + 테두리(로그인 보조 방식 등).
+   */
+  variant?: 'dark' | 'brand' | 'soft' | 'outline';
   /** small: 카드 안에 들어가는 낮은 버튼. */
   size?: 'regular' | 'small';
   /** 라벨 왼쪽 아이콘. 로딩 중에는 인디케이터로 바뀐다. */
@@ -32,9 +34,6 @@ export interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> 
   style?: StyleProp<ViewStyle>;
 }
 
-// Figma Button 채움 각도. 버튼 비율에 따라 시안 값이 다르다.
-const BRAND_GRADIENT_ANGLE = { regular: 170.63, small: 172.06 };
-
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 /** 누르는 동안 줄어드는 비율. 떼면 살짝 튕기며 돌아온다. */
@@ -43,14 +42,15 @@ const PRESS_IN_SPRING = { stiffness: 600, damping: 40, mass: 1 };
 const PRESS_OUT_SPRING = { stiffness: 400, damping: 18, mass: 1 };
 
 const LABEL_COLOR: Record<NonNullable<ButtonProps['variant']>, ColorToken> = {
-  navy: 'textOnNavy',
+  dark: 'textOnDark',
   brand: 'textOnBrand',
   soft: 'textBrand',
+  outline: 'textPrimary',
 };
 
 export function Button({
   label,
-  variant = 'navy',
+  variant = 'dark',
   size = 'regular',
   leftIcon,
   labelVariant = size === 'small' ? 'buttonM' : 'buttonL',
@@ -64,9 +64,7 @@ export function Button({
   const { colors, opacity } = useTheme();
   const reduceMotion = useReducedMotion();
   const pressProgress = useSharedValue(0);
-  const [layout, setLayout] = useState({ width: 0, height: 0 });
   const isDisabled = disabled === true || loading;
-  const isBrand = variant === 'brand';
   const labelColor = LABEL_COLOR[variant];
 
   // '동작 줄이기'를 켠 사용자에게는 크기 변화 대신 투명도로만 눌림을 보여 준다.
@@ -91,15 +89,6 @@ export function Button({
       accessibilityState={{ disabled: isDisabled, busy: loading }}
       {...props}
       disabled={isDisabled}
-      onLayout={(event) => {
-        if (isBrand) {
-          const { width, height } = event.nativeEvent.layout;
-          setLayout((prev) =>
-            prev.width === width && prev.height === height ? prev : { width, height },
-          );
-        }
-        props.onLayout?.(event);
-      }}
       onPressIn={(event) => {
         pressProgress.set(reduceMotion ? 1 : withSpring(1, PRESS_IN_SPRING));
         props.onPressIn?.(event);
@@ -117,9 +106,6 @@ export function Button({
         pressStyle,
       ]}
     >
-      {isBrand && layout.width > 0 && (
-        <BrandGradient {...layout} angle={BRAND_GRADIENT_ANGLE[size]} />
-      )}
       {loading ? <ActivityIndicator color={colors[labelColor]} style={styles.icon} /> : leftIcon}
       <Typography variant={labelVariant} color={labelColor} numberOfLines={1}>
         {label}
@@ -128,7 +114,7 @@ export function Button({
   );
 }
 
-const useStyles = makeStyles(({ colors, opacity, radius, shadow, size, spacing }) => ({
+const useStyles = makeStyles(({ borderWidth, colors, opacity, radius, shadow, size, spacing }) => ({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -137,24 +123,28 @@ const useStyles = makeStyles(({ colors, opacity, radius, shadow, size, spacing }
     gap: spacing.md,
     borderRadius: radius.lg,
   },
-  navy: {
+  dark: {
     height: size.buttonL,
     paddingHorizontal: spacing.lg,
-    backgroundColor: colors.bgNavy,
+    backgroundColor: colors.bgDark,
     ...shadow.card,
   },
-  // 그라디언트가 그려지기 전(첫 레이아웃 전)에는 끝 색 단색으로 보인다.
   brand: {
     height: size.buttonM,
     paddingHorizontal: spacing['2xl'],
-    backgroundColor: colors.bgBrandEnd,
-    overflow: 'hidden',
-    zIndex: 0,
+    backgroundColor: colors.bgBrand,
   },
   soft: {
     height: size.buttonM,
     paddingHorizontal: spacing['2xl'],
     backgroundColor: colors.bgBrandSoft,
+  },
+  outline: {
+    height: size.buttonL,
+    paddingHorizontal: spacing.lg,
+    backgroundColor: colors.bgSurface,
+    borderWidth: borderWidth.thin,
+    borderColor: colors.borderDefault,
   },
   small: { height: size.buttonS, borderRadius: radius.md },
   disabled: { opacity: opacity.disabled },

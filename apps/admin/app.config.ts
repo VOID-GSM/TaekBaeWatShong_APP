@@ -9,6 +9,13 @@ const bundleId = IS_DEV
     ? 'kr.hs.gsm.taekbaewatshong.admin.preview'
     : 'kr.hs.gsm.taekbaewatshong.admin';
 
+/**
+ * 딥링크 scheme 은 바라보는 서버별로 나눈다. 서버는 리다이렉트 URI 를 앱마다 하나만 갖고, 값이 정확히 같아야 한다(README 참고).
+ * preview 는 dev 서버를 함께 쓰므로 development 와 scheme 이 같다. 한 Android 기기에 둘 다 깔면
+ * 로그인 콜백을 받을 앱이 둘이 되어 앱 선택 창이 뜨거나 다른 앱이 열릴 수 있으니 하나만 설치한다.
+ */
+const scheme = IS_DEV || IS_PREVIEW ? 'taekbaewatshong-admin-dev' : 'taekbaewatshong-admin';
+
 const appName = IS_DEV
   ? '택배왔숑 관리자 (dev)'
   : IS_PREVIEW
@@ -20,11 +27,13 @@ const config: ExpoConfig = {
   slug: 'taekbaewatshong-admin',
   /** 동적 설정(app.config.ts)에서는 소유 계정을 명시해야 EAS 가 프로젝트를 찾는다. */
   owner: 'jyuuuuu0',
-  version: '0.2.0',
+  version: '0.2.1',
   orientation: 'portrait',
   icon: './assets/icon.png',
-  scheme: 'taekbaewatshong-admin',
-  userInterfaceStyle: 'automatic',
+  scheme,
+  // 다크 시안이 없어 화면을 밝게만 그린다. Alert·키보드 같은 네이티브 UI 도 밝게 맞춘다.
+  // 네이티브 설정이라 OTA 로 못 바꾸니, 다크 대응 시 새 빌드와 함께 'automatic' 으로 되돌린다.
+  userInterfaceStyle: 'light',
   assetBundlePatterns: ['**/*'],
 
   /**
@@ -33,7 +42,8 @@ const config: ExpoConfig = {
    *
    * runtimeVersion 이 같은 빌드끼리만 업데이트가 적용된다.
    * appVersion 정책이면 위의 `version` 값이 기준이 되므로,
-   * 네이티브 의존성을 추가했다면 version 을 올리고 새로 빌드해야 한다.
+   * 네이티브 의존성이나 scheme 같은 네이티브 설정을 바꿨다면 version 을 올리고 새로 빌드해야 한다.
+   * 안 올리면 기존 빌드가 OTA 로 새 JS 만 받아, 네이티브에 등록되지 않은 scheme 으로 로그인을 시도한다.
    */
   updates: {
     url: 'https://u.expo.dev/73c8dedd-a41b-4016-bac5-fa32a4b9e294',

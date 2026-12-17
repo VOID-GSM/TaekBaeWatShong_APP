@@ -46,36 +46,54 @@ export const size = {
   iconS: 14,
   /** 버튼 안 아이콘 */
   iconM: 22,
+  /** 머리글 아이콘 버튼 안 아이콘 */
+  iconL: 24,
   iconButton: 40,
   topBar: 56,
-  /** 화면에서 띄운 하단 탭 바(캡슐) 높이. 시안에 없는 값 — 디자이너 확인 필요. */
-  tabBar: 64,
-  /** 하단 탭 바 항목의 알약 모양 배경. 누름 영역 44 를 맞추려고 시안(30)보다 키웠다. */
-  tabPillWidth: 56,
-  tabPillHeight: 44,
+  /** 화면에서 띄운 하단 탭 바(캡슐) 높이 */
+  tabBar: 62,
+  /** 하단 탭 바에서 선택된 항목 뒤 알약. 가로는 칸 너비를 채운다. */
+  tabPillHeight: 50,
   /** 말풍선 옆 상대 아바타. 시안에 없는 요소 — 디자이너 확인 필요. */
   avatarBubble: 32,
   /** 채팅 헤더 아바타 */
   avatarM: 40,
   /** 채팅 목록 아바타 */
-  avatarL: 44,
+  avatarL: 52,
   /** 채팅 목록 카드 최소 높이 */
-  chatListItem: 80,
+  chatListItem: 84,
   /** 채팅 목록 안 읽음 개수 배지 */
   unreadBadge: 20,
   /** 말풍선 최대 폭 */
   bubbleMaxWidth: 270,
   /** 채팅 입력칸·전송 버튼 높이 */
-  chatInput: 44,
+  chatInput: 48,
+  /** 입력칸 안 전송 버튼 */
+  chatSend: 36,
   /** 전송 아이콘 */
-  iconSend: 20,
+  iconSend: 18,
   logoMark: 130,
   logoRing: 160,
+  /** 로그인 화면 마스코트 가로 크기 */
+  mascotHero: 220,
+  /** 빈 상태 안내 마스코트 가로 크기 */
+  mascotEmpty: 112,
+  /** 완료 안내 줄 옆 작은 마스코트 */
+  mascotDone: 64,
+  /** 설정 계정 카드 프로필 원 */
+  avatarProfile: 56,
+  /** 설정 목록 행 최소 높이 */
+  listRow: 56,
   /** 화면 상단 헤더(뒤로가기 + 제목) 높이. C9 스크린샷 추정 — 디자이너 확인 필요. */
   header: 56,
-  /** 회수 화면 스캐너 안내 원형 아이콘 (지름 72, 안쪽 아이콘 36) */
-  scannerIcon: 72,
-  scannerIconGlyph: 36,
+  /**
+   * 회수 화면 운송장 바코드 카메라. 뷰파인더 높이, 바코드를 맞출 가로로 긴 사각형, 모서리 선 길이.
+   * 시안에 없는 요소 — 디자이너 확인 필요.
+   */
+  scanViewfinder: 300,
+  scanFrameWidth: 260,
+  scanFrameHeight: 120,
+  scanCorner: 24,
   /** 회수 확인 카드(C8)의 체크 원 지름과 '회수 완료 처리' 버튼 높이 */
   resultCheck: 48,
   resultCheckGlyph: 26,
@@ -84,6 +102,10 @@ export const size = {
   claimToastIcon: 20,
   /** 최소 터치 영역 */
   touchTarget: 44,
+  /** 방치 순위 숫자 원 */
+  rankBadge: 36,
+  /** 택배 카드 왼쪽 구역 타일 */
+  parcelTile: 52,
   /** 체크박스 네모. 시안에 없는 요소 — 디자이너 확인 필요. */
   checkbox: 22,
   /** 한 줄 입력 카드 높이. C9 스크린샷 추정(약 49) — 디자이너 확인 필요. */
@@ -97,7 +119,12 @@ export const size = {
 export const opacity = { pressed: 0.85, disabled: 0.6 } as const;
 
 /** 테두리 두께 */
-export const borderWidth = { thin: 1, thick: 2 } as const;
+export const borderWidth = {
+  thin: 1,
+  thick: 2,
+  /** 바코드 카메라 사각형 모서리 선 */
+  scanCorner: 4,
+} as const;
 
 export const motion = { fast: 150, normal: 250, slow: 400 } as const;
 
@@ -106,15 +133,16 @@ export const motion = { fast: 150, normal: 250, slow: 400 } as const;
  * 표현이 안 되므로 `boxShadow`(New Architecture, Android 9+)를 쓴다.
  */
 export const shadow = {
+  // 흰 화면 위 흰 카드라 1px 테두리 선(spread)으로 경계를 또렷하게 하고, 그림자는 옅게만 둔다.
   card: {
     boxShadow: [
-      { offsetX: 0, offsetY: 1, blurRadius: 3, spreadDistance: 0, color: 'rgba(15, 23, 41, 0.05)' },
+      { offsetX: 0, offsetY: 0, blurRadius: 0, spreadDistance: 1, color: 'rgba(24, 24, 27, 0.06)' },
       {
         offsetX: 0,
-        offsetY: 6,
-        blurRadius: 16,
-        spreadDistance: -4,
-        color: 'rgba(15, 23, 41, 0.04)',
+        offsetY: 8,
+        blurRadius: 20,
+        spreadDistance: -8,
+        color: 'rgba(24, 24, 27, 0.1)',
       },
     ],
   },
@@ -129,27 +157,27 @@ export const shadow = {
         offsetY: 2,
         blurRadius: 6,
         spreadDistance: 0,
-        color: 'rgba(67, 82, 207, 0.08)',
+        color: 'rgba(242, 163, 90, 0.08)',
       },
       {
         offsetX: 0,
         offsetY: 10,
         blurRadius: 24,
         spreadDistance: -6,
-        color: 'rgba(67, 82, 207, 0.22)',
+        color: 'rgba(242, 163, 90, 0.22)',
       },
     ],
   },
   /** 화면에서 띄운 하단 탭 바. 시안에 없는 값 — 디자이너 확인 필요. */
   floating: {
     boxShadow: [
-      { offsetX: 0, offsetY: 2, blurRadius: 6, spreadDistance: 0, color: 'rgba(15, 23, 41, 0.06)' },
+      { offsetX: 0, offsetY: 2, blurRadius: 6, spreadDistance: 0, color: 'rgba(24, 24, 27, 0.04)' },
       {
         offsetX: 0,
         offsetY: 10,
         blurRadius: 28,
         spreadDistance: -4,
-        color: 'rgba(15, 23, 41, 0.18)',
+        color: 'rgba(24, 24, 27, 0.1)',
       },
     ],
   },
@@ -161,7 +189,7 @@ export const shadow = {
         offsetY: 6,
         blurRadius: 16,
         spreadDistance: -2,
-        color: 'rgba(37, 99, 235, 0.3)',
+        color: 'rgba(242, 163, 90, 0.28)',
       },
     ],
   },
@@ -172,7 +200,7 @@ export const shadow = {
         offsetY: 7.5,
         blurRadius: 20,
         spreadDistance: -2.5,
-        color: 'rgba(37, 99, 235, 0.3)',
+        color: 'rgba(242, 163, 90, 0.28)',
       },
     ],
   },

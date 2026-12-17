@@ -151,7 +151,7 @@ export function ScanInput({ active, onSubmit }: ScanInputProps) {
           hitSlop={8}
           style={({ pressed }) => [styles.manualButton, pressed && styles.pressed]}
         >
-          <Typography variant="caption" color="textBrand">
+          <Typography variant="caption" color="textSecondary">
             {manual ? '입력 닫기' : '직접 입력'}
           </Typography>
         </Pressable>
@@ -161,7 +161,7 @@ export function ScanInput({ active, onSubmit }: ScanInputProps) {
           xml={scanBarcodeXml}
           width={size.iconM}
           height={size.iconM}
-          color={colors.textBrand}
+          color={colors.textTertiary}
         />
         <TextInput
           ref={inputRef}
@@ -201,8 +201,8 @@ const useStyles = makeStyles(({ colors, opacity, radius, size, spacing, typograp
     gap: spacing.md,
     height: size.field,
     paddingHorizontal: spacing.lg,
-    borderWidth: 2,
-    borderColor: colors.textBrand,
+    borderWidth: 1,
+    borderColor: colors.borderDefault,
     borderRadius: radius.md,
     backgroundColor: colors.bgSurface,
   },
@@ -211,6 +211,9 @@ const useStyles = makeStyles(({ colors, opacity, radius, size, spacing, typograp
     alignSelf: 'stretch',
     paddingVertical: 0,
     color: colors.textPrimary,
+    // 웹 브라우저의 기본 초점 외곽선을 끈다(테두리로 초점을 보여 준다).
+    outlineStyle: 'solid',
+    outlineWidth: 0,
     fontFamily: typography.bodyL.fontFamily,
     fontSize: typography.bodyL.fontSize,
   },

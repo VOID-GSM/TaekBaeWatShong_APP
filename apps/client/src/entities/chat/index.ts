@@ -1,10 +1,12 @@
 export { formatChatTime, formatRelativeTime } from './lib/format';
 export {
+  COUNCIL_ROOM_LABEL,
   isStaffPartner,
   STAFF_NAME,
   toChatMessages,
   toChatRoomSummary,
   toPartnerDisplay,
+  VOID_TEAM_NAME,
 } from './lib/from-api';
 export { type ChatMessageSection, groupMessagesByDate } from './lib/group-by-date';
 export { toChatBubbleItems } from './lib/group-messages';

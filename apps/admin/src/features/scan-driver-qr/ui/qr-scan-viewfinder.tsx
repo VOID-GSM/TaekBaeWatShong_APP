@@ -65,23 +65,23 @@ export function QrScanViewfinder({ active, onScan }: QrScanViewfinderProps) {
               xml={scanCornersXml}
               width={CORNERS_SIZE}
               height={CORNERS_SIZE}
-              color={colors.textOnNavy}
+              color={colors.textOnDark}
               style={styles.corners}
             />
             <ScanLine />
           </View>
-          <Typography variant="caption" color="textOnNavyMuted" align="center">
+          <Typography variant="caption" color="textOnDarkMuted" align="center">
             QR을 사각형 안에 맞춰주세요
           </Typography>
         </>
       ) : (
         <View style={styles.permission}>
-          <Typography variant="bodyMStrong" color="textOnNavy" align="center">
+          <Typography variant="bodyMStrong" color="textOnDark" align="center">
             {permission === null ? '카메라를 준비하고 있어요' : '카메라 권한이 필요해요'}
           </Typography>
           {permission !== null && (
             <>
-              <Typography variant="caption" color="textOnNavyMuted" align="center">
+              <Typography variant="caption" color="textOnDarkMuted" align="center">
                 {canAskAgain
                   ? '기사님 QR을 인식하려면 카메라를 허용해 주세요.'
                   : '설정에서 카메라 권한을 허용해 주세요.'}

@@ -123,9 +123,9 @@ const useStyles = makeStyles(({ colors, opacity, radius, size, spacing }) => ({
     gap: spacing.md,
     minHeight: size.touchTarget,
     paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.lg,
-    backgroundColor: colors.bgSurface,
+    paddingHorizontal: spacing.xl,
+    // 카드와 같은 둥글기. 배경을 칠하면 카드 모서리 테두리 선을 덮으므로 비워 둔다.
+    borderRadius: radius['2xl'],
   },
   texts: { flex: 1, gap: spacing['2xs'] },
   pressed: { backgroundColor: colors.bgSubtle },

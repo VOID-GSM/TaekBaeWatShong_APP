@@ -1,9 +1,7 @@
 import { formatMonthDayTime, localDateTimeToDate } from '@taekbae/utils';
 import { ActivityIndicator, View } from 'react-native';
-import { SvgXml } from 'react-native-svg';
 
 import { formatDriverName } from '@/entities/driver';
-import { infoXml } from '@/shared/assets/info';
 import { Badge, makeStyles, Typography, useTheme } from '@/shared/ui';
 
 import { useScanDriverQr } from '../model/use-scan-driver-qr';
@@ -22,7 +20,7 @@ function formatScannedAt(scannedAt: string): string {
 /** QR 인식 탭 (시안 A12). 탭을 열면 카메라가 바로 뜨고, 기사 QR 을 비추면 방문 기록을 남긴다. */
 export function ScanDriverQrPanel({ active }: ScanDriverQrPanelProps) {
   const styles = useStyles();
-  const { colors, size } = useTheme();
+  const { colors } = useTheme();
   const { handleScan, result, error, isPending } = useScanDriverQr();
 
   const renderResult = () => {
@@ -60,12 +58,6 @@ export function ScanDriverQrPanel({ active }: ScanDriverQrPanelProps) {
     <View style={styles.container}>
       <QrScanViewfinder active={active} onScan={handleScan} />
       {renderResult()}
-      <View style={styles.info}>
-        <SvgXml xml={infoXml} width={size.iconS} height={size.iconS} color={colors.textBrand} />
-        <Typography variant="caption" color="textBrandStrong" style={styles.infoText}>
-          기사님 QR을 인식하면 기사님이 방문한 시각이 기록돼요.
-        </Typography>
-      </View>
     </View>
   );
 }
@@ -82,13 +74,4 @@ const useStyles = makeStyles(({ colors, radius, shadow, spacing }) => ({
     ...shadow.card,
   },
   resultRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  info: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
-    padding: spacing.lg,
-    borderRadius: radius.lg,
-    backgroundColor: colors.bgBrandSoft,
-  },
-  infoText: { flex: 1 },
 }));

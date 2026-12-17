@@ -19,10 +19,12 @@ export function ParcelRow({ invoiceNumber, meta, right, footer }: ParcelRowProps
   const styles = useStyles();
 
   return (
-    <Card rounded="lg" style={styles.card}>
+    <Card style={styles.card}>
       <View style={styles.row}>
         <View style={styles.info}>
-          <Typography numberOfLines={1}>{formatInvoiceNumber(invoiceNumber)}</Typography>
+          <Typography variant="headingH2" numberOfLines={1}>
+            {formatInvoiceNumber(invoiceNumber)}
+          </Typography>
           <Typography variant="caption" color="textSecondary" numberOfLines={1}>
             {meta}
           </Typography>

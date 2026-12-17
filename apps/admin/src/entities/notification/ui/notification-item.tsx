@@ -6,7 +6,7 @@ import { alertXml } from '@/shared/assets/alert';
 import { bellXml } from '@/shared/assets/bell';
 import { checkXml } from '@/shared/assets/check';
 import { mapXml } from '@/shared/assets/map';
-import { Badge, Card, type ColorToken, makeStyles, Typography, useTheme } from '@/shared/ui';
+import { Badge, type ColorToken, makeStyles, Typography, useTheme } from '@/shared/ui';
 
 import {
   formatNotificationTime,
@@ -57,7 +57,7 @@ export function NotificationItem({ notification, onPress, now }: NotificationIte
   ])}`;
 
   const content = (
-    <Card rounded="lg" style={[styles.card, !isRead && styles.unread]}>
+    <View style={[styles.card, !isRead && styles.unread]}>
       <View style={[styles.iconCircle, styles[iconBackground(tone, isRead)]]}>
         <SvgXml
           xml={icon}
@@ -81,7 +81,7 @@ export function NotificationItem({ notification, onPress, now }: NotificationIte
           <Badge label={`미수령 ${unclaimedDays}일`} tone="danger" style={styles.badge} />
         )}
       </View>
-    </Card>
+    </View>
   );
 
   if (!onPress) {
@@ -109,7 +109,7 @@ function joinSentences(parts: string[]) {
   return parts.map((part) => part.trim().replace(/[.。]+$/, '')).join('. ');
 }
 
-/** 안 읽은 카드는 배경이 bgBrandSoft 라, 브랜드 아이콘 원은 한 단계 진한 색으로 띄운다. */
+/** 안 읽은 행은 배경이 bgBrandSoft 라, 브랜드 아이콘 원은 한 단계 진한 색으로 띄운다. */
 function iconBackground(tone: KindTone, isRead: boolean) {
   if (tone === 'brand') return isRead ? 'circleBrand' : 'circleBrandOnUnread';
   if (tone === 'success') return 'circleSuccess';
@@ -118,7 +118,14 @@ function iconBackground(tone: KindTone, isRead: boolean) {
 }
 
 const useStyles = makeStyles(({ colors, opacity, radius, size, spacing }) => ({
-  card: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
+  card: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.lg,
+    borderRadius: radius.lg,
+  },
   unread: { backgroundColor: colors.bgBrandSoft },
   iconCircle: {
     width: size.iconButton,

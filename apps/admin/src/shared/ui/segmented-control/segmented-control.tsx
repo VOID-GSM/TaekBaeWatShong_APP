@@ -79,7 +79,7 @@ const useStyles = makeStyles(({ colors, opacity, radius, shadow, spacing }) => (
     alignSelf: 'stretch',
     gap: spacing.xs,
     padding: spacing.xs,
-    borderRadius: radius.lg,
+    borderRadius: radius.full,
     backgroundColor: colors.bgSegmentTrack,
   },
   segment: {
@@ -87,7 +87,7 @@ const useStyles = makeStyles(({ colors, opacity, radius, shadow, spacing }) => (
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: spacing.sm,
-    borderRadius: radius.md,
+    borderRadius: radius.full,
   },
   selected: { backgroundColor: colors.bgSurface, ...shadow.card },
   disabled: { opacity: opacity.disabled },

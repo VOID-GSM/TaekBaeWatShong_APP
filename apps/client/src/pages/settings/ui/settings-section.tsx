@@ -17,7 +17,7 @@ export function SettingsSection({ title, children }: SettingsSectionProps) {
     <View style={styles.section}>
       {title !== undefined && (
         <Typography
-          variant="caption"
+          variant="bodyMStrong"
           color="textSecondary"
           accessibilityRole="header"
           style={styles.title}
@@ -31,8 +31,8 @@ export function SettingsSection({ title, children }: SettingsSectionProps) {
 }
 
 const useStyles = makeStyles(({ spacing }) => ({
-  section: { gap: spacing.xs },
-  title: { paddingHorizontal: spacing.xs },
+  section: { gap: spacing.sm },
+  title: { paddingHorizontal: spacing.sm },
   // 목록 행이 자기 여백·모서리를 가진다.
   card: { padding: 0 },
 }));

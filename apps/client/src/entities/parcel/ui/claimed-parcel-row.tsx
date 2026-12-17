@@ -21,22 +21,24 @@ export function ClaimedParcelRow({ invoiceNumber, meta, claimedAt, zone }: Claim
 
   return (
     <Card rounded="lg" style={styles.row}>
+      <View
+        style={styles.tile}
+        accessible
+        accessibilityLabel={zone ? `${zone}구역` : '구역 미배정'}
+      >
+        <Typography variant="bodyMStrong" color={zone ? 'textBrand' : 'textTertiary'}>
+          {zone ?? '-'}
+        </Typography>
+      </View>
       <View style={styles.info}>
-        <Typography numberOfLines={1}>{invoiceNumber}</Typography>
+        <Typography variant="bodyMStrong" numberOfLines={1} style={styles.tabular}>
+          {invoiceNumber}
+        </Typography>
         <Typography variant="caption" color="textSecondary" numberOfLines={1}>
           {meta}
         </Typography>
       </View>
-      <View style={styles.right}>
-        <ElapsedText since={claimedAt} />
-        {zone ? (
-          <View style={styles.zone}>
-            <Typography variant="caption" color="textBrand">
-              {zone}구역
-            </Typography>
-          </View>
-        ) : null}
-      </View>
+      <ElapsedText since={claimedAt} />
     </Card>
   );
 }
@@ -49,7 +51,8 @@ function ElapsedText({ since }: { since: Date }) {
 
   return (
     <Typography
-      color="textDanger"
+      variant="caption"
+      color="textSecondary"
       accessibilityLabel={`회수 후 ${elapsed} 지남`}
       style={styles.tabular}
     >
@@ -58,16 +61,18 @@ function ElapsedText({ since }: { since: Date }) {
   );
 }
 
-const useStyles = makeStyles(({ colors, radius, spacing }) => ({
+const useStyles = makeStyles(({ colors, radius, size, spacing }) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   info: { flex: 1, gap: spacing['2xs'] },
-  right: { alignItems: 'flex-end', gap: spacing.xs },
+
   // 초마다 바뀌는 숫자 폭이 흔들리지 않게 한다.
   tabular: { fontVariant: ['tabular-nums'] },
-  zone: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing['2xs'],
-    borderRadius: radius.full,
+  tile: {
+    width: size.iconButton,
+    height: size.iconButton,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.md,
     backgroundColor: colors.bgBrandSoft,
   },
 }));

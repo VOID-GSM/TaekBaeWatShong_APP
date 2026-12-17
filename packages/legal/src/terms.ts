@@ -6,7 +6,7 @@ import { formatKoreanDate } from './date';
  * 앱 안 공지 기능이 아직 없어서 제3조 2호(시행 7일·30일 전 사전 고지)는 운영 정책으로 지킨다.
  * 고지는 따로 하고, 이 값은 바뀐 약관의 시행일에 맞춰 올린다(부칙의 시행일도 이 값으로 만든다).
  */
-export const TERMS_VERSION = '2026-12-14';
+export const TERMS_VERSION = '2026-12-24';
 
 export interface TermsSection {
   heading?: string;
@@ -14,7 +14,7 @@ export interface TermsSection {
   lines: readonly string[];
 }
 
-export type TermsDocumentId = 'service' | 'privacy';
+export type TermsDocumentId = 'service' | 'privacy' | 'chatbot';
 
 export interface TermsDocument {
   id: TermsDocumentId;
@@ -56,7 +56,7 @@ const serviceTerms: TermsDocument = {
         '2. 학생인지 교직원인지는 DataGSM 계정 정보로 정해집니다.',
         '3. 이용자는 자기 계정을 다른 사람에게 빌려주거나 넘길 수 없습니다.',
         '4. 이용자는 앱의 설정 > 회원 탈퇴에서 직접 탈퇴할 수 있습니다. 도착했지만 아직 찾아가지 않은 택배가 있으면 수령한 뒤 탈퇴할 수 있습니다.',
-        '5. 탈퇴하면 이용자의 개인정보와 택배·알림·분실 신고 기록은 삭제되고, 다시 되살릴 수 없습니다. 상대방이 있는 채팅 기록은 이름 등 개인정보를 지우고 "탈퇴한 사용자"의 기록으로 남습니다.',
+        '5. 탈퇴하면 이용자의 개인정보와 택배·알림·분실 신고·챗봇 상담 기록은 삭제되고, 다시 되살릴 수 없습니다. 상대방이 있는 채팅 기록은 이름 등 개인정보를 지우고 "탈퇴한 사용자"의 기록으로 남습니다.',
       ],
     },
     {
@@ -67,6 +67,7 @@ const serviceTerms: TermsDocument = {
         '3. 택배 수령 처리, 분실 신고',
         '4. 장기 미수령 택배 안내와 목록 공개. 모든 이용자의 택배 중 도착 후 24시간이 지난 것은 오래된 순으로 최대 3건까지 수령자 이름, 보관 구역, 경과 시간이 모든 이용자에게 공개됩니다.',
         '5. 관리자와 이용자 사이의 채팅',
+        '6. AI 챗봇 상담(학생, 선택 동의 필요)과 담당자 연결. 챗봇 답변은 외부 AI 서비스가 자동으로 만들어 사실과 다를 수 있습니다.',
       ],
     },
     {
@@ -175,9 +176,9 @@ const privacyConsent: TermsDocument = {
     {
       heading: '처리 위탁·국외 이전',
       lines: [
-        'Expo(650 Industries, Inc.) · 푸시 토큰 · 푸시 알림 발송 · 미국',
-        'Google(FCM) · 푸시 토큰 · Android 기기로 알림 전달 · 미국',
-        'Apple(APNs) · 푸시 토큰 · iOS 기기로 알림 전달 · 미국',
+        'Expo(650 Industries, Inc.) · 푸시 토큰 · 푸시 알림 발송 · 미국 · 연락처: expo.dev/contact',
+        'Google LLC(FCM) · 푸시 토큰 · Android 기기로 알림 전달 · 미국 · 연락처: googlekrsupport@google.com',
+        'Apple Inc.(APNs) · 푸시 토큰 · iOS 기기로 알림 전달 · 미국 · 연락처: apple.com/legal/privacy/contact',
         '이전 시기·방법: 알림을 보낼 때마다 네트워크(HTTPS)로 전송합니다.',
         '보유 기간: 각 업체가 알림을 전달하는 동안 보관하며, 운영자 서버의 푸시 토큰은 로그아웃 또는 탈퇴 시 즉시 삭제합니다.',
         '거부 방법: 앱의 알림 권한을 허용하지 않으면 푸시 토큰을 수집·이전하지 않습니다. 이미 허용했다면 로그아웃하면 됩니다. 이 경우 푸시 알림을 받을 수 없지만 그 밖의 서비스는 이용할 수 있습니다.',
@@ -186,7 +187,50 @@ const privacyConsent: TermsDocument = {
   ],
 };
 
-export const termsDocuments: readonly TermsDocument[] = [serviceTerms, privacyConsent];
+/**
+ * 챗봇을 처음 열 때 따로 받는 선택 동의. 챗봇이 없어도 나머지 서비스를 쓸 수 있어 필수 동의(privacy)에 넣지 않는다.
+ * 받는 곳은 서버 `CHATBOT_MODEL` 의 실제 제공사다. 서버에서 모델을 바꾸면 이 문서와 TERMS_VERSION 도 같이 바꾼다.
+ */
+const chatbotConsent: TermsDocument = {
+  id: 'chatbot',
+  title: 'AI 챗봇 개인정보 수집·국외 이전 동의',
+  required: false,
+  sections: [
+    {
+      heading: '챗봇 상담',
+      lines: [
+        '수집 항목: 질문과 답변 내용, 상담 요약, 상담 일시, 연결한 담당자',
+        '이용 목적: 택배·분실 관련 질문에 자동으로 답변, 담당자 연결',
+        '보유 기간: 회원 탈퇴 시까지. 담당자에게 연결하면서 채팅방으로 보낸 상담 요약은 「개인정보 수집·이용 동의」의 "채팅" 보유 기간을 따릅니다.',
+      ],
+    },
+    {
+      heading: 'AI 챗봇 이용 시 국외 이전',
+      lines: [
+        '챗봇에 질문하면 답변을 만들기 위해 아래 정보를 국외의 AI 서비스로 보냅니다.',
+        '받는 곳 1: OpenRouter, Inc. · 미국 · privacy@openrouter.ai · 이용 목적: AI 모델 제공사로 질문 전달',
+        '받는 곳 2: NVIDIA Corporation · 미국 · privacy@nvidia.com · 이용 목적: 답변 생성, AI 모델을 포함한 NVIDIA 제품·서비스 개선, 보안·부정 이용 감시',
+        '보내는 항목: 이용자가 쓴 질문과 같은 상담의 최근 대화, 본인 택배의 택배사·송장번호 끝 4자리·상태·도착 및 수령 일시, 본인 분실 신고의 송장번호 끝 4자리·분실 추정 일시·처리 상태·신고 일시',
+        '이름, 학번, 이메일, 택배 별칭, 분실 신고 내용은 앱이 따로 보내지 않습니다. 다만 질문에 직접 쓴 내용은 그대로 전송되므로 개인정보를 적지 마세요.',
+        '이전 시기·방법: 챗봇에 질문을 보낼 때마다 네트워크(HTTPS)로 전송합니다.',
+        '보유 기간: OpenRouter는 저장을 따로 켜지 않는 한 질문과 답변 내용을 저장하지 않습니다. NVIDIA는 구체적인 보유 기간을 밝히지 않았으며, 전송된 내용을 저장하고 모델 개선에 이용할 수 있습니다.',
+      ],
+    },
+    {
+      heading: '동의 거부·철회 권리',
+      lines: [
+        '이 동의는 선택입니다. 거부하면 챗봇에 질문할 수 없지만, 담당자 연결을 포함한 그 밖의 서비스는 그대로 이용할 수 있습니다.',
+        '동의한 뒤에도 챗봇 화면의 상담 메뉴 > 챗봇 동의 철회에서 언제든지 철회할 수 있습니다. 철회하면 그 뒤로는 질문을 보낼 수 없고 정보도 전송하지 않습니다.',
+      ],
+    },
+  ],
+};
+
+export const termsDocuments: readonly TermsDocument[] = [
+  serviceTerms,
+  privacyConsent,
+  chatbotConsent,
+];
 
 /** 라우트 파라미터 같은 문자열로 약관 문서를 찾는다. 없으면 undefined. */
 export function getTermsDocument(id: string): TermsDocument | undefined {
