@@ -1,4 +1,4 @@
-import { PRIVACY_CONTACT_EMAIL } from './privacy-policy';
+import { PRIVACY_CONTACT_EMAIL, RETAINED_RECORD_LINES } from './privacy-policy';
 import type { TermsSection } from './terms';
 
 export interface AccountDeletionGuide {
@@ -52,7 +52,7 @@ export function getAccountDeletionGuide(): AccountDeletionGuide {
         heading: '삭제 후에도 남는 정보',
         lines: [
           '채팅 메시지: 상대방의 대화 기록이라 상대방이 탈퇴할 때까지 남습니다. 보낸 사람은 "탈퇴한 사용자"로 표시됩니다.',
-          '운영 기록: 채팅 신고, 다른 사람의 택배를 대신 수령한 기록, 택배기사 QR 스캔 기록, 초대 코드 발급·사용 기록은 이름 등 계정 정보를 지운 상태로 남습니다.',
+          ...RETAINED_RECORD_LINES,
         ],
       },
     ],
