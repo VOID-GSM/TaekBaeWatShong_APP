@@ -11,7 +11,7 @@ export interface ChatbotHeaderProps {
   /** 담당자 연결 시트를 연다. 상담 중이면 언제든 누를 수 있다. */
   onHandoff: () => void;
   handoffDisabled?: boolean;
-  /** 있으면 더보기(새 상담 시작) 버튼을 그린다. */
+  /** 있으면 더보기(새 상담 시작·동의 철회) 버튼을 그린다. */
   onOpenMenu?: () => void;
 }
 

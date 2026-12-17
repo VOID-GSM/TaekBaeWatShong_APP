@@ -17,6 +17,9 @@ import { agreeToTerms } from '../model/terms-agreement';
 
 type DocumentId = TermsDocument['id'];
 
+// 선택 동의(챗봇)는 그 기능을 처음 쓸 때 따로 받는다.
+const requiredDocuments = termsDocuments.filter((document) => document.required);
+
 const SAVE_ERROR_MESSAGE = '동의 내용을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.';
 
 export interface TermsAgreementFormProps {
@@ -31,20 +34,17 @@ export function TermsAgreementForm({ onDecline, declineError = null }: TermsAgre
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { spacing } = useTheme();
-  const [checked, setChecked] = useState<Record<DocumentId, boolean>>({
-    service: false,
-    privacy: false,
-  });
+  const [checked, setChecked] = useState<Partial<Record<DocumentId, boolean>>>({});
   const [expanded, setExpanded] = useState<DocumentId | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const errorMessage = error ?? declineError;
 
-  const isAllChecked = termsDocuments.every((document) => checked[document.id]);
-  const canSubmit = termsDocuments.every((document) => !document.required || checked[document.id]);
+  const isAllChecked = requiredDocuments.every((document) => checked[document.id]);
 
-  const setAll = (value: boolean) => setChecked({ service: value, privacy: value });
+  const setAll = (value: boolean) =>
+    setChecked(Object.fromEntries(requiredDocuments.map((document) => [document.id, value])));
 
   const handleSubmit = async () => {
     setIsSaving(true);
@@ -70,17 +70,17 @@ export function TermsAgreementForm({ onDecline, declineError = null }: TermsAgre
         </View>
 
         <View style={styles.list}>
-          {termsDocuments.map((document) => {
+          {requiredDocuments.map((document) => {
             const isExpanded = expanded === document.id;
             return (
               <View key={document.id}>
                 <View style={styles.itemRow}>
                   <Checkbox
-                    checked={checked[document.id]}
+                    checked={checked[document.id] === true}
                     onCheckedChange={(value) =>
                       setChecked((prev) => ({ ...prev, [document.id]: value }))
                     }
-                    label={`${document.required ? '[필수]' : '[선택]'} ${document.title}`}
+                    label={`[필수] ${document.title}`}
                     style={styles.itemCheckbox}
                   />
                   <Pressable
@@ -111,7 +111,7 @@ export function TermsAgreementForm({ onDecline, declineError = null }: TermsAgre
         )}
         <Button
           label="동의하고 시작하기"
-          disabled={!canSubmit}
+          disabled={!isAllChecked}
           loading={isSaving}
           onPress={() => void handleSubmit()}
         />

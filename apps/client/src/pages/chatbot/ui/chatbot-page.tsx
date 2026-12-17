@@ -26,6 +26,7 @@ import {
   findHandoffDefaults,
   findLatestHandoffSuggestion,
 } from '@/entities/chatbot';
+import { ChatbotConsentForm, useChatbotConsent } from '@/features/agree-terms';
 import { useAskChatbot } from '@/features/ask-chatbot';
 import { HandoffSheet, useHandoffChatbot } from '@/features/handoff-chatbot';
 import { ChatInputBar } from '@/features/send-chat-message';
@@ -56,7 +57,7 @@ function singleBubble(message: ChatBubbleMessage): ChatBubbleItem {
 
 /**
  * 학생의 챗봇 상담 화면. 택배·분실 문의를 챗봇에게 먼저 묻고, 해결이 안 되면 담당자(학생부·학생회·VOID)와의
- * 1:1 채팅방으로 연결한다(SERVER#75). 시안 없음 — 채팅방(C11)과 같은 말풍선·입력창을 쓴다.
+ * 1:1 채팅방으로 연결한다(SERVER#75). 선택 동의 전에는 질문만 막는다 — 담당자 연결은 외부 AI 로 보내지 않아 동의 없이도 된다. 시안 없음 — 채팅방(C11)과 같은 말풍선·입력창을 쓴다.
  */
 export function ChatbotPage({ onBack, onOpenRoom }: ChatbotPageProps) {
   const styles = useStyles();
@@ -80,6 +81,7 @@ export function ChatbotPage({ onBack, onOpenRoom }: ChatbotPageProps) {
     clearError: clearAskError,
   } = useAskChatbot({ ensureSession });
   const handoff = useHandoffChatbot({ ensureSession, onConnected: onOpenRoom });
+  const consent = useChatbotConsent();
   const [isMenuOpen, setMenuOpen] = useState(false);
   // 새 상담을 시작하면 바꿔, 쓰다 만 질문까지 비운 입력창으로 다시 그린다.
   const [inputKey, setInputKey] = useState(0);
@@ -144,6 +146,16 @@ export function ChatbotPage({ onBack, onOpenRoom }: ChatbotPageProps) {
     }
   };
 
+  const handleWithdrawConsent = async () => {
+    setMenuError(null);
+    try {
+      await consent.withdraw();
+    } catch {
+      setMenuError('동의를 철회하지 못했어요. 잠시 후 다시 시도해 주세요.');
+    }
+  };
+
+  const hasConsent = consent.status === 'agreed';
   const isAnswering = pendingQuestion !== null;
   // 질문 처리 중에 연결하면 대화가 엇갈리므로, 답변을 받은 뒤에 연결한다.
   // 상담이 없으면(null) 연결할 때 새로 만들고, 이미 연결됐거나 닫힌 상담이면 막는다.
@@ -200,7 +212,8 @@ export function ChatbotPage({ onBack, onOpenRoom }: ChatbotPageProps) {
   );
 
   const renderBody = () => {
-    if (isPending) {
+    if (consent.status === 'required') return <ChatbotConsentForm onAgree={consent.agree} />;
+    if (isPending || consent.status === 'loading') {
       return (
         <View style={styles.center}>
           <ActivityIndicator color={colors.textBrand} accessibilityLabel="상담 불러오는 중" />
@@ -265,7 +278,7 @@ export function ChatbotPage({ onBack, onOpenRoom }: ChatbotPageProps) {
         onHandoff={openHandoff}
         handoffDisabled={!canHandoff}
         // 답변을 기다리는 중에 새 상담을 시작하면 늦은 답변과 엇갈리므로 메뉴를 숨긴다.
-        onOpenMenu={session !== null && !isAnswering ? () => setMenuOpen(true) : undefined}
+        onOpenMenu={hasConsent && !isAnswering ? () => setMenuOpen(true) : undefined}
       />
       <KeyboardAvoidingView
         style={styles.flex}
@@ -282,19 +295,26 @@ export function ChatbotPage({ onBack, onOpenRoom }: ChatbotPageProps) {
             {statusError}
           </Typography>
         )}
-        <View style={[styles.inputArea, { paddingBottom: insets.bottom }]}>
-          <ChatInputBar
-            key={inputKey}
-            onSend={handleSend}
-            disabled={isPending || error !== null || isStartingNew}
-            maxLength={CHATBOT_QUESTION_MAX_LENGTH}
-            placeholder="챗봇에게 질문하기…"
-          />
-        </View>
+        {hasConsent && (
+          <View style={[styles.inputArea, { paddingBottom: insets.bottom }]}>
+            <ChatInputBar
+              key={inputKey}
+              onSend={handleSend}
+              disabled={isPending || error !== null || isStartingNew}
+              maxLength={CHATBOT_QUESTION_MAX_LENGTH}
+              placeholder="챗봇에게 질문하기…"
+            />
+          </View>
+        )}
       </KeyboardAvoidingView>
       <ActionSheet
         visible={isMenuOpen}
-        options={[{ label: '새 상담 시작', onPress: () => void handleNewSession() }]}
+        options={[
+          ...(session !== null
+            ? [{ label: '새 상담 시작', onPress: () => void handleNewSession() }]
+            : []),
+          { label: '챗봇 동의 철회', onPress: () => void handleWithdrawConsent() },
+        ]}
         onClose={() => setMenuOpen(false)}
       />
       <HandoffSheet
