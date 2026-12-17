@@ -391,6 +391,17 @@ describe('ParcelPickupPage', () => {
     expect(screen.getByText('오늘 회수한 택배가 아직 없어요')).toBeOnTheScreen();
   });
 
+  it('iOS 카메라가 준비되면 배율을 다시 적용해 초광각으로 보이지 않게 한다', async () => {
+    await renderPage();
+    const camera = () => screen.getByTestId('invoice-camera');
+    expect(camera()).toHaveProp('zoom', 0);
+
+    await fireEvent(camera(), 'cameraReady');
+
+    expect(camera().props.zoom).toBeGreaterThan(0);
+    expect(camera().props.zoom).toBeLessThan(0.001);
+  });
+
   describe('카메라 권한', () => {
     it('권한이 없으면 화면을 열 때 바로 권한을 요청한다', async () => {
       mockPermission = { granted: false, canAskAgain: true };
