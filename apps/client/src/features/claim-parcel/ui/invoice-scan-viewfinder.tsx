@@ -1,6 +1,6 @@
 import { type BarcodeType, CameraView, useCameraPermissions } from 'expo-camera';
-import { useEffect, useRef } from 'react';
-import { AppState, Linking, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState, Linking, Platform, StyleSheet, View } from 'react-native';
 
 import { Badge, Button, makeStyles, Typography } from '@/shared/ui';
 
@@ -23,6 +23,18 @@ export interface InvoiceScanViewfinderProps {
  */
 const INVOICE_BARCODE_TYPES: BarcodeType[] = ['code128', 'code39', 'code93', 'codabar', 'itf14'];
 
+/**
+ * iOS 카메라가 준비되면 `zoom` 을 이 값과 0 사이에서 한 번 바꿔 배율을 다시 적용하게 한다.
+ *
+ * expo-camera 58.0.12 는 접사가 되는 아이폰에서 멀티 렌즈 카메라를 쓰고 배율을 일반 렌즈(1x)에 맞추는데,
+ * 세션을 시작하며 화질 프리셋을 바꿀 때 AVFoundation 이 배율을 초광각(0.5x)으로 되돌려 화면이 넓게 보인다.
+ * 세션이 시작된 뒤(`onCameraReady`) `zoom` 이 바뀌면 `updateZoom()` 이 1x 배율을 다시 적용한다.
+ * 일반 렌즈를 직접 고르지 않는 이유: 멀티 렌즈 카메라여야 가까이 댈 때 초광각 접사로 자동 전환된다
+ * (Pro 모델 일반 렌즈는 최소 초점 거리가 약 20cm 라 그보다 가까우면 흐려진다).
+ * 이 값은 최대 배율 기준 0.01% 라 화면에서 구분되지 않는다. 라이브러리가 고쳐지면 지워도 된다.
+ */
+const IOS_ZOOM_NUDGE = 0.0001;
+
 /** 운송장 바코드 인식 카메라. 권한이 없으면 같은 자리에 권한 안내를 보여 준다. */
 export function InvoiceScanViewfinder({
   active,
@@ -33,6 +45,12 @@ export function InvoiceScanViewfinder({
   const styles = useStyles();
   const [permission, requestPermission, getPermission] = useCameraPermissions();
   const requestedRef = useRef(false);
+  // 카메라가 다시 켜질 때(탭 이동 등)마다 값이 바뀌어야 해서 0 과 IOS_ZOOM_NUDGE 를 번갈아 쓴다.
+  const [iosZoom, setIosZoom] = useState(0);
+  const reapplyIosZoom = useCallback(
+    () => setIosZoom((zoom) => (zoom === 0 ? IOS_ZOOM_NUDGE : 0)),
+    [],
+  );
   const granted = permission?.granted === true;
   const canAskAgain = permission?.canAskAgain !== false;
   const guide = paused
@@ -73,6 +91,8 @@ export function InvoiceScanViewfinder({
           testID="invoice-camera"
           style={StyleSheet.absoluteFill}
           facing="back"
+          zoom={Platform.OS === 'ios' ? iosZoom : undefined}
+          onCameraReady={Platform.OS === 'ios' ? reapplyIosZoom : undefined}
           barcodeScannerSettings={{ barcodeTypes: INVOICE_BARCODE_TYPES }}
           onBarcodeScanned={({ data }) => onScan(data)}
         />
