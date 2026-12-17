@@ -10,14 +10,11 @@ const bundleId = IS_DEV
     : 'kr.hs.gsm.taekbaewatshong.admin';
 
 /**
- * 딥링크 scheme 도 variant 별로 나눈다. 같으면 Android 에서 OAuth 콜백을 받을 앱이 여럿이 되어
- * 앱 선택 창이 뜨거나 다른 variant 앱이 콜백을 가져간다. 각 서버의 리다이렉트 URI 와 맞춰야 한다(README 참고).
+ * 딥링크 scheme 은 바라보는 서버별로 나눈다. 서버는 리다이렉트 URI 를 앱마다 하나만 갖고, 값이 정확히 같아야 한다(README 참고).
+ * preview 는 dev 서버를 함께 쓰므로 development 와 scheme 이 같다. 한 Android 기기에 둘 다 깔면
+ * 로그인 콜백을 받을 앱이 둘이 되어 앱 선택 창이 뜨거나 다른 앱이 열릴 수 있으니 하나만 설치한다.
  */
-const scheme = IS_DEV
-  ? 'taekbaewatshong-admin-dev'
-  : IS_PREVIEW
-    ? 'taekbaewatshong-admin-preview'
-    : 'taekbaewatshong-admin';
+const scheme = IS_DEV || IS_PREVIEW ? 'taekbaewatshong-admin-dev' : 'taekbaewatshong-admin';
 
 const appName = IS_DEV
   ? '택배왔숑 관리자 (dev)'
