@@ -8,6 +8,8 @@ const bundleId = IS_DEV
   : IS_PREVIEW
     ? 'kr.hs.gsm.taekbaewatshong.preview'
     : 'kr.hs.gsm.taekbaewatshong';
+/** 출시용 Android 패키지 이름은 Play Console 에 만든 앱과 같아야 한다. 출시한 뒤에는 바꿀 수 없다. */
+const androidPackage = IS_DEV || IS_PREVIEW ? bundleId : 'com.taekbaewatshong';
 
 /**
  * Android 푸시(FCM)용 Firebase 설정 파일 경로. Firebase 프로젝트 하나에 variant 세 패키지를 모두 등록하면 한 파일로 된다.
@@ -68,7 +70,7 @@ const config: ExpoConfig = {
   },
 
   android: {
-    package: bundleId,
+    package: androidPackage,
     googleServicesFile,
     adaptiveIcon: {
       foregroundImage: './assets/android-icon-foreground.png',
