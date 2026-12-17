@@ -14,7 +14,7 @@ export interface TermsSection {
   lines: readonly string[];
 }
 
-export type TermsDocumentId = 'service' | 'privacy';
+export type TermsDocumentId = 'service' | 'privacy' | 'chatbot';
 
 export interface TermsDocument {
   id: TermsDocumentId;
@@ -67,7 +67,7 @@ const serviceTerms: TermsDocument = {
         '3. 택배 수령 처리, 분실 신고',
         '4. 장기 미수령 택배 안내와 목록 공개. 모든 이용자의 택배 중 도착 후 24시간이 지난 것은 오래된 순으로 최대 3건까지 수령자 이름, 보관 구역, 경과 시간이 모든 이용자에게 공개됩니다.',
         '5. 관리자와 이용자 사이의 채팅',
-        '6. AI 챗봇 상담(학생)과 담당자 연결. 챗봇 답변은 외부 AI 서비스가 자동으로 만들어 사실과 다를 수 있습니다.',
+        '6. AI 챗봇 상담(학생, 선택 동의 필요)과 담당자 연결. 챗봇 답변은 외부 AI 서비스가 자동으로 만들어 사실과 다를 수 있습니다.',
       ],
     },
     {
@@ -154,14 +154,6 @@ const privacyConsent: TermsDocument = {
       ],
     },
     {
-      heading: '챗봇 상담',
-      lines: [
-        '수집 항목: 질문과 답변 내용, 상담 요약, 상담 일시, 연결한 담당자',
-        '이용 목적: 택배·분실 관련 질문에 자동으로 답변, 담당자 연결',
-        '보유 기간: 회원 탈퇴 시까지. 담당자에게 연결하면서 채팅방으로 보낸 상담 요약은 위 "채팅"의 보유 기간을 따릅니다.',
-      ],
-    },
-    {
       heading: '자동 수집',
       lines: [
         '수집 항목: 푸시 토큰, 기기 OS(iOS/Android), 로그인 인증 정보',
@@ -192,22 +184,51 @@ const privacyConsent: TermsDocument = {
         '거부 방법: 앱의 알림 권한을 허용하지 않으면 푸시 토큰을 수집·이전하지 않습니다. 이미 허용했다면 로그아웃하면 됩니다. 이 경우 푸시 알림을 받을 수 없지만 그 밖의 서비스는 이용할 수 있습니다.',
       ],
     },
+  ],
+};
+
+/**
+ * 챗봇을 처음 열 때 따로 받는 선택 동의. 챗봇이 없어도 나머지 서비스를 쓸 수 있어 필수 동의(privacy)에 넣지 않는다.
+ */
+const chatbotConsent: TermsDocument = {
+  id: 'chatbot',
+  title: 'AI 챗봇 개인정보 수집·국외 이전 동의',
+  required: false,
+  sections: [
     {
-      heading: 'AI 챗봇 이용 시 외부 전송',
+      heading: '챗봇 상담',
       lines: [
-        '챗봇에 질문하면 답변을 만들기 위해 아래 정보를 외부 AI 서비스로 보냅니다.',
+        '수집 항목: 질문과 답변 내용, 상담 요약, 상담 일시, 연결한 담당자',
+        '이용 목적: 택배·분실 관련 질문에 자동으로 답변, 담당자 연결',
+        '보유 기간: 회원 탈퇴 시까지. 담당자에게 연결하면서 채팅방으로 보낸 상담 요약은 「개인정보 수집·이용 동의」의 "채팅" 보유 기간을 따릅니다.',
+      ],
+    },
+    {
+      heading: 'AI 챗봇 이용 시 국외 이전',
+      lines: [
+        '챗봇에 질문하면 답변을 만들기 위해 아래 정보를 국외의 AI 서비스로 보냅니다.',
         '받는 곳: OpenRouter, Inc.와 OpenRouter가 연결하는 AI 모델 제공사 · 미국 등 국외',
         '보내는 항목: 이용자가 쓴 질문과 같은 상담의 최근 대화, 본인 택배의 택배사·송장번호 끝 4자리·상태·도착 및 수령 일시, 본인 분실 신고의 송장번호 끝 4자리·분실 추정 일시·처리 상태·신고 일시',
         '이름, 학번, 이메일, 택배 별칭, 분실 신고 내용은 앱이 따로 보내지 않습니다. 다만 질문에 직접 쓴 내용은 그대로 전송되므로 개인정보를 적지 마세요.',
         '이전 시기·방법: 챗봇에 질문을 보낼 때마다 네트워크(HTTPS)로 전송합니다.',
         '보유 기간: 받는 곳의 정책을 따릅니다. AI 모델 제공사에 따라 전송된 내용을 저장하거나 모델 학습·개선에 이용할 수 있습니다.',
-        '거부 방법: 챗봇에 질문을 보내지 않으면 전송하지 않습니다. 챗봇을 쓰지 않아도 그 밖의 서비스는 이용할 수 있습니다.',
+      ],
+    },
+    {
+      heading: '동의 거부·철회 권리',
+      lines: [
+        '이 동의는 선택입니다. 거부하면 챗봇에 질문할 수 없지만, 담당자 연결을 포함한 그 밖의 서비스는 그대로 이용할 수 있습니다.',
+        '동의한 뒤에도 챗봇 화면의 상담 메뉴 > 챗봇 동의 철회에서 언제든지 철회할 수 있습니다. 철회하면 그 뒤로는 질문을 보낼 수 없고 정보도 전송하지 않습니다.',
       ],
     },
   ],
 };
 
-export const termsDocuments: readonly TermsDocument[] = [serviceTerms, privacyConsent];
+export const termsDocuments: readonly TermsDocument[] = [
+  serviceTerms,
+  privacyConsent,
+  chatbotConsent,
+];
 
 /** 라우트 파라미터 같은 문자열로 약관 문서를 찾는다. 없으면 undefined. */
 export function getTermsDocument(id: string): TermsDocument | undefined {

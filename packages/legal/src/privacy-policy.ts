@@ -1,5 +1,5 @@
 import { formatKoreanDate } from './date';
-import { getTermsDocument, TERMS_VERSION, type TermsSection } from './terms';
+import { getTermsDocument, TERMS_VERSION, type TermsDocumentId, type TermsSection } from './terms';
 
 /** 개인정보 문의·권리 행사 창구. 두 앱의 SUPPORT_EMAIL 도 이 값을 쓴다. */
 export const PRIVACY_CONTACT_EMAIL = 'teamvoid0107@gmail.com';
@@ -17,17 +17,12 @@ export interface PrivacyPolicy {
   sections: readonly TermsSection[];
 }
 
-const CONSENT_ONLY_HEADINGS = new Set([
-  '동의 거부 권리',
-  '처리 위탁·국외 이전',
-  'AI 챗봇 이용 시 외부 전송',
-  '공개 범위 안내',
-]);
+const CONSENT_ONLY_HEADINGS = new Set(['동의 거부 권리', '처리 위탁·국외 이전', '공개 범위 안내']);
 
-function consentSection(heading: string): TermsSection {
-  const section = getTermsDocument('privacy')?.sections.find((item) => item.heading === heading);
+function consentSection(heading: string, documentId: TermsDocumentId = 'privacy'): TermsSection {
+  const section = getTermsDocument(documentId)?.sections.find((item) => item.heading === heading);
   if (!section) {
-    throw new Error(`개인정보 수집·이용 동의에 '${heading}' 항목이 없습니다.`);
+    throw new Error(`동의 문서(${documentId})에 '${heading}' 항목이 없습니다.`);
   }
   return section;
 }
@@ -77,6 +72,7 @@ export function getPrivacyPolicy(): PrivacyPolicy {
         ...consent.sections.filter(
           (section) => !section.heading || !CONSENT_ONLY_HEADINGS.has(section.heading),
         ),
+        { ...consentSection('챗봇 상담', 'chatbot'), heading: '챗봇 상담(선택 동의)' },
         ...ADMIN_SECTIONS,
       ],
     },
@@ -96,11 +92,11 @@ export function getPrivacyPolicy(): PrivacyPolicy {
       {
         heading: '개인정보의 제3자 제공',
         lines: [
-          '운영자는 아래 "AI 챗봇 이용 시 외부 전송"에 적은 경우를 빼고 이용자의 개인정보를 제3자에게 제공하지 않습니다. 다만 법령에 따라 요구되는 경우는 예외로 합니다.',
+          '운영자는 아래 "AI 챗봇 이용 시 국외 이전"에 적은 경우를 빼고 이용자의 개인정보를 제3자에게 제공하지 않습니다. 다만 법령에 따라 요구되는 경우는 예외로 합니다.',
         ],
       },
       consentSection('처리 위탁·국외 이전'),
-      consentSection('AI 챗봇 이용 시 외부 전송'),
+      consentSection('AI 챗봇 이용 시 국외 이전', 'chatbot'),
       {
         heading: '개인정보의 파기',
         lines: [
@@ -114,7 +110,7 @@ export function getPrivacyPolicy(): PrivacyPolicy {
           '1. 이용자는 언제든지 자신의 개인정보 열람, 정정, 삭제, 처리 정지를 요구할 수 있습니다.',
           '2. 앱의 설정 > 회원 탈퇴에서 직접 탈퇴하고 개인정보를 삭제할 수 있습니다.',
           `3. 그 밖의 요구는 앱의 채팅 또는 이메일(${PRIVACY_CONTACT_EMAIL})로 하면 지체 없이 처리합니다.`,
-          '4. 동의를 거부할 수 있지만, 필수 항목이라 거부하면 서비스를 이용할 수 없습니다.',
+          '4. 동의를 거부할 수 있습니다. 필수 동의를 거부하면 서비스를 이용할 수 없지만, 선택 동의(AI 챗봇)는 거부하거나 철회해도 챗봇 질문을 뺀 나머지 서비스를 이용할 수 있습니다.',
         ],
       },
       {
