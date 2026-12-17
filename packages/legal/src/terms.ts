@@ -176,9 +176,9 @@ const privacyConsent: TermsDocument = {
     {
       heading: '처리 위탁·국외 이전',
       lines: [
-        'Expo(650 Industries, Inc.) · 푸시 토큰 · 푸시 알림 발송 · 미국',
-        'Google(FCM) · 푸시 토큰 · Android 기기로 알림 전달 · 미국',
-        'Apple(APNs) · 푸시 토큰 · iOS 기기로 알림 전달 · 미국',
+        'Expo(650 Industries, Inc.) · 푸시 토큰 · 푸시 알림 발송 · 미국 · 연락처: expo.dev/contact',
+        'Google LLC(FCM) · 푸시 토큰 · Android 기기로 알림 전달 · 미국 · 연락처: googlekrsupport@google.com',
+        'Apple Inc.(APNs) · 푸시 토큰 · iOS 기기로 알림 전달 · 미국 · 연락처: apple.com/legal/privacy/contact',
         '이전 시기·방법: 알림을 보낼 때마다 네트워크(HTTPS)로 전송합니다.',
         '보유 기간: 각 업체가 알림을 전달하는 동안 보관하며, 운영자 서버의 푸시 토큰은 로그아웃 또는 탈퇴 시 즉시 삭제합니다.',
         '거부 방법: 앱의 알림 권한을 허용하지 않으면 푸시 토큰을 수집·이전하지 않습니다. 이미 허용했다면 로그아웃하면 됩니다. 이 경우 푸시 알림을 받을 수 없지만 그 밖의 서비스는 이용할 수 있습니다.',
@@ -189,6 +189,7 @@ const privacyConsent: TermsDocument = {
 
 /**
  * 챗봇을 처음 열 때 따로 받는 선택 동의. 챗봇이 없어도 나머지 서비스를 쓸 수 있어 필수 동의(privacy)에 넣지 않는다.
+ * 받는 곳은 서버 `CHATBOT_MODEL` 의 실제 제공사다. 서버에서 모델을 바꾸면 이 문서와 TERMS_VERSION 도 같이 바꾼다.
  */
 const chatbotConsent: TermsDocument = {
   id: 'chatbot',
@@ -207,11 +208,12 @@ const chatbotConsent: TermsDocument = {
       heading: 'AI 챗봇 이용 시 국외 이전',
       lines: [
         '챗봇에 질문하면 답변을 만들기 위해 아래 정보를 국외의 AI 서비스로 보냅니다.',
-        '받는 곳: OpenRouter, Inc.와 OpenRouter가 연결하는 AI 모델 제공사 · 미국 등 국외',
+        '받는 곳 1: OpenRouter, Inc. · 미국 · privacy@openrouter.ai · 이용 목적: AI 모델 제공사로 질문 전달',
+        '받는 곳 2: NVIDIA Corporation · 미국 · privacy@nvidia.com · 이용 목적: 답변 생성, AI 모델을 포함한 NVIDIA 제품·서비스 개선, 보안·부정 이용 감시',
         '보내는 항목: 이용자가 쓴 질문과 같은 상담의 최근 대화, 본인 택배의 택배사·송장번호 끝 4자리·상태·도착 및 수령 일시, 본인 분실 신고의 송장번호 끝 4자리·분실 추정 일시·처리 상태·신고 일시',
         '이름, 학번, 이메일, 택배 별칭, 분실 신고 내용은 앱이 따로 보내지 않습니다. 다만 질문에 직접 쓴 내용은 그대로 전송되므로 개인정보를 적지 마세요.',
         '이전 시기·방법: 챗봇에 질문을 보낼 때마다 네트워크(HTTPS)로 전송합니다.',
-        '보유 기간: 받는 곳의 정책을 따릅니다. AI 모델 제공사에 따라 전송된 내용을 저장하거나 모델 학습·개선에 이용할 수 있습니다.',
+        '보유 기간: OpenRouter는 저장을 따로 켜지 않는 한 질문과 답변 내용을 저장하지 않습니다. NVIDIA는 구체적인 보유 기간을 밝히지 않았으며, 전송된 내용을 저장하고 모델 개선에 이용할 수 있습니다.',
       ],
     },
     {
