@@ -206,7 +206,7 @@ provider 와 관계없이 백엔드 `ADMIN_EMAILS` 에 등록된 이메일만 �
 
 #### Android FCM 설정
 
-1. Firebase 프로젝트 하나에 Android 앱 세 개를 등록합니다: `com.taekbaewatshong`(출시용), `kr.hs.gsm.taekbaewatshong.preview`, `kr.hs.gsm.taekbaewatshong.dev`. 그러면 `google-services.json` 하나에 세 앱이 모두 들어갑니다.
+1. Firebase 프로젝트 하나에 Android 앱 세 개를 등록합니다: `com.taekbaewatshong`(출시용, iOS 번들 ID 도 같음), `kr.hs.gsm.taekbaewatshong.preview`, `kr.hs.gsm.taekbaewatshong.dev`. 그러면 `google-services.json` 하나에 세 앱이 모두 들어갑니다.
 2. 공개 레포라 `google-services.json` 은 커밋하지 않습니다(`.gitignore` 에 등록됨). 대신 파일 경로를 `GOOGLE_SERVICES_JSON` 환경 변수로 넘깁니다.
    - EAS 빌드: EAS 프로젝트에 **파일** 타입 환경 변수 `GOOGLE_SERVICES_JSON` 을 만들어 development·preview·production 환경에 모두 올립니다.
      ```bash

@@ -2,14 +2,15 @@ import type { ExpoConfig } from 'expo/config';
 
 const IS_DEV = process.env.APP_VARIANT === 'development';
 const IS_PREVIEW = process.env.APP_VARIANT === 'preview';
-/** 빌드 variant 별로 다른 앱을 한 기기에 같이 깔 수 있게 식별자를 분리한다. */
+/**
+ * 빌드 variant 별로 다른 앱을 한 기기에 같이 깔 수 있게 식별자를 분리한다.
+ * 출시용은 Play Console·App Store Connect 에 만든 앱과 같아야 하며, 출시한 뒤에는 바꿀 수 없다.
+ */
 const bundleId = IS_DEV
   ? 'kr.hs.gsm.taekbaewatshong.dev'
   : IS_PREVIEW
     ? 'kr.hs.gsm.taekbaewatshong.preview'
-    : 'kr.hs.gsm.taekbaewatshong';
-/** 출시용 Android 패키지 이름은 Play Console 에 만든 앱과 같아야 한다. 출시한 뒤에는 바꿀 수 없다. */
-const androidPackage = IS_DEV || IS_PREVIEW ? bundleId : 'com.taekbaewatshong';
+    : 'com.taekbaewatshong';
 
 /**
  * Android 푸시(FCM)용 Firebase 설정 파일 경로. Firebase 프로젝트 하나에 variant 세 패키지를 모두 등록하면 한 파일로 된다.
@@ -70,7 +71,7 @@ const config: ExpoConfig = {
   },
 
   android: {
-    package: androidPackage,
+    package: bundleId,
     googleServicesFile,
     adaptiveIcon: {
       foregroundImage: './assets/android-icon-foreground.png',
