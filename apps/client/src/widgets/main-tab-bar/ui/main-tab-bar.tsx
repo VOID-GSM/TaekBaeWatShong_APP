@@ -10,9 +10,13 @@ import { borderWidth, makeStyles, size, spacing, Typography, useTheme } from '@/
 /** 블러 세기(1~100). Android 는 `blurReductionFactor`(기본 4)로 나눠 iOS 와 비슷하게 맞춘다. */
 const BLUR_INTENSITY = 30;
 
-/** 탭 바 아래 끝과 화면 아래 끝 사이. 홈 인디케이터가 있으면 그 위, 없으면 최소 여백만 띄운다. */
+/**
+ * 탭 바 아래 끝과 화면 아래 끝 사이. SafeArea 아래 inset(홈 인디케이터·Android 내비게이션 바)을 모두 비우고
+ * 그 위로 조금 더 띄워, 기기와 상관없이 시스템 영역과 겹치지 않게 한다. inset 이 없는 기기(홈 버튼 iPhone 등)도
+ * 좌우 여백만큼은 띄운다.
+ */
 function barBottom(safeAreaBottom: number) {
-  return Math.max(safeAreaBottom - spacing.sm, spacing.md);
+  return Math.max(safeAreaBottom + spacing.sm, spacing.lg);
 }
 
 /**
@@ -38,7 +42,7 @@ export interface MainTabBarProps extends ViewProps {
 /**
  * 하단 탭 바 (Figma `TabBar/Client`). expo-router 의 `<TabList asChild>` 안에 넣는다.
  * 화면 가장자리에서 띄운 캡슐 모양이고, 옅은 반투명 블러(유리) 배경이라 뒤의 화면이 비친다.
- * 선택된 칸은 브랜드 색 대신 반투명 알약으로만 표시해 유리 느낌을 살린다.
+ * 선택된 칸은 브랜드 색 대신 아이콘 뒤 반투명 원으로만 표시해 유리 느낌을 살린다.
  * 키보드가 떠 있는 동안에는 숨겨 입력창이 키보드 바로 위에 붙게 한다.
  */
 export function MainTabBar({ style, children, blurTarget, ...props }: MainTabBarProps) {
@@ -141,8 +145,8 @@ export function MainTabButton({
         state.pressed && styles.pressed,
       ]}
     >
-      {/* 선택된 칸은 반투명 알약을 깔아 표시한다(아이콘 색은 그대로). */}
-      <View style={[styles.pill, isFocused && styles.pillSelected]}>{iconNode}</View>
+      {/* 선택된 칸은 아이콘 뒤에 반투명 원을 깔아 표시한다(아이콘 색은 그대로). */}
+      <View style={[styles.indicator, isFocused && styles.indicatorSelected]}>{iconNode}</View>
     </Pressable>
   );
 }
@@ -182,14 +186,16 @@ const useStyles = makeStyles(({ colors, opacity, radius, shadow, size, spacing, 
   glass: { backgroundColor: colors.bgGlass },
   row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.xsPlus },
   tab: { flex: 1, flexDirection: 'column', alignItems: 'center', justifyContent: 'center' },
-  pill: {
-    alignSelf: 'stretch',
-    height: size.tabPillHeight,
+  // 칸 너비로 늘이지 않고 지름이 정해진 원으로 둔다. radius.full(999) 대신 지름의 절반을 줘
+  // 플랫폼마다 큰 radius 를 다르게 자르는 차이 없이 항상 원으로 그려지게 한다.
+  indicator: {
+    width: size.tabIndicator,
+    height: size.tabIndicator,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.full,
+    borderRadius: size.tabIndicator / 2,
   },
-  pillSelected: { backgroundColor: colors.bgGlassSelected },
+  indicatorSelected: { backgroundColor: colors.bgGlassSelected },
   icon: { width: size.iconM, height: size.iconM },
   dot: {
     position: 'absolute',
