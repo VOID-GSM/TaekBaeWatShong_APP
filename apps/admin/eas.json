@@ -45,7 +45,7 @@
         "APP_VARIANT": "production",
         "EXPO_PUBLIC_API_URL": "https://taekbaewatshong.https.gsmsv.site",
         "EXPO_PUBLIC_WS_URL": "wss://taekbaewatshong.https.gsmsv.site/ws-chat",
-        "EXPO_PUBLIC_APPLE_LOGIN_ENABLED": "false"
+        "EXPO_PUBLIC_APPLE_LOGIN_ENABLED": "true"
       },
       "android": { "buildType": "app-bundle" }
     }

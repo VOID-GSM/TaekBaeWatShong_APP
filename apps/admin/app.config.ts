@@ -2,12 +2,16 @@ import type { ExpoConfig } from 'expo/config';
 
 const IS_DEV = process.env.APP_VARIANT === 'development';
 const IS_PREVIEW = process.env.APP_VARIANT === 'preview';
-/** 빌드 variant 별로 다른 앱을 한 기기에 같이 깔 수 있게 식별자를 분리한다. */
+/**
+ * 빌드 variant 별로 다른 앱을 한 기기에 같이 깔 수 있게 식별자를 분리한다.
+ * 출시용은 App Store Connect·Play Console 에 만든 앱과 같아야 하며, 출시한 뒤에는 바꿀 수 없다.
+ * `com.taekbaewatshong.admin` 은 서버 Apple 로그인의 Services ID 가 쓰고 있어 App ID 로 등록할 수 없다.
+ */
 const bundleId = IS_DEV
   ? 'kr.hs.gsm.taekbaewatshong.admin.dev'
   : IS_PREVIEW
     ? 'kr.hs.gsm.taekbaewatshong.admin.preview'
-    : 'kr.hs.gsm.taekbaewatshong.admin';
+    : 'com.taekbaewatshong.manager';
 
 /**
  * 딥링크 scheme 은 바라보는 서버별로 나눈다. 서버는 리다이렉트 URI 를 앱마다 하나만 갖고, 값이 정확히 같아야 한다(README 참고).
@@ -72,11 +76,14 @@ const config: ExpoConfig = {
 
   plugins: [
     'expo-router',
-    'expo-secure-store',
+    // 앱에서 Face ID 인증을 쓰지 않으므로 기본 영문 Face ID 권한 문구를 넣지 않는다.
+    ['expo-secure-store', { faceIDPermission: false }],
     [
       'expo-camera',
       {
         cameraPermission: '택배 송장의 QR·바코드를 스캔하기 위해 카메라 접근이 필요합니다.',
+        // 동영상 녹화를 안 하므로 쓰지 않는 마이크 권한 문구(기본 영문)가 Info.plist 에 들어가지 않게 뺀다.
+        microphonePermission: false,
         recordAudioAndroid: false,
       },
     ],
