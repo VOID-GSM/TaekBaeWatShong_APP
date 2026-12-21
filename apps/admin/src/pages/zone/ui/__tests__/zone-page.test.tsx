@@ -1,23 +1,14 @@
 import { ApiError } from '@taekbae/api';
-import type {
-  ParcelZoneAssignRequest,
-  ParcelZoneAssignResponse,
-  ParcelZoneGroup,
-} from '@taekbae/types';
+import type { ParcelZoneGroup } from '@taekbae/types';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { ZonePage } from '../zone-page';
 
 const mockFetchParcelsByZone = jest.fn<Promise<ParcelZoneGroup[]>, []>();
-const mockAssignParcelZone = jest.fn<
-  Promise<ParcelZoneAssignResponse>,
-  [ParcelZoneAssignRequest]
->();
 
 jest.mock('@taekbae/api', () => {
   const actual = jest.requireActual('@taekbae/api');
-  const { useMutation, useQueryClient } = jest.requireActual('@tanstack/react-query');
   return {
     ...actual,
     parcelQueries: {
@@ -26,15 +17,6 @@ jest.mock('@taekbae/api', () => {
         queryKey: ['parcel', 'admin-zones'],
         queryFn: () => mockFetchParcelsByZone(),
       }),
-    },
-    useAssignParcelZoneMutation: () => {
-      const queryClient = useQueryClient();
-      return useMutation({
-        mutationFn: (request: ParcelZoneAssignRequest) => mockAssignParcelZone(request),
-        onSettled: () => {
-          void queryClient.invalidateQueries({ queryKey: ['parcel'] });
-        },
-      });
     },
   };
 });
@@ -84,7 +66,6 @@ async function renderPage() {
   const client = new QueryClient({
     defaultOptions: {
       queries: { retry: false, gcTime: Infinity },
-      mutations: { gcTime: Infinity },
     },
   });
   clients.push(client);
@@ -98,7 +79,6 @@ async function renderPage() {
 describe('ZonePage', () => {
   beforeEach(() => {
     mockFetchParcelsByZone.mockReset().mockResolvedValue(groups);
-    mockAssignParcelZone.mockReset();
     router.back.mockClear();
     router.replace.mockClear();
   });
@@ -113,41 +93,12 @@ describe('ZonePage', () => {
     expect(screen.getByLabelText('F구역 보관 중 0개')).toBeOnTheScreen();
   });
 
-  it('구역 미배정 택배를 보여주고, 구역을 배정하면 목록을 다시 받기 전에도 뺀다', async () => {
-    mockAssignParcelZone.mockResolvedValueOnce({
-      id: 4,
-      invoiceNumber: '604122378890',
-      zone: 'B',
-      status: 'ARRIVED',
-    });
+  it('구역 미배정 택배 목록과 구역 배정 버튼은 없다', async () => {
     await renderPage();
-    expect(await screen.findByText('구역 미배정 택배 1개')).toBeOnTheScreen();
+    expect(await screen.findByText('총 3개')).toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByRole('button', { name: '김민준 604122378890 구역 배정' }));
-    // 무효화 뒤 재조회가 끝나지 않은 상태
-    mockFetchParcelsByZone.mockImplementation(() => new Promise(() => {}));
-    await fireEvent.press(screen.getByRole('radio', { name: 'B구역' }));
-
-    expect(await screen.findByText('구역을 배정할 택배가 없어요.')).toBeOnTheScreen();
-    expect(screen.getByText('구역 미배정 택배 0개')).toBeOnTheScreen();
-    expect(mockAssignParcelZone).toHaveBeenCalledWith({ parcelId: 4, zone: 'B' });
-  });
-
-  it('구역 배정에 실패하면 실패 문구를 보여주고 목록에 그대로 둔다', async () => {
-    // 앞 테스트의 배정 기록(스토어)과 겹치지 않게 다른 택배를 쓴다.
-    mockFetchParcelsByZone.mockResolvedValue([
-      { zone: null, count: 1, parcels: [parcel(5, '정하윤', '키보드', 3)] },
-    ]);
-    mockAssignParcelZone.mockRejectedValueOnce(new ApiError('존재하지 않는 택배 ID입니다.'));
-    await renderPage();
-
-    await fireEvent.press(
-      await screen.findByRole('button', { name: '정하윤 604122378890 구역 배정' }),
-    );
-    await fireEvent.press(screen.getByRole('radio', { name: 'A구역' }));
-
-    expect(await screen.findByText('존재하지 않는 택배 ID입니다.')).toBeOnTheScreen();
-    expect(screen.getByText('구역 미배정 택배 1개')).toBeOnTheScreen();
+    expect(screen.queryByText(/구역 미배정 택배/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /구역 배정$/ })).toBeNull();
   });
 
   it('탭 화면이라 뒤로가기 버튼이 없다', async () => {
