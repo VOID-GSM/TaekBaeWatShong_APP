@@ -96,11 +96,12 @@ describe('usePushNotificationHandling — 받은 알림', () => {
 });
 
 describe('usePushNotificationHandling — 누른 알림', () => {
-  it('알림 화면을 열고 읽음 처리한 뒤 목록을 다시 받는다', async () => {
+  it('알림 data 로 화면을 열고 읽음 처리한 뒤 목록을 다시 받는다', async () => {
     mockLastResponse = response('tap-1', serverData);
     const { invalidate, onOpen } = await setup();
 
     expect(onOpen).toHaveBeenCalledTimes(1);
+    expect(onOpen).toHaveBeenCalledWith(serverData);
     expect(Notifications.clearLastNotificationResponse).toHaveBeenCalled();
     await waitFor(() => expect(mockMarkRead).toHaveBeenCalledWith(7, expect.anything()));
     await waitFor(() =>
