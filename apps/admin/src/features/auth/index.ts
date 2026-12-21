@@ -5,9 +5,10 @@ export {
   loginAdmin,
   logoutAdmin,
   readAdminAccessToken,
+  STAFF_ONLY_LOGIN_MESSAGE,
   withdrawAdmin,
 } from './model/auth';
-export { type AdminAuthStatus, useAdminAuthStore, useIsStaffAdmin } from './model/auth-store';
+export { type AdminAuthStatus, useAdminAuthStore } from './model/auth-store';
 export {
   formatInviteCodeInput,
   hasExcludedInviteCodeChars,
@@ -20,5 +21,4 @@ export { type AdminLogin, useAdminLogin } from './model/use-admin-login';
 export { type InviteCodeInput, useInviteCodeInput } from './model/use-invite-code-input';
 export { useWithdrawAccount, type WithdrawAccount } from './model/use-withdraw-account';
 export { OAuthLoginButtons, type OAuthLoginButtonsProps } from './ui/oauth-login-buttons';
-export { StaffOnly, type StaffOnlyProps } from './ui/staff-only';
 export type { OAuthProvider } from '@taekbae/api';

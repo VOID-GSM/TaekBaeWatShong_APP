@@ -12,7 +12,6 @@ import {
   useListedParcels,
 } from '@/entities/parcel';
 import { useAssignedZones, useZoneAssignment } from '@/features/assign-parcel-zone';
-import { useIsStaffAdmin } from '@/features/auth';
 import { chevronRightXml } from '@/shared/assets/chevron-right';
 import { mapXml } from '@/shared/assets/map';
 import { useBottomScrollInset } from '@/shared/hooks';
@@ -29,7 +28,6 @@ import {
 } from '@/shared/ui';
 import { ArrivedParcelRow } from '@/widgets/arrived-parcel-row';
 
-import { DriverHome } from './driver-home';
 import { HomeHeader } from './home-header';
 
 type HomeTab = 'arrived' | 'pending' | 'claimed';
@@ -55,17 +53,8 @@ const EMPTY_MESSAGE: Record<HomeTab, string> = {
 type HomeRow =
   { kind: 'arrived'; parcel: StoredParcel } | { kind: 'pending' | 'claimed'; parcel: ListedParcel };
 
-/**
- * 관리자 홈. 택배기사 계정은 택배 현황을 볼 수 없어(서버 403) 안내만 보여 준다.
- * 계정 유형은 로그인 중에 바뀌지 않지만, 훅 순서가 섞이지 않게 화면을 컴포넌트로 나눈다.
- */
+/** 관리자(학생생활안전부) 홈 (시안 A3 도착 · A4 미도착 · A5 가져감). */
 export function HomePage() {
-  const isStaff = useIsStaffAdmin();
-  return isStaff ? <StaffHome /> : <DriverHome />;
-}
-
-/** 학생생활안전부 관리자 홈 (시안 A3 도착 · A4 미도착 · A5 가져감). */
-function StaffHome() {
   const styles = useStyles();
   const glass = useGlassHeader();
   const bottomInset = useBottomScrollInset();
