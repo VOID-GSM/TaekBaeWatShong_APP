@@ -16,6 +16,8 @@ const BLUR_INTENSITY = 40;
 export interface GlassHeader {
   /** 목록·스크롤 내용의 contentContainerStyle 에 더한다. 헤더 높이만큼 위를 비운다. */
   contentStyle: ViewStyle;
+  /** 잰 헤더 높이. 아직 재지 않았으면 0. 내용을 헤더 아래로 스크롤할 때 쓴다. */
+  height: number;
   /** 헤더 높이를 잰다. `GlassScreen` 에 넘긴다. */
   onHeaderLayout: (event: LayoutChangeEvent) => void;
 }
@@ -30,7 +32,7 @@ export function useGlassHeader(): GlassHeader {
   );
   const contentStyle = useMemo(() => ({ paddingTop: height + spacing.sm }), [height, spacing.sm]);
 
-  return { contentStyle, onHeaderLayout };
+  return { contentStyle, height, onHeaderLayout };
 }
 
 export interface GlassScreenProps {
