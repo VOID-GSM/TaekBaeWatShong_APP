@@ -1,5 +1,5 @@
 import type { ParcelNotification } from '@taekbae/types';
-import { Pressable, View } from 'react-native';
+import { type AccessibilityActionEvent, Pressable, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
 import { alertXml } from '@/shared/assets/alert';
@@ -17,6 +17,8 @@ import {
 export interface NotificationItemProps {
   notification: ParcelNotification;
   onPress?: (notification: ParcelNotification) => void;
+  /** 있으면 길게 눌러(스크린 리더는 '삭제' 동작으로) 이 알림을 지운다. */
+  onDelete?: (notification: ParcelNotification) => void;
   /** 상대 시각(`5분 전`)의 기준 시각. 없으면 그릴 때의 현재 시각. */
   now?: Date;
 }
@@ -41,7 +43,7 @@ const toneIconColors: Record<KindTone, ColorToken> = {
 };
 
 /** 알림 목록의 한 줄. 안 읽은 알림은 연한 브랜드 배경과 점으로 구분한다. */
-export function NotificationItem({ notification, onPress, now }: NotificationItemProps) {
+export function NotificationItem({ notification, onPress, onDelete, now }: NotificationItemProps) {
   const styles = useStyles();
   const { colors, size } = useTheme();
   const { title, message, isRead, unclaimedDays } = notification;
@@ -84,7 +86,16 @@ export function NotificationItem({ notification, onPress, now }: NotificationIte
     </View>
   );
 
-  if (!onPress) {
+  // 삭제는 길게 누르기로 둔다 — 스크린 리더에는 같은 일을 하는 '삭제' 동작으로 알린다.
+  const deleteProps = onDelete && {
+    onLongPress: () => onDelete(notification),
+    accessibilityActions: [{ name: 'delete', label: '삭제' }],
+    onAccessibilityAction: (event: AccessibilityActionEvent) => {
+      if (event.nativeEvent.actionName === 'delete') onDelete(notification);
+    },
+  };
+
+  if (!onPress && !deleteProps) {
     return (
       <View accessible accessibilityLabel={accessibilityLabel}>
         {content}
@@ -94,9 +105,12 @@ export function NotificationItem({ notification, onPress, now }: NotificationIte
 
   return (
     <Pressable
-      accessibilityRole="button"
+      accessible
+      accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={accessibilityLabel}
-      onPress={() => onPress(notification)}
+      accessibilityHint={onDelete ? '길게 누르면 지울 수 있어요' : undefined}
+      onPress={onPress && (() => onPress(notification))}
+      {...deleteProps}
       style={({ pressed }) => pressed && styles.pressed}
     >
       {content}
