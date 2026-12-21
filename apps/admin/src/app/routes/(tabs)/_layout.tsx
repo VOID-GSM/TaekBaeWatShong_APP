@@ -12,7 +12,6 @@ import { IncomingChatBanner, useIncomingChatAlert } from '@/features/incoming-ch
 import { chatXml } from '@/shared/assets/chat';
 import { flagXml } from '@/shared/assets/flag';
 import { homeXml } from '@/shared/assets/home';
-import { scanBarcodeXml } from '@/shared/assets/scan-barcode';
 import { MainTabBar, MainTabButton, useMainTabBarInset } from '@/widgets/main-tab-bar';
 
 /**
@@ -77,9 +76,6 @@ export default function TabsLayout() {
           {/* 숨길 탭도 TabTrigger 는 남겨 둔다 — 빼면 그 경로가 탭 라우트에서 빠진다. */}
           <TabTrigger name="reports" href="/reports" asChild>
             <MainTabButton icon={flagXml} label="신고" showDot={hasNewReports} />
-          </TabTrigger>
-          <TabTrigger name="scan" href="/scan" asChild>
-            <MainTabButton icon={scanBarcodeXml} label="택배 스캔" />
           </TabTrigger>
           {/* 채팅 목록 → 채팅방은 탭 안의 스택(chats/_layout)이라 채팅방에서도 탭 바가 보인다. */}
           <TabTrigger name="chats" href="/chats" asChild>
