@@ -42,7 +42,12 @@ jest.mock('expo-router', () => {
   };
 });
 
-const mockRouter = { back: jest.fn(), canGoBack: jest.fn(() => true), replace: jest.fn() };
+const mockRouter = {
+  back: jest.fn(),
+  canGoBack: jest.fn(() => true),
+  replace: jest.fn(),
+  navigate: jest.fn(),
+};
 
 // 캐시가 없는 첫 실행에서는 첫 렌더가 RN 모듈을 지연 로드하느라 기본 5초를 넘길 수 있다.
 jest.setTimeout(10_000);
@@ -97,10 +102,10 @@ const queryClient = () =>
     },
   });
 
-async function renderPage(onOpenParcel?: (parcelId: number) => void) {
+async function renderPage() {
   return render(
     <QueryClientProvider client={queryClient()}>
-      <NotificationsPage onOpenParcel={onOpenParcel} />
+      <NotificationsPage />
     </QueryClientProvider>,
   );
 }
@@ -118,6 +123,7 @@ describe('NotificationsPage', () => {
   beforeEach(() => {
     mockFetchNotifications.mockReset();
     mockMarkRead.mockReset();
+    mockRouter.navigate.mockClear();
   });
 
   it('처음 불러오는 동안 로딩 표시를 보여준다', async () => {
@@ -171,29 +177,33 @@ describe('NotificationsPage', () => {
     }
   });
 
-  it('안 읽은 알림을 누르면 읽음 요청을 보내고 해당 택배를 연다', async () => {
+  it('안 읽은 알림을 누르면 읽음 요청을 보내고 홈에서 해당 택배를 연다', async () => {
     mockFetchNotifications.mockResolvedValue(page([arrived, claimed]));
     mockMarkRead.mockResolvedValue({ id: arrived.id, isRead: true, unreadCount: 0 });
-    const onOpenParcel = jest.fn();
-    await renderPage(onOpenParcel);
+    await renderPage();
 
     await fireEvent.press(
       await screen.findByRole('button', { name: /^안 읽음, 택배가 도착했어요/ }),
     );
 
     expect(mockMarkRead).toHaveBeenCalledWith(arrived.id);
-    expect(onOpenParcel).toHaveBeenCalledWith(arrived.parcelId);
+    expect(mockRouter.navigate).toHaveBeenCalledWith({
+      pathname: '/',
+      params: { parcelId: String(arrived.parcelId) },
+    });
   });
 
-  it('이미 읽은 알림을 누르면 읽음 요청 없이 해당 택배만 연다', async () => {
+  it('이미 읽은 알림을 누르면 읽음 요청 없이 홈에서 해당 택배만 연다', async () => {
     mockFetchNotifications.mockResolvedValue(page([claimed]));
-    const onOpenParcel = jest.fn();
-    await renderPage(onOpenParcel);
+    await renderPage();
 
     await fireEvent.press(await screen.findByRole('button', { name: /^택배를 수령했어요/ }));
 
     expect(mockMarkRead).not.toHaveBeenCalled();
-    expect(onOpenParcel).toHaveBeenCalledWith(claimed.parcelId);
+    expect(mockRouter.navigate).toHaveBeenCalledWith({
+      pathname: '/',
+      params: { parcelId: String(claimed.parcelId) },
+    });
   });
 
   it('알림이 없으면 빈 목록 문구를 보여준다', async () => {
@@ -309,15 +319,5 @@ describe('NotificationsPage', () => {
     expect(await screen.findByText('새로고침하지 못했어요.')).toBeOnTheScreen();
     expect(screen.getByText('네트워크 오류가 발생했습니다.')).toBeOnTheScreen();
     expect(screen.getByText('택배를 수령했어요')).toBeOnTheScreen();
-  });
-
-  it('택배 화면이 연결되지 않았으면 읽은 알림은 누를 수 없고, 안 읽은 알림만 누를 수 있다', async () => {
-    mockFetchNotifications.mockResolvedValueOnce(page([arrived, claimed]));
-    await renderPage();
-    await screen.findByText('택배를 수령했어요');
-
-    // 헤더의 뒤로 가기 버튼을 빼고 센다.
-    expect(screen.getAllByRole('button', { name: /택배/ })).toHaveLength(1);
-    expect(screen.getByRole('button', { name: /택배가 도착했어요/ })).toBeOnTheScreen();
   });
 });
