@@ -20,7 +20,18 @@ describe('PickupQrCard', () => {
     await render(<PickupQrCard name="홍길동" qrImageUrl={QR} />);
     await fireEvent.press(screen.getByRole('button', { name: '홍길동님의 택배 수령 QR 코드' }));
 
-    await fireEvent.press(screen.getByRole('button', { name: 'QR 크게 보기 닫기' }));
+    await fireEvent.press(screen.getByTestId('pickup-qr-zoom-backdrop'));
     expect(screen.queryByRole('button', { name: '닫기' })).toBeNull();
+  });
+
+  it('QR 은 문구·버튼을 뺀 남은 자리의 짧은 변에 맞춘다 (가로 화면에서 잘리지 않게)', async () => {
+    await render(<PickupQrCard name="홍길동" qrImageUrl={QR} />);
+    await fireEvent.press(screen.getByRole('button', { name: '홍길동님의 택배 수령 QR 코드' }));
+
+    await fireEvent(screen.getByTestId('pickup-qr-zoom-area'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 700, height: 180 } },
+    });
+
+    expect(screen.getByTestId('pickup-qr-zoom-image')).toHaveStyle({ width: 180, height: 180 });
   });
 });

@@ -1,4 +1,5 @@
-import { Image, Modal, Pressable, useWindowDimensions, View } from 'react-native';
+import { useState } from 'react';
+import { Image, type LayoutChangeEvent, Modal, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, makeStyles, Typography, useTheme } from '@/shared/ui';
@@ -21,9 +22,13 @@ export function PickupQrZoom({ visible, name, qrImageUrl, onClose }: PickupQrZoo
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { spacing } = useTheme();
-  const { width, height } = useWindowDimensions();
-  // 가로·세로 중 짧은 쪽에 맞춰 양옆 여백만 남기고 키운다.
-  const qrSize = Math.min(width, height) - spacing.xl * 2;
+  // QR 자리는 이름·안내·닫기 버튼을 뺀 나머지 공간이다. 그 자리를 재서 짧은 변에 맞춘다 —
+  // 가로 화면에서도 QR 이 문구·버튼과 겹치거나 잘리지 않는다.
+  const [qrSize, setQrSize] = useState(0);
+  const onQrAreaLayout = (event: LayoutChangeEvent) => {
+    const { width, height } = event.nativeEvent.layout;
+    setQrSize(Math.floor(Math.min(width, height)));
+  };
 
   return (
     <Modal
@@ -33,23 +38,32 @@ export function PickupQrZoom({ visible, name, qrImageUrl, onClose }: PickupQrZoo
       supportedOrientations={['portrait', 'landscape']}
       onRequestClose={onClose}
     >
+      {/* 화면 아무 곳 탭으로 닫는 배경은 접근성 요소에서 뺀다 — 버튼으로 두면 VoiceOver 가 안의 문구·닫기 버튼에
+          따로 가지 못한다. 스크린 리더는 닫기 버튼이나 escape 제스처(onAccessibilityEscape)로 닫는다. */}
       <Pressable
+        testID="pickup-qr-zoom-backdrop"
+        accessible={false}
+        onAccessibilityEscape={onClose}
         style={[
           styles.screen,
           { paddingTop: insets.top + spacing.xl, paddingBottom: insets.bottom + spacing.xl },
         ]}
         onPress={onClose}
-        accessibilityRole="button"
-        accessibilityLabel="QR 크게 보기 닫기"
-        accessibilityHint="화면 어디를 눌러도 닫혀요"
       >
         <View style={styles.center}>
-          <Image
-            source={{ uri: qrImageUrl }}
-            style={{ width: qrSize, height: qrSize }}
-            resizeMode="contain"
-            accessibilityIgnoresInvertColors
-          />
+          <View testID="pickup-qr-zoom-area" style={styles.qrArea} onLayout={onQrAreaLayout}>
+            {qrSize > 0 && (
+              <Image
+                testID="pickup-qr-zoom-image"
+                source={{ uri: qrImageUrl }}
+                style={{ width: qrSize, height: qrSize }}
+                resizeMode="contain"
+                accessibilityRole="image"
+                accessibilityLabel={`${name}님의 택배 수령 QR 코드`}
+                accessibilityIgnoresInvertColors
+              />
+            )}
+          </View>
           <Typography variant="headingH1" align="center">
             {name}
           </Typography>
@@ -72,6 +86,7 @@ const useStyles = makeStyles(({ colors, spacing }) => ({
     paddingHorizontal: spacing.xl,
     backgroundColor: colors.bgSurface,
   },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md },
+  center: { flex: 1, alignSelf: 'stretch', alignItems: 'center', gap: spacing.md },
+  qrArea: { flex: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
   close: { alignSelf: 'stretch' },
 }));
