@@ -10,6 +10,8 @@ jest.mock('@/features/auth', () => ({
   logoutAdmin: jest.fn(),
   useWithdrawAccount: jest.fn(),
   useAdminAuthStore: jest.requireActual('@/features/auth/model/auth-store').useAdminAuthStore,
+  useCanIssueAdminInviteCode: jest.requireActual('@/features/auth/model/auth-store')
+    .useCanIssueAdminInviteCode,
 }));
 
 jest.mock('@/shared/lib', () => ({
@@ -69,6 +71,41 @@ describe('SettingsPage', () => {
     await fireEvent.press(screen.getByRole('link', { name: '관리자 초대' }));
 
     expect(router.push).toHaveBeenCalledWith('/admin-invite');
+  });
+
+  it('초대 코드를 발급할 수 없는 계정에게는 "관리자 초대" 메뉴를 숨긴다', async () => {
+    useAdminAuthStore.setState({
+      user: {
+        id: 2,
+        email: 'staff@example.com',
+        name: '선생님',
+        role: 'ADMIN',
+        adminType: 'STAFF',
+        canIssueAdminInviteCode: false,
+      },
+    });
+    await render(<SettingsPage />);
+
+    expect(screen.queryByRole('link', { name: '관리자 초대' })).toBeNull();
+    expect(screen.getByText('학생생활안전부')).toBeOnTheScreen();
+  });
+
+  it('VOID 팀 계정은 역할을 "VOID 팀"으로 보여 준다', async () => {
+    useAdminAuthStore.setState({
+      user: {
+        id: 1,
+        email: 'teamvoid@example.com',
+        name: 'VOID',
+        role: 'ADMIN',
+        adminType: 'STAFF',
+        voidTeam: true,
+        canIssueAdminInviteCode: true,
+      },
+    });
+    await render(<SettingsPage />);
+
+    expect(screen.getByText('VOID 팀')).toBeOnTheScreen();
+    expect(screen.getByRole('link', { name: '관리자 초대' })).toBeOnTheScreen();
   });
 
   it('로그아웃을 확인하면 로그아웃한다', async () => {
