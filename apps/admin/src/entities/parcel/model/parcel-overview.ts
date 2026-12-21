@@ -12,9 +12,6 @@ import { ZONES } from './zone';
 /** 방치 기준 — 도착 후 24시간. 사용자 앱·방치 순위(`GET /parcel/unclaimed/ranking`)와 같은 기준이다. */
 const OVERDUE_MS = 24 * 60 * 60 * 1000;
 
-/** 방치자 순위에 보여 줄 수. */
-const OVERDUE_TOP_COUNT = 3;
-
 /** 보관 중(ARRIVED)인 택배 한 건의 화면 모델. */
 export interface StoredParcel {
   id: number;
@@ -50,8 +47,8 @@ export interface AdminParcelOverview {
   unassigned: ZoneStock;
   /** 보관 중인 택배 전체 (미배정 포함), 최근 도착순. */
   stored: StoredParcel[];
-  /** 가장 오래 방치된 택배 최대 3개, 오래된 순. */
-  overdueTop: StoredParcel[];
+  /** 방치된 택배 전체 (미배정 포함), 오래 방치된 순. */
+  overdue: StoredParcel[];
   /** 보관 중인 택배 수 (미배정 포함). */
   storedCount: number;
   /** 보관 중 방치된 택배 수 (미배정 포함). */
@@ -133,10 +130,7 @@ export function toAdminParcelOverview(
     zones,
     unassigned,
     stored,
-    overdueTop: stored
-      .filter((parcel) => parcel.isOverdue)
-      .reverse()
-      .slice(0, OVERDUE_TOP_COUNT),
+    overdue: stored.filter((parcel) => parcel.isOverdue).reverse(),
     storedCount: all.reduce((sum, stock) => sum + stock.count, 0),
     overdueCount: all.reduce((sum, stock) => sum + stock.overdueCount, 0),
   };
