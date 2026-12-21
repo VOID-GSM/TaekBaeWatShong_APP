@@ -1,5 +1,8 @@
 import type {
+  NotificationDeleteRequest,
+  NotificationDeleteResponse,
   NotificationListResponse,
+  NotificationReadAllResponse,
   NotificationReadResponse,
   NotificationSetting,
 } from '@taekbae/types';
@@ -14,8 +17,10 @@ import {
 
 import type { ApiError } from '../client';
 import {
+  deleteNotifications,
   fetchNotifications,
   fetchNotificationSetting,
+  markAllNotificationsRead,
   markNotificationRead,
   updateNotificationSetting,
 } from './notification.api';
@@ -71,6 +76,85 @@ export function useMarkNotificationReadMutation(): UseMutationResult<
           },
       );
     },
+  });
+}
+
+type NotificationListData = InfiniteData<NotificationListResponse, number | undefined>;
+
+/**
+ * 안 읽은 알림을 모두 읽음 처리한다. 받아 둔 목록은 다시 받지 않고 캐시에서 모두 읽음으로 바꾼다
+ * (한 건 읽음과 같은 이유 — 무한 목록을 무효화하면 스크롤 위치가 흔들린다).
+ */
+export function useMarkAllNotificationsReadMutation(): UseMutationResult<
+  NotificationReadAllResponse,
+  ApiError,
+  void
+> {
+  const queryClient = useQueryClient();
+  return useMutation<NotificationReadAllResponse, ApiError, void>({
+    mutationFn: () => markAllNotificationsRead(),
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: notificationKeys.list() });
+    },
+    onSuccess: (res) => {
+      queryClient.setQueryData<NotificationListData>(
+        notificationKeys.list(),
+        (data) =>
+          data && {
+            ...data,
+            pages: data.pages.map((page) => ({
+              ...page,
+              unreadCount: res.unreadCount,
+              notifications: page.notifications.map((notification) =>
+                notification.isRead ? notification : { ...notification, isRead: true },
+              ),
+            })),
+          },
+      );
+    },
+  });
+}
+
+/**
+ * 알림을 지운다. 변수가 `{ notificationIds }` 면 그 알림만, `{}` 면 받은 알림을 **모두** 지운다.
+ * 지운 알림을 캐시에서 바로 빼고, 뒤 페이지가 당겨 오도록 목록을 다시 받는다.
+ */
+export function useDeleteNotificationsMutation(): UseMutationResult<
+  NotificationDeleteResponse,
+  ApiError,
+  NotificationDeleteRequest
+> {
+  const queryClient = useQueryClient();
+  return useMutation<NotificationDeleteResponse, ApiError, NotificationDeleteRequest>({
+    mutationFn: deleteNotifications,
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: notificationKeys.list() });
+    },
+    onSuccess: (res, { notificationIds }) => {
+      const deleted = notificationIds ? new Set(notificationIds) : null;
+      queryClient.setQueryData<NotificationListData>(notificationKeys.list(), (data) => {
+        if (!data) return data;
+        // 전체 삭제면 첫 페이지만 빈 목록으로 남긴다 — 다음 커서로 지운 알림을 이어 받지 않게.
+        if (!deleted) {
+          return {
+            pages: [{ unreadCount: res.unreadCount, notifications: [], nextCursor: null }],
+            pageParams: data.pageParams.slice(0, 1),
+          };
+        }
+        return {
+          ...data,
+          pages: data.pages.map((page) => ({
+            ...page,
+            unreadCount: res.unreadCount,
+            notifications: page.notifications.filter(
+              (notification) => !deleted.has(notification.id),
+            ),
+          })),
+        };
+      });
+    },
+    // 성공·실패와 관계없이 서버 목록으로 맞춘다(실패해도 일부가 지워졌을 수 있다).
+    onSettled: () => queryClient.invalidateQueries({ queryKey: notificationKeys.list() }),
   });
 }
 
