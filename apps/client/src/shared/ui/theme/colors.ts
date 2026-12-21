@@ -19,7 +19,7 @@ const palette = {
   orange550: '#f9b97a',
   orange500: '#fbbb7c',
   orange600: '#f2a35a',
-  /** 반투명 탭 바 위 선택 항목 알약 */
+  /** 반투명 탭 바 위 선택 항목 원 */
   ink900Tint: 'rgba(24, 24, 27, 0.07)',
   orange700: '#c96a1f',
   orange800: '#a3541a',
@@ -44,7 +44,7 @@ export const lightColors = {
   bgGlass: palette.white15,
   /** 스크롤하면 내용이 비치는 반투명 상단 헤더 */
   bgHeaderGlass: palette.white78,
-  /** 반투명 탭 바에서 선택된 항목 뒤 알약 */
+  /** 반투명 탭 바에서 선택된 항목 뒤 원 */
   bgGlassSelected: palette.ink900Tint,
   /** 반투명 면의 가장자리 하이라이트 */
   borderGlass: palette.white55,
