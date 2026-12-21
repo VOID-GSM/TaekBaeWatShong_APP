@@ -54,8 +54,8 @@ export const size = {
   buttonS: 40,
   /** 화면에서 띄운 하단 탭 바(캡슐) 높이. 시안에 없는 값 — 디자이너 확인 필요. */
   tabBar: 62,
-  /** 하단 탭 바에서 선택된 항목 뒤 알약. 가로는 칸 너비를 채운다. */
-  tabPillHeight: 50,
+  /** 하단 탭 바에서 선택된 항목 뒤 원의 지름 */
+  tabIndicator: 50,
   /** 탭·세그먼트처럼 글자만 있는 누름 영역의 최소 높이 (iOS 권장 44) */
   touchTarget: 44,
   /** 안내 상자 아이콘 */
@@ -64,12 +64,6 @@ export const size = {
   iconXs: 16,
   /** 머리글·알림 버튼 아이콘 */
   iconHeading: 20,
-  /** 발급된 기사 QR 이미지 */
-  qrCode: 200,
-  /** QR 인식 카메라 영역 높이 */
-  scanViewfinder: 300,
-  /** 뷰파인더 안 모서리 프레임 */
-  scanFrame: 220,
   /** 홈 택배 행 높이 (Figma `ParcelRow`) */
   parcelRow: 80,
   /** 구역 문자 상자 */
@@ -144,18 +138,6 @@ export const shadow = {
         blurRadius: 28,
         spreadDistance: -4,
         color: 'rgba(24, 24, 27, 0.1)',
-      },
-    ],
-  },
-  /** QR 뷰파인더 스캔 선의 빛 번짐 (Figma `Scan line` 그림자) */
-  scanGlow: {
-    boxShadow: [
-      {
-        offsetX: 0,
-        offsetY: 0,
-        blurRadius: 12,
-        spreadDistance: 2,
-        color: 'rgba(251, 187, 124, 0.9)',
       },
     ],
   },

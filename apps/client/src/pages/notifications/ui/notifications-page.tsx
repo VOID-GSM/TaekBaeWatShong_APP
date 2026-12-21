@@ -14,14 +14,14 @@ import {
   useNotificationList,
 } from '@/entities/notification';
 import { useReadNotification } from '@/features/read-notification';
-import { useBottomScrollInset } from '@/shared/hooks';
+import { useBottomScrollInset, useGoBack } from '@/shared/hooks';
 import {
   Badge,
   Button,
   EmptyState,
   GlassScreen,
   makeStyles,
-  TopBar,
+  ScreenHeader,
   Typography,
   useGlassHeader,
   useTheme,
@@ -36,6 +36,7 @@ export interface NotificationsPageProps {
 export function NotificationsPage({ onOpenParcel }: NotificationsPageProps) {
   const styles = useStyles();
   const glass = useGlassHeader();
+  const goBack = useGoBack();
   const bottomInset = useBottomScrollInset();
   const { colors } = useTheme();
   const {
@@ -188,7 +189,11 @@ export function NotificationsPage({ onOpenParcel }: NotificationsPageProps) {
   };
 
   return (
-    <GlassScreen style={styles.screen} glass={glass} header={<TopBar title="알림" />}>
+    <GlassScreen
+      style={styles.screen}
+      glass={glass}
+      header={<ScreenHeader title="알림" onBack={goBack} />}
+    >
       {renderBody()}
     </GlassScreen>
   );

@@ -38,8 +38,11 @@ jest.mock('expo-router', () => {
     useFocusEffect: (effect: () => void) => {
       useEffect(effect, [effect]);
     },
+    useRouter: () => mockRouter,
   };
 });
+
+const mockRouter = { back: jest.fn(), canGoBack: jest.fn(() => true), replace: jest.fn() };
 
 // 캐시가 없는 첫 실행에서는 첫 렌더가 RN 모듈을 지연 로드하느라 기본 5초를 넘길 수 있다.
 jest.setTimeout(10_000);
@@ -200,6 +203,15 @@ describe('NotificationsPage', () => {
     expect(await screen.findByText('아직 받은 알림이 없어요.')).toBeOnTheScreen();
   });
 
+  it('뒤로 가기를 누르면 이전 화면으로 돌아간다', async () => {
+    mockFetchNotifications.mockResolvedValue(page([]));
+    await renderPage();
+
+    fireEvent.press(screen.getByLabelText('뒤로 가기'));
+
+    expect(mockRouter.back).toHaveBeenCalled();
+  });
+
   it('불러오지 못하면 에러와 다시 시도를 보여주고, 다시 시도하면 목록을 보여준다', async () => {
     let resolveRetry: (response: NotificationListResponse) => void = () => {};
     mockFetchNotifications.mockRejectedValueOnce(new ApiError('네트워크 오류가 발생했습니다.'));
@@ -304,7 +316,8 @@ describe('NotificationsPage', () => {
     await renderPage();
     await screen.findByText('택배를 수령했어요');
 
-    expect(screen.getAllByRole('button')).toHaveLength(1);
+    // 헤더의 뒤로 가기 버튼을 빼고 센다.
+    expect(screen.getAllByRole('button', { name: /택배/ })).toHaveLength(1);
     expect(screen.getByRole('button', { name: /택배가 도착했어요/ })).toBeOnTheScreen();
   });
 });

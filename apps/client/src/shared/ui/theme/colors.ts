@@ -19,7 +19,7 @@ const palette = {
   orange550: '#f9b97a',
   orange500: '#fbbb7c',
   orange600: '#f2a35a',
-  /** 반투명 탭 바 위 선택 항목 알약 */
+  /** 반투명 탭 바 위 선택 항목 원 */
   ink900Tint: 'rgba(24, 24, 27, 0.07)',
   orange700: '#c96a1f',
   orange800: '#a3541a',
@@ -44,15 +44,13 @@ export const lightColors = {
   bgGlass: palette.white15,
   /** 스크롤하면 내용이 비치는 반투명 상단 헤더 */
   bgHeaderGlass: palette.white78,
-  /** 반투명 탭 바에서 선택된 항목 뒤 알약 */
+  /** 반투명 탭 바에서 선택된 항목 뒤 원 */
   bgGlassSelected: palette.ink900Tint,
   /** 반투명 면의 가장자리 하이라이트 */
   borderGlass: palette.white55,
   bgSubtle: palette.gray25,
   bgNeutralSoft: palette.gray100,
   bgDark: palette.ink800,
-  /** 바코드 카메라 뷰파인더. 카메라가 뜨기 전·권한 안내일 때 보인다. */
-  bgScanner: palette.ink900,
   /** 바텀시트 뒤 화면을 어둡게 덮는 색. 시안에 없어 임의로 정했다. */
   bgScrim: palette.ink900Scrim,
   /** 단색 브랜드 면 (내 말풍선·전송 버튼·안 읽음 배지) */
@@ -88,8 +86,6 @@ export const lightColors = {
   borderBrand: palette.orange300,
   borderDanger: palette.red600,
   borderFocus: palette.orange600,
-  /** 카메라 화면 위 바코드 사각형 모서리 */
-  borderScanFrame: palette.white,
 
   iconStrong: palette.ink800,
   iconDefault: palette.gray600,

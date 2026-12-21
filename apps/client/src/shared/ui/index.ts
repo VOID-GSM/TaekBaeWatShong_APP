@@ -15,7 +15,6 @@ export * from './legal-document';
 export * from './list-row';
 export * from './logo-mark';
 export * from './mascot';
-export * from './scan-illustration';
 export * from './screen-header';
 export * from './select-menu';
 export * from './switch';
