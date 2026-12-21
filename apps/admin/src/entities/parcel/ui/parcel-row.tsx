@@ -10,7 +10,7 @@ export interface ParcelRowProps {
   meta: string;
   /** 행 오른쪽 자리 (지난 시간·구역 칩·배지). */
   right: ReactNode;
-  /** 행 아래에 펼쳐지는 자리. 구역 배정처럼 사용자 행동은 바깥 계층이 넣는다. */
+  /** 행 아래에 펼쳐지는 자리. 사용자 행동은 바깥 계층이 넣는다. */
   footer?: ReactNode;
 }
 
