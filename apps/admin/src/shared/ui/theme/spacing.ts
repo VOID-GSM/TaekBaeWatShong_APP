@@ -64,12 +64,6 @@ export const size = {
   iconXs: 16,
   /** 머리글·알림 버튼 아이콘 */
   iconHeading: 20,
-  /** 발급된 기사 QR 이미지 */
-  qrCode: 200,
-  /** QR 인식 카메라 영역 높이 */
-  scanViewfinder: 300,
-  /** 뷰파인더 안 모서리 프레임 */
-  scanFrame: 220,
   /** 홈 택배 행 높이 (Figma `ParcelRow`) */
   parcelRow: 80,
   /** 구역 문자 상자 */
@@ -144,18 +138,6 @@ export const shadow = {
         blurRadius: 28,
         spreadDistance: -4,
         color: 'rgba(24, 24, 27, 0.1)',
-      },
-    ],
-  },
-  /** QR 뷰파인더 스캔 선의 빛 번짐 (Figma `Scan line` 그림자) */
-  scanGlow: {
-    boxShadow: [
-      {
-        offsetX: 0,
-        offsetY: 0,
-        blurRadius: 12,
-        spreadDistance: 2,
-        color: 'rgba(251, 187, 124, 0.9)',
       },
     ],
   },
