@@ -69,7 +69,9 @@ const config: ExpoConfig = {
     adaptiveIcon: {
       foregroundImage: './assets/android-icon-foreground.png',
       monochromeImage: './assets/android-icon-monochrome.png',
-      backgroundColor: '#222226',
+      // 위에서 아래로 밝은 차콜 → 짙은 차콜 그라데이션. 학생 앱(크림)과 한눈에 구분되게 더 어둡게 둔다.
+      backgroundImage: './assets/android-icon-background.png',
+      backgroundColor: '#3A3A42',
     },
     predictiveBackGestureEnabled: false,
   },
