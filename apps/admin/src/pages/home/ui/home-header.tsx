@@ -32,7 +32,7 @@ export function HomeHeader() {
             {user?.name ?? '관리자'}
           </Typography>
           <Typography variant="bodyMStrong" color="textSecondary">
-            {adminRoleLabel()}
+            {adminRoleLabel(user)}
           </Typography>
         </View>
         {authError !== null && (
