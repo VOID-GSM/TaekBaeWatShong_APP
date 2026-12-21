@@ -13,7 +13,6 @@ import { alertXml } from '@/shared/assets/alert';
 import { chatXml } from '@/shared/assets/chat';
 import { flagXml } from '@/shared/assets/flag';
 import { homeXml } from '@/shared/assets/home';
-import { mapXml } from '@/shared/assets/map';
 import { MainTabBar, MainTabButton, useMainTabBarInset } from '@/widgets/main-tab-bar';
 
 /**
@@ -72,10 +71,7 @@ export default function TabsLayout() {
       </BlurTargetView>
       <TabList asChild>
         <MainTabBar blurTarget={blurTargetRef}>
-          {/* 홈을 가운데에 둔다: 택배 위치 · 방치자 | 홈 | 신고 · 채팅 */}
-          <TabTrigger name="zone" href="/zone" asChild>
-            <MainTabButton icon={mapXml} label="택배 위치" />
-          </TabTrigger>
+          {/* 방치자 · 홈 · 신고 · 채팅 */}
           <TabTrigger name="overdue" href="/overdue" asChild>
             <MainTabButton icon={alertXml} label="방치자" />
           </TabTrigger>
