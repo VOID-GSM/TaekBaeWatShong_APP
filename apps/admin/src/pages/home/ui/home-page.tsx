@@ -1,7 +1,5 @@
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, Pressable, RefreshControl, View } from 'react-native';
-import { SvgXml } from 'react-native-svg';
+import { FlatList, RefreshControl, View } from 'react-native';
 
 import {
   type ListedParcel,
@@ -12,8 +10,6 @@ import {
   useListedParcels,
 } from '@/entities/parcel';
 import { useAssignedZones, useZoneAssignment } from '@/features/assign-parcel-zone';
-import { chevronRightXml } from '@/shared/assets/chevron-right';
-import { mapXml } from '@/shared/assets/map';
 import { useBottomScrollInset } from '@/shared/hooks';
 import {
   Badge,
@@ -58,8 +54,7 @@ export function HomePage() {
   const styles = useStyles();
   const glass = useGlassHeader();
   const bottomInset = useBottomScrollInset();
-  const { colors, size } = useTheme();
-  const router = useRouter();
+  const { colors } = useTheme();
   const [tab, setTab] = useState<HomeTab>('arrived');
 
   const overviewQuery = useAdminParcelOverview();
@@ -158,29 +153,6 @@ export function HomePage() {
               stored={overview?.storedCount}
               pending={pendingQuery.parcels?.length}
               overdue={overview?.overdueCount}
-              footer={
-                <Pressable
-                  accessibilityRole="link"
-                  accessibilityLabel="약도, 방치자 보기"
-                  onPress={() => router.push('/zone')}
-                  hitSlop={12}
-                  style={({ pressed }) => [styles.zoneLink, pressed && styles.pressed]}
-                >
-                  <SvgXml
-                    xml={mapXml}
-                    width={size.iconXs}
-                    height={size.iconXs}
-                    color={colors.textSecondary}
-                  />
-                  <Typography color="textSecondary">약도, 방치자 보기</Typography>
-                  <SvgXml
-                    xml={chevronRightXml}
-                    width={size.iconXs}
-                    height={size.iconXs}
-                    color={colors.textSecondary}
-                  />
-                </Pressable>
-              }
             />
             {hasOtherError && (
               <Typography variant="caption" color="textDanger" accessibilityRole="alert">
@@ -206,7 +178,7 @@ export function HomePage() {
   );
 }
 
-const useStyles = makeStyles(({ colors, opacity, spacing }) => ({
+const useStyles = makeStyles(({ colors, spacing }) => ({
   screen: { flex: 1, backgroundColor: colors.bgApp },
   content: {
     gap: spacing.md,
@@ -215,13 +187,6 @@ const useStyles = makeStyles(({ colors, opacity, spacing }) => ({
     paddingHorizontal: spacing.xl,
   },
   listHeader: { gap: spacing.lg },
-  zoneLink: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: spacing.xsPlus,
-  },
-  pressed: { opacity: opacity.pressed },
   claimed: { alignItems: 'flex-end', gap: spacing.xs },
   empty: { paddingTop: spacing['4xl'], paddingBottom: spacing['2xl'] },
   flex: { flex: 1 },

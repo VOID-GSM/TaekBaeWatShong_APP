@@ -234,11 +234,11 @@ describe('관리자 HomePage', () => {
     expect(screen.getByText('D-3 삭제')).toBeOnTheScreen();
   });
 
-  it('"약도, 방치자 보기"를 누르면 구역·방치자 화면으로 이동한다', async () => {
+  it('약도, 방치자 보기 링크는 보여주지 않는다 (하단 탭으로 옮김)', async () => {
     await renderPage();
-    await fireEvent.press(screen.getByRole('link', { name: '약도, 방치자 보기' }));
+    expect(await screen.findByTestId('admin-home-list')).toBeOnTheScreen();
 
-    expect(router.push).toHaveBeenCalledWith('/zone');
+    expect(screen.queryByRole('link', { name: '약도, 방치자 보기' })).not.toBeOnTheScreen();
   });
 
   it('알림 버튼을 누르면 알림 화면으로 이동하고, 안 읽은 알림이 있으면 점을 보여준다', async () => {

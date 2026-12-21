@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 
-import { OverdueRankRow, useAdminParcelOverview } from '@/entities/parcel';
+import { useAdminParcelOverview } from '@/entities/parcel';
 import { useAssignedZones, useZoneAssignment } from '@/features/assign-parcel-zone';
-import { useBottomScrollInset, useGoBack } from '@/shared/hooks';
+import { useBottomScrollInset } from '@/shared/hooks';
 import {
   Card,
   GlassScreen,
@@ -18,15 +18,14 @@ import { ArrivedParcelRow } from '@/widgets/arrived-parcel-row';
 import { ZoneMapCard } from '@/widgets/zone-map';
 
 /**
- * 구역별 택배 약도와 방치자 TOP 3 (시안 A6). 홈의 "약도, 방치자 보기"에서 들어온다.
- * 뒤로가기와 구역 미배정 택배는 시안에 없어 기존 컴포넌트로 더했다 — 디자이너 확인 필요.
+ * 구역별 택배 약도와 구역 미배정 택배 (시안 A6). 하단 "택배 위치" 탭 화면이다.
+ * 방치자 목록은 "방치자" 탭(`OverduePage`)으로 나눴다. 구역 미배정 택배는 시안에 없어 기존 컴포넌트로 더했다 — 디자이너 확인 필요.
  */
 export function ZonePage() {
   const styles = useStyles();
   const glass = useGlassHeader();
   const bottomInset = useBottomScrollInset();
   const { colors } = useTheme();
-  const goBack = useGoBack();
   const { overview, dataUpdatedAt, error, refetch } = useAdminParcelOverview();
   const { zoneOf, markAssigned } = useAssignedZones(dataUpdatedAt);
   const assignment = useZoneAssignment(markAssigned);
@@ -46,7 +45,7 @@ export function ZonePage() {
     <GlassScreen
       style={styles.screen}
       glass={glass}
-      header={<TopBar variant="title" title="구역 · 방치자" onBack={goBack} />}
+      header={<TopBar variant="title" title="택배 위치" />}
     >
       <ScrollView
         testID="zone-scroll"
@@ -97,25 +96,6 @@ export function ZonePage() {
                 ))
               )}
             </View>
-            <View style={styles.rankHeader}>
-              <Typography variant="sectionTitle" accessibilityRole="header" style={styles.flex}>
-                택배 방치자 TOP 3
-              </Typography>
-              <Typography variant="caption" color="textTertiary">
-                방치 1일 초과
-              </Typography>
-            </View>
-            {overview.overdueTop.length === 0 ? (
-              <Typography color="textTertiary" align="center">
-                방치된 택배가 없어요.
-              </Typography>
-            ) : (
-              <Card style={styles.ranks}>
-                {overview.overdueTop.map((parcel, index) => (
-                  <OverdueRankRow key={parcel.id} rank={index + 1} parcel={parcel} />
-                ))}
-              </Card>
-            )}
           </>
         )}
       </ScrollView>
@@ -132,8 +112,4 @@ const useStyles = makeStyles(({ colors, spacing }) => ({
     paddingHorizontal: spacing.xl,
   },
   section: { gap: spacing.md },
-  rankHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  // 행이 위아래 여백을 가져 카드 여백을 줄인다.
-  ranks: { paddingVertical: spacing.sm },
-  flex: { flex: 1 },
 }));

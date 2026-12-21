@@ -12,7 +12,6 @@ export * from './legal-document';
 export * from './list-row';
 export * from './logo-mark';
 export * from './mascot';
-export * from './scan-illustration';
 export * from './section-status';
 export * from './segmented-control';
 export * from './text-field';

@@ -81,16 +81,6 @@ const config: ExpoConfig = {
     // 앱에서 Face ID 인증을 쓰지 않으므로 기본 영문 Face ID 권한 문구를 넣지 않는다.
     ['expo-secure-store', { faceIDPermission: false }],
     [
-      'expo-camera',
-      {
-        cameraPermission:
-          '택배 송장의 바코드를 스캔해 도착 처리하기 위해 카메라 접근이 필요합니다.',
-        // 동영상 녹화를 안 하므로 쓰지 않는 마이크 권한 문구(기본 영문)가 Info.plist 에 들어가지 않게 뺀다.
-        microphonePermission: false,
-        recordAudioAndroid: false,
-      },
-    ],
-    [
       'expo-splash-screen',
       {
         image: './assets/splash-icon.png',
