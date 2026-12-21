@@ -29,10 +29,21 @@ export function selectRecentlyClaimed(parcels: readonly Parcel[], now: Date): Cl
     .sort((a, b) => b.claimedAt.getTime() - a.claimedAt.getTime());
 }
 
-/** 회수 화면의 '방금 회수한 택배'. 회수 요청이 성공하면 parcel 쿼리가 무효화되어 다시 불러온다. */
-export function useRecentlyClaimedParcels(): UseRecentlyClaimedParcelsResult {
+export interface UseRecentlyClaimedParcelsOptions {
+  /**
+   * 이 간격(ms)마다 다시 불러온다. 회수는 택배함 스캐너가 처리해 앱이 알 수 없으므로,
+   * 회수 화면을 보고 있는 동안만 켠다. false 면 끈다.
+   */
+  pollInterval?: number | false;
+}
+
+/** 회수 화면의 '방금 회수한 택배'. */
+export function useRecentlyClaimedParcels({
+  pollInterval = false,
+}: UseRecentlyClaimedParcelsOptions = {}): UseRecentlyClaimedParcelsResult {
   const query = useQuery({
     ...parcelQueries.mine({ status: 'CLAIMED' }),
+    refetchInterval: pollInterval,
     select: (parcels) => selectRecentlyClaimed(parcels, new Date()),
   });
 

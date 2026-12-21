@@ -54,6 +54,8 @@ export const size = {
   tabBar: 62,
   /** 하단 탭 바에서 선택된 항목 뒤 알약. 가로는 칸 너비를 채운다. */
   tabPillHeight: 50,
+  /** 회수 탭의 내 수령 QR 이미지 (admin 의 기사 QR 과 같은 크기) */
+  qrCode: 200,
   /** 말풍선 옆 상대 아바타. 시안에 없는 요소 — 디자이너 확인 필요. */
   avatarBubble: 32,
   /** 채팅 헤더 아바타 */
