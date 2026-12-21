@@ -11,7 +11,7 @@ import {
   withdrawCurrentUser,
 } from '@taekbae/api';
 
-import { adminUserSchema } from '@/entities/user';
+import { adminUserSchema, isStaffAdmin } from '@/entities/user';
 
 import { requestOAuthCode } from '../api/oauth-login';
 import {
@@ -31,6 +31,11 @@ function getErrorMessage(error: unknown): string {
     ? error.message
     : '로그인 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.';
 }
+
+/**
+ * 관리자 앱은 학생생활안전부만 쓴다. 택배기사 등 다른 유형의 관리자 계정은 앱을 쓸 일이 없어 로그인을 막는다.
+ */
+export const STAFF_ONLY_LOGIN_MESSAGE = '학생생활안전부 관리자 계정으로만 로그인할 수 있습니다.';
 
 const LOGOUT_ERROR_MESSAGE = '로그아웃 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.';
 
@@ -53,6 +58,10 @@ async function createSession(code: string): Promise<AdminSession> {
     throw new AuthError('관리자 계정으로만 로그인할 수 있습니다.');
   }
 
+  if (!isStaffAdmin(user.data)) {
+    throw new AuthError(STAFF_ONLY_LOGIN_MESSAGE);
+  }
+
   const session: AdminSession = { accessToken, expiresAt, user: user.data };
   await storeAdminSession(session);
   currentSession = session;
@@ -69,6 +78,11 @@ async function refreshSessionUser(session: AdminSession): Promise<void> {
     const user = adminUserSchema.safeParse(await fetchCurrentUser(baseUrl, session.accessToken));
     // 그 사이 로그아웃·재로그인했으면 지금 세션을 덮어쓰지 않는다.
     if (!user.success || currentSession !== session) return;
+    // 학생생활안전부가 아니면(택배기사 등) 앱을 쓸 수 없어 로그아웃시킨다.
+    if (!isStaffAdmin(user.data)) {
+      await logoutAdmin().catch(() => {});
+      return;
+    }
 
     const refreshed: AdminSession = { ...session, user: user.data };
     currentSession = refreshed;
@@ -83,7 +97,8 @@ async function restoreSession(): Promise<AdminSession | null> {
   try {
     const session = await readStoredAdminSession();
 
-    if (!session || session.expiresAt <= Date.now()) {
+    // 학생생활안전부가 아닌 관리자(택배기사 등)의 예전 세션도 버린다 — 이제 이 앱을 쓸 수 없다.
+    if (!session || session.expiresAt <= Date.now() || !isStaffAdmin(session.user)) {
       currentSession = null;
       sessionExpiry.cancel();
       if (session) {

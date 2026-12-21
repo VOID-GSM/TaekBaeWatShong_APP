@@ -86,15 +86,6 @@ const config: ExpoConfig = {
     // 앱에서 Face ID 인증을 쓰지 않으므로 기본 영문 Face ID 권한 문구를 넣지 않는다.
     ['expo-secure-store', { faceIDPermission: false }],
     [
-      'expo-camera',
-      {
-        cameraPermission: '택배 송장의 QR·바코드를 스캔하기 위해 카메라 접근이 필요합니다.',
-        // 동영상 녹화를 안 하므로 쓰지 않는 마이크 권한 문구(기본 영문)가 Info.plist 에 들어가지 않게 뺀다.
-        microphonePermission: false,
-        recordAudioAndroid: false,
-      },
-    ],
-    [
       'expo-notifications',
       {
         // Android 알림 아이콘은 알파 채널만 써서 흰 실루엣으로 그린다. 배경이 꽉 찬 앱 아이콘을 쓰면 흰 네모가 된다.

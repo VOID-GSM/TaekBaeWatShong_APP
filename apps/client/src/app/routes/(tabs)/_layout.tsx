@@ -14,7 +14,7 @@ import { bellXml } from '@/shared/assets/bell';
 import { chatXml } from '@/shared/assets/chat';
 import { homeXml } from '@/shared/assets/home';
 import { packagePlusXml } from '@/shared/assets/package-plus';
-import { scanBarcodeXml } from '@/shared/assets/scan-barcode';
+import { qrXml } from '@/shared/assets/qr';
 import { MainTabBar, MainTabButton, useMainTabBarInset } from '@/widgets/main-tab-bar';
 
 export default function TabsLayout() {
@@ -65,7 +65,7 @@ export default function TabsLayout() {
             <MainTabButton icon={packagePlusXml} label="택배 등록" />
           </TabTrigger>
           <TabTrigger name="pickup" href="/pickup" asChild>
-            <MainTabButton icon={scanBarcodeXml} label="택배 회수" />
+            <MainTabButton icon={qrXml} label="택배 회수" />
           </TabTrigger>
           <TabTrigger name="notifications" href="/notifications" asChild>
             <MainTabButton icon={bellXml} label="알림" showDot={hasUnreadNotifications} />
