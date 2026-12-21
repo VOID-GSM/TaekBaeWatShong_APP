@@ -1,1 +1,1 @@
-export { HomePage, type HomePageProps } from './ui/home-page';
+export { HomePage } from './ui/home-page';

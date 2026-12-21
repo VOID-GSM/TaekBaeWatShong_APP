@@ -30,15 +30,9 @@ import {
 } from '@/shared/ui';
 
 import { useFocusParcel } from '../model/use-focus-parcel';
+import { useFocusParcelParam } from '../model/use-focus-parcel-param';
 
-export interface HomePageProps {
-  /** 알림을 눌러 들어왔을 때 보여 줄 택배 id. 사용자용 택배 상세 화면이 없어 홈 목록에서 그 카드를 찾아 보여 준다. */
-  focusParcelId?: number;
-  /** `focusParcelId` 를 받았을 때 부른다. 라우트가 파라미터를 지워 같은 알림을 다시 처리하지 않게 한다. */
-  onFocusParcelHandled?: () => void;
-}
-
-export function HomePage({ focusParcelId, onFocusParcelHandled }: HomePageProps = {}) {
+export function HomePage() {
   const styles = useStyles();
   const glass = useGlassHeader();
   const bottomInset = useBottomScrollInset();
@@ -52,13 +46,15 @@ export function HomePage({ focusParcelId, onFocusParcelHandled }: HomePageProps 
   const parcels = myParcels.parcels ? filterParcels(myParcels.parcels, filter) : [];
   const hasUnreadNotifications = useUnreadNotificationCount() > 0;
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  // 사용자용 택배 상세 화면이 없어, 알림으로 들어온 택배는 홈 목록에서 찾아 보여 준다.
+  const focusParam = useFocusParcelParam();
   const focus = useFocusParcel({
-    focusParcelId,
+    focusParcelId: focusParam.focusParcelId,
     parcels: myParcels.parcels,
     scrollRef,
     topInset: glass.height + spacing.md,
     onFocusStart: () => setFilter('latest'),
-    onFocusParcelHandled,
+    onFocusParcelHandled: focusParam.clear,
   });
 
   // 분실 신고 화면은 운송장 번호(숫자만)로 내 택배를 찾는다.
