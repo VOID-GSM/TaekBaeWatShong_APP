@@ -5,7 +5,6 @@ import {
   FlatList,
   KeyboardAvoidingView,
   type ListRenderItem,
-  Platform,
   View,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -139,7 +138,8 @@ export function ChatRoomPage({ roomId, reportId, onBack }: ChatRoomPageProps) {
       />
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        // Android 도 edge-to-edge 가 강제라 adjustResize 로 창이 줄지 않는다 — 두 플랫폼 모두 padding.
+        behavior="padding"
       >
         <FlatList
           ref={listRef}
@@ -174,6 +174,8 @@ export function ChatRoomPage({ roomId, reportId, onBack }: ChatRoomPageProps) {
           }
           // 새 메시지가 붙으면 바닥 근처에 있을 때(또는 본인이 보낸 직후)만 맨 아래로 내린다.
           onContentSizeChange={stickToBottom.onContentSizeChange}
+          // 키보드가 열려 목록이 줄어도 보던 마지막 메시지가 입력창 뒤로 숨지 않게 한다.
+          onLayout={stickToBottom.onLayout}
           onScrollEndDrag={stickToBottom.onScrollEnd}
           onMomentumScrollEnd={stickToBottom.onScrollEnd}
         />
