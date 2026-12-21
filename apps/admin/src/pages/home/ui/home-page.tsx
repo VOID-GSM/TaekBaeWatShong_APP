@@ -9,7 +9,6 @@ import {
   useAdminParcelOverview,
   useListedParcels,
 } from '@/entities/parcel';
-import { useAssignedZones, useZoneAssignment } from '@/features/assign-parcel-zone';
 import { useBottomScrollInset } from '@/shared/hooks';
 import {
   Badge,
@@ -62,9 +61,6 @@ export function HomePage() {
   const claimedQuery = useListedParcels('CLAIMED', tab === 'claimed');
   const overview = overviewQuery.overview;
 
-  const { zoneOf, markAssigned } = useAssignedZones(overviewQuery.dataUpdatedAt);
-  const assignment = useZoneAssignment(markAssigned);
-
   const tabQuery = { arrived: overviewQuery, pending: pendingQuery, claimed: claimedQuery }[tab];
   const rows: HomeRow[] | undefined = {
     arrived: overview?.stored.map((parcel) => ({ kind: 'arrived' as const, parcel })),
@@ -76,7 +72,7 @@ export function HomePage() {
     (query) => query.error !== null && !(query === tabQuery && rows === undefined),
   );
 
-  // isRefetching 은 백그라운드 재조회(구역 배정 후 무효화)에도 true 가 된다.
+  // isRefetching 은 백그라운드 재조회(무효화)에도 true 가 된다.
   // 사용자가 당겼을 때만 스피너를 보여 주려고 따로 둔다 (분실 신고 목록과 같은 방식).
   const [isPullRefreshing, setIsPullRefreshing] = useState(false);
   const onPullRefresh = async () => {
@@ -94,9 +90,7 @@ export function HomePage() {
 
   const renderRow = ({ item }: { item: HomeRow }) => {
     if (item.kind === 'arrived') {
-      return (
-        <ArrivedParcelRow parcel={item.parcel} zone={zoneOf(item.parcel)} assignment={assignment} />
-      );
+      return <ArrivedParcelRow parcel={item.parcel} />;
     }
 
     const { parcel } = item;
