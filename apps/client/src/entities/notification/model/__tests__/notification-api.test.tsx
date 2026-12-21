@@ -2,10 +2,14 @@
 import {
   api,
   configureApi,
+  deleteNotifications,
   fetchNotifications,
+  markAllNotificationsRead,
   markNotificationRead,
   notificationKeys,
   notificationQueries,
+  useDeleteNotificationsMutation,
+  useMarkAllNotificationsReadMutation,
   useMarkNotificationReadMutation,
 } from '@taekbae/api';
 import type { NotificationListResponse, ParcelNotification } from '@taekbae/types';
@@ -192,5 +196,108 @@ describe('useMarkNotificationReadMutation', () => {
     });
 
     expect(queryClient.getQueryData(notificationKeys.list())).toEqual(initial);
+  });
+});
+
+describe('markAllNotificationsRead · deleteNotifications', () => {
+  it('PATCH /notification/read-all 응답을 검증해 돌려준다', async () => {
+    const patch = jest
+      .spyOn(api(), 'patch')
+      .mockResolvedValue({ data: { updatedCount: 3, unreadCount: 0 } });
+
+    await expect(markAllNotificationsRead()).resolves.toEqual({ updatedCount: 3, unreadCount: 0 });
+    expect(patch).toHaveBeenCalledWith('/notification/read-all');
+  });
+
+  it('고른 알림은 본문에 id 를 담고, 전체 삭제는 본문 없이 DELETE /notification 을 보낸다', async () => {
+    const del = jest
+      .spyOn(api(), 'delete')
+      .mockResolvedValue({ data: { deletedCount: 2, unreadCount: 1 } });
+
+    await deleteNotifications({ notificationIds: [1, 2] });
+    await deleteNotifications();
+
+    expect(del).toHaveBeenNthCalledWith(1, '/notification', { data: { notificationIds: [1, 2] } });
+    expect(del).toHaveBeenNthCalledWith(2, '/notification', { data: undefined });
+  });
+});
+
+describe('모두 읽음 · 삭제 mutation', () => {
+  function setup(data: ListData) {
+    const queryClient = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false, staleTime: Infinity, gcTime: Infinity },
+        mutations: { gcTime: Infinity },
+      },
+    });
+    queryClient.setQueryData(notificationKeys.list(), data);
+    const wrapper = ({ children }: PropsWithChildren) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+    return { queryClient, wrapper };
+  }
+
+  const twoPages = (): ListData => ({
+    pages: [
+      { unreadCount: 2, notifications: [notification({ id: 3 })], nextCursor: 3 },
+      {
+        unreadCount: 2,
+        notifications: [notification({ id: 2 }), notification({ id: 1, isRead: true })],
+        nextCursor: null,
+      },
+    ],
+    pageParams: [undefined, 3],
+  });
+
+  it('모두 읽음은 받아 둔 알림을 모두 읽음으로 바꾸고 다시 받지 않는다', async () => {
+    const { queryClient, wrapper } = setup(twoPages());
+    jest.spyOn(api(), 'patch').mockResolvedValue({ data: { updatedCount: 2, unreadCount: 0 } });
+    const get = jest.spyOn(api(), 'get');
+
+    const { result } = await renderHook(() => useMarkAllNotificationsReadMutation(), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync();
+    });
+
+    const data = queryClient.getQueryData<ListData>(notificationKeys.list());
+    expect(data?.pages.map((p) => p.unreadCount)).toEqual([0, 0]);
+    expect(data?.pages.flatMap((p) => p.notifications.map((n) => n.isRead))).toEqual([
+      true,
+      true,
+      true,
+    ]);
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it('고른 알림을 지우면 캐시에서 빼고 목록을 다시 받는다', async () => {
+    const { queryClient, wrapper } = setup(twoPages());
+    jest.spyOn(api(), 'delete').mockResolvedValue({ data: { deletedCount: 1, unreadCount: 1 } });
+    const invalidate = jest.spyOn(queryClient, 'invalidateQueries').mockResolvedValue();
+
+    const { result } = await renderHook(() => useDeleteNotificationsMutation(), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync({ notificationIds: [2] });
+    });
+
+    const data = queryClient.getQueryData<ListData>(notificationKeys.list());
+    expect(data?.pages.flatMap((p) => p.notifications.map((n) => n.id))).toEqual([3, 1]);
+    expect(data?.pages.map((p) => p.unreadCount)).toEqual([1, 1]);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: notificationKeys.list() });
+  });
+
+  it('전체 삭제는 첫 페이지만 빈 목록으로 남긴다', async () => {
+    const { queryClient, wrapper } = setup(twoPages());
+    jest.spyOn(api(), 'delete').mockResolvedValue({ data: { deletedCount: 3, unreadCount: 0 } });
+    jest.spyOn(queryClient, 'invalidateQueries').mockResolvedValue();
+
+    const { result } = await renderHook(() => useDeleteNotificationsMutation(), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync({});
+    });
+
+    expect(queryClient.getQueryData<ListData>(notificationKeys.list())).toEqual({
+      pages: [{ unreadCount: 0, notifications: [], nextCursor: null }],
+      pageParams: [undefined],
+    });
   });
 });

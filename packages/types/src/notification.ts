@@ -43,6 +43,18 @@ export const notificationReadResponseSchema = z.object({
   unreadCount: z.number(),
 });
 
+/** `PATCH /notification/read-all` 응답. 안 읽은 알림이 없어도 같은 형태(`updatedCount: 0`)로 온다. */
+export const notificationReadAllResponseSchema = z.object({
+  updatedCount: z.number(),
+  unreadCount: z.number(),
+});
+
+/** `DELETE /notification` 응답. 남의 알림·이미 지운 id 는 건너뛰어 `deletedCount` 에 들어가지 않는다. */
+export const notificationDeleteResponseSchema = z.object({
+  deletedCount: z.number(),
+  unreadCount: z.number(),
+});
+
 /** `GET`·`PATCH /notification/settings` 응답. 계정 단위 설정이고, 한 번도 바꾼 적이 없으면 `pushEnabled` 는 true. */
 export const notificationSettingSchema = z.object({
   pushEnabled: z.boolean(),
@@ -54,6 +66,16 @@ export type ParcelNotification = z.infer<typeof parcelNotificationSchema>;
 export type NotificationListResponse = z.infer<typeof notificationListResponseSchema>;
 export type NotificationReadResponse = z.infer<typeof notificationReadResponseSchema>;
 export type NotificationSetting = z.infer<typeof notificationSettingSchema>;
+export type NotificationReadAllResponse = z.infer<typeof notificationReadAllResponseSchema>;
+export type NotificationDeleteResponse = z.infer<typeof notificationDeleteResponseSchema>;
+
+/**
+ * `DELETE /notification` 요청. `notificationIds`(1~100개)를 빼면 받은 알림을 **모두** 지운다.
+ * 서버는 행을 지우지 않고 숨긴다(soft delete) — 지운 알림은 목록·`unreadCount` 에서 빠진다.
+ */
+export interface NotificationDeleteRequest {
+  notificationIds?: number[];
+}
 
 /** `PATCH /notification/settings` 요청. false 면 이 계정의 모든 기기로 푸시를 보내지 않는다(알림 목록에는 계속 쌓인다). */
 export interface NotificationSettingUpdateRequest {

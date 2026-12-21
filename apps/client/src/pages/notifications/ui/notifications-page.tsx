@@ -4,6 +4,7 @@ import {
   ActivityIndicator,
   FlatList,
   type ListRenderItem,
+  Pressable,
   RefreshControl,
   View,
 } from 'react-native';
@@ -13,7 +14,8 @@ import {
   type ParcelNotification,
   useNotificationList,
 } from '@/entities/notification';
-import { useReadNotification } from '@/features/read-notification';
+import { useDeleteNotifications } from '@/features/delete-notification';
+import { useReadAllNotifications, useReadNotification } from '@/features/read-notification';
 import { useBottomScrollInset, useGoBack } from '@/shared/hooks';
 import {
   Badge,
@@ -53,6 +55,18 @@ export function NotificationsPage() {
     pullRefresh,
   } = useNotificationList();
   const readNotification = useReadNotification();
+  const readAll = useReadAllNotifications();
+  const deletion = useDeleteNotifications();
+  const deleteOne = deletion.deleteOne;
+  const onDeleteItem = useCallback(
+    (notification: ParcelNotification) => void deleteOne(notification),
+    [deleteOne],
+  );
+  const actionError = readAll.error
+    ? '모두 읽음 처리하지 못했어요.'
+    : deletion.error
+      ? '알림을 지우지 못했어요.'
+      : null;
   const now = useMinuteClock();
 
   useFocusEffect(refetchOnFocus);
@@ -66,8 +80,15 @@ export function NotificationsPage() {
   );
 
   const renderItem = useCallback<ListRenderItem<ParcelNotification>>(
-    ({ item }) => <NotificationItem notification={item} now={now} onPress={onPressItem} />,
-    [now, onPressItem],
+    ({ item }) => (
+      <NotificationItem
+        notification={item}
+        now={now}
+        onDelete={onDeleteItem}
+        onPress={onPressItem}
+      />
+    ),
+    [now, onPressItem, onDeleteItem],
   );
 
   const renderBody = () => {
@@ -124,7 +145,7 @@ export function NotificationsPage() {
           />
         }
         ListHeaderComponent={
-          refreshError !== null || unreadCount > 0 ? (
+          refreshError !== null || notifications.length > 0 ? (
             <View style={styles.header}>
               {refreshError !== null && (
                 <View style={styles.refreshError} accessibilityRole="alert">
@@ -136,11 +157,45 @@ export function NotificationsPage() {
                   </Typography>
                 </View>
               )}
-              {unreadCount > 0 && (
-                <View style={styles.summary}>
-                  <Badge size="s" label={`안 읽은 알림 ${unreadCount}개`} />
-                </View>
+              {actionError !== null && (
+                <Typography
+                  variant="caption"
+                  color="textDanger"
+                  accessibilityRole="alert"
+                  style={styles.actionError}
+                >
+                  {actionError}
+                </Typography>
               )}
+              <View style={styles.summary}>
+                {unreadCount > 0 && <Badge size="s" label={`안 읽은 알림 ${unreadCount}개`} />}
+                <View style={styles.flex} />
+                {unreadCount > 0 && (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ disabled: readAll.isPending }}
+                    disabled={readAll.isPending}
+                    onPress={readAll.readAll}
+                    hitSlop={8}
+                  >
+                    <Typography variant="bodyMStrong" color="textBrand">
+                      모두 읽음
+                    </Typography>
+                  </Pressable>
+                )}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="알림 모두 삭제"
+                  accessibilityState={{ disabled: deletion.isPending }}
+                  disabled={deletion.isPending}
+                  onPress={() => void deletion.deleteAll()}
+                  hitSlop={8}
+                >
+                  <Typography variant="bodyMStrong" color="textSecondary">
+                    모두 삭제
+                  </Typography>
+                </Pressable>
+              </View>
             </View>
           ) : undefined
         }
@@ -223,7 +278,15 @@ const useStyles = makeStyles(({ colors, radius, spacing }) => ({
     borderRadius: radius.md,
     backgroundColor: colors.bgDangerSoft,
   },
-  summary: { flexDirection: 'row', paddingHorizontal: spacing.md, paddingBottom: spacing.sm },
+  summary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.lg,
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.sm,
+  },
+  actionError: { paddingHorizontal: spacing.md },
+  flex: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   retry: { alignSelf: 'stretch' },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center' },
