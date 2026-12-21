@@ -7,7 +7,7 @@ import { GlassScreen, makeStyles, Typography, useGlassHeader, useTheme } from '@
 import { HomeHeader } from './home-header';
 
 export const DRIVER_HOME_NOTICE =
-  '택배기사 계정은 QR 기능만 쓸 수 있어요. 아래 QR 탭에서 기사 QR을 만들거나 인식해 주세요.';
+  '택배기사 계정은 QR 기능만 쓸 수 있어요. 아래 QR 탭에서 QR을 인식해 주세요.';
 
 /**
  * 택배기사 계정의 홈. 택배 현황·구역·신고·채팅은 학생생활안전부 관리자만 쓸 수 있어(서버 403) 안내만 보여 준다.

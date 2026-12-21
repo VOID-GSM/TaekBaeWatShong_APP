@@ -4,12 +4,9 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 
 import { type ClaimedParcel, ClaimedParcelRow, useRecentlyClaimedParcels } from '@/entities/parcel';
-import {
-  ClaimResultToast,
-  InvoiceScanViewfinder,
-  ScannedParcelCard,
-  useClaimParcelByScan,
-} from '@/features/claim-parcel';
+import { USER_ROLE_LABEL } from '@/entities/user';
+import { useAuthStore } from '@/features/auth';
+import { PickupQrPanel } from '@/features/issue-pickup-qr';
 import { useBottomScrollInset } from '@/shared/hooks';
 import {
   Badge,
@@ -23,15 +20,17 @@ import {
 } from '@/shared/ui';
 
 /**
- * 택배 회수. 카메라로 운송장 바코드를 찍으면
- * C7(스캔 대기 + 방금 회수한 택배) → C8(스캔한 택배 확인 + 회수 완료 처리)로 바뀐다.
+ * 택배 회수. 학생이 직접 바코드를 찍지 않고, 내 수령 QR 을 택배함 스캐너에 보여 준다.
+ * 스캐너가 QR 과 운송장 바코드를 찍어 회수하면 아래 '방금 회수한 택배'에 올라온다.
  */
 export function ParcelPickupPage() {
   const styles = useStyles();
   const glass = useGlassHeader();
   const bottomInset = useBottomScrollInset();
   const { colors } = useTheme();
-  // 탭 화면은 다른 탭으로 가도 언마운트되지 않는다 — 보일 때만 카메라를 켠다.
+  // 탭 레이아웃은 로그인한 동안만 마운트되어 user 가 있다.
+  const user = useAuthStore((state) => state.user);
+  // 탭 화면은 다른 탭으로 가도 언마운트되지 않는다 — 보이는 동안만 회수 목록을 다시 불러온다.
   const [isScreenFocused, setScreenFocused] = useState(false);
   useFocusEffect(
     useCallback(() => {
@@ -39,34 +38,26 @@ export function ParcelPickupPage() {
       return () => setScreenFocused(false);
     }, []),
   );
-  const { scan, scanned, isLookingUp, confirm, dismiss, isClaiming, result } =
-    useClaimParcelByScan();
-  const recent = useRecentlyClaimedParcels();
-  const showRecent = !scanned;
+  const recent = useRecentlyClaimedParcels({
+    pollInterval: isScreenFocused ? RECENT_POLL_INTERVAL_MS : false,
+  });
 
   const header = (
     <View style={styles.header}>
-      <InvoiceScanViewfinder
-        active={isScreenFocused}
-        onScan={(value) => void scan(value)}
-        busyLabel={isClaiming ? '회수 처리 중…' : isLookingUp ? '택배 확인 중…' : null}
-        paused={Boolean(scanned)}
-      />
-      {scanned ? (
-        <ScannedParcelCard
-          parcel={scanned}
-          isClaiming={isClaiming}
-          onConfirm={() => void confirm()}
-          onCancel={dismiss}
-        />
+      {/* 서버가 QR 발급(`POST /qr`)을 학생에게만 열어 선생님은 403 이다 — 발급 버튼 대신 안내한다. */}
+      {user?.role === 'STUDENT' ? (
+        <PickupQrPanel userId={user.id} name={user.name} roleLabel={USER_ROLE_LABEL[user.role]} />
       ) : (
-        <View style={styles.sectionHeader}>
-          <Typography variant="sectionTitle" accessibilityRole="header" style={styles.flex}>
-            방금 회수한 택배
-          </Typography>
-          {recent.parcels.length > 0 && <Badge size="s" label={`${recent.parcels.length}건`} />}
-        </View>
+        <Typography color="textSecondary" align="center" style={styles.notice}>
+          {TEACHER_QR_NOTICE}
+        </Typography>
       )}
+      <View style={styles.sectionHeader}>
+        <Typography variant="sectionTitle" accessibilityRole="header" style={styles.flex}>
+          방금 회수한 택배
+        </Typography>
+        {recent.parcels.length > 0 && <Badge size="s" label={`${recent.parcels.length}건`} />}
+      </View>
     </View>
   );
 
@@ -91,7 +82,7 @@ export function ParcelPickupPage() {
     <GlassScreen style={styles.screen} glass={glass} header={<TopBar title="택배 회수" />}>
       <View style={styles.flex}>
         <FlatList
-          data={showRecent ? recent.parcels : EMPTY}
+          data={recent.parcels}
           keyExtractor={keyExtractor}
           renderItem={({ item }) => (
             <ClaimedParcelRow
@@ -102,18 +93,21 @@ export function ParcelPickupPage() {
             />
           )}
           ListHeaderComponent={header}
-          ListEmptyComponent={showRecent ? empty : undefined}
+          ListEmptyComponent={empty}
           contentContainerStyle={[styles.content, glass.contentStyle, bottomInset.contentStyle]}
           scrollIndicatorInsets={bottomInset.scrollIndicatorInsets}
           showsVerticalScrollIndicator={false}
         />
-        <ClaimResultToast result={result} />
       </View>
     </GlassScreen>
   );
 }
 
-const EMPTY: ClaimedParcel[] = [];
+/** 선생님 계정 안내. QR 은 학생 계정만 발급할 수 있다. */
+export const TEACHER_QR_NOTICE = '택배 수령 QR은 학생 계정만 발급할 수 있어요.';
+
+/** 스캐너에서 회수하면 목록에 올라오기까지 걸리는 최대 시간 */
+const RECENT_POLL_INTERVAL_MS = 5000;
 
 const keyExtractor = (item: ClaimedParcel) => String(item.parcel.id);
 
@@ -133,5 +127,6 @@ const useStyles = makeStyles(({ colors, spacing }) => ({
   header: { gap: spacing['2xl'], paddingBottom: spacing.xs },
   sectionHeader: { flexDirection: 'row', alignItems: 'center' },
   status: { paddingVertical: spacing['2xl'], gap: spacing.sm },
+  notice: { paddingVertical: spacing.lg },
   flex: { flex: 1 },
 }));

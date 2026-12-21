@@ -2,19 +2,15 @@ import { Image, View } from 'react-native';
 
 import { makeStyles, Typography } from '@/shared/ui';
 
-import { formatDriverName } from '../lib/format';
-
-export interface DriverQrCardProps {
-  driverName: string;
-  deliveryCompany: string;
+export interface PickupQrCardProps {
+  name: string;
   /** 서버가 내려준 PNG data URL */
   qrImageUrl: string;
 }
 
-/** 발급된 기사 QR 카드 (Figma `QR card`). */
-export function DriverQrCard({ driverName, deliveryCompany, qrImageUrl }: DriverQrCardProps) {
+/** 내 수령 QR 카드. 시안 없음 — admin 기사 QR 카드(Figma `QR card`)와 같은 모양으로 맞췄다. */
+export function PickupQrCard({ name, qrImageUrl }: PickupQrCardProps) {
   const styles = useStyles();
-  const name = formatDriverName(driverName);
 
   return (
     <View style={styles.card}>
@@ -23,14 +19,14 @@ export function DriverQrCard({ driverName, deliveryCompany, qrImageUrl }: Driver
         style={styles.qr}
         resizeMode="contain"
         accessibilityRole="image"
-        accessibilityLabel={`${name} 식별 QR 코드`}
+        accessibilityLabel={`${name}님의 택배 수령 QR 코드`}
       />
       <View style={styles.texts}>
         <Typography variant="headingH1" align="center">
           {name}
         </Typography>
         <Typography variant="caption" color="textSecondary" align="center">
-          {`${deliveryCompany} · 이 QR로 기사님을 식별해요`}
+          택배함 스캐너에 이 QR을 보여 주세요
         </Typography>
       </View>
     </View>
@@ -48,5 +44,5 @@ const useStyles = makeStyles(({ colors, radius, shadow, size, spacing }) => ({
     ...shadow.card,
   },
   qr: { width: size.qrCode, height: size.qrCode, backgroundColor: colors.bgSurface },
-  texts: { alignSelf: 'stretch', gap: 2 },
+  texts: { alignSelf: 'stretch', gap: spacing['2xs'] },
 }));

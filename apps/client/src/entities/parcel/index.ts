@@ -15,6 +15,7 @@ export { useOverdueRanking, type UseOverdueRankingResult } from './model/use-ove
 export {
   type ClaimedParcel,
   useRecentlyClaimedParcels,
+  type UseRecentlyClaimedParcelsOptions,
   type UseRecentlyClaimedParcelsResult,
 } from './model/use-recently-claimed-parcels';
 export { ClaimedParcelRow, type ClaimedParcelRowProps } from './ui/claimed-parcel-row';
