@@ -2,10 +2,13 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import type { LostReport } from '@/entities/lost-report';
+import { withStaffOnly } from '@/features/auth';
 import { useStartReportChat } from '@/features/start-report-chat';
 import { LostReportsPage } from '@/pages/lost-reports';
 
-export default function ReportsRoute() {
+export default withStaffOnly(ReportsRoute);
+
+function ReportsRoute() {
   const router = useRouter();
   const { start, error } = useStartReportChat();
   const [openingReportId, setOpeningReportId] = useState<number | null>(null);
