@@ -9,16 +9,18 @@ import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area
 
 import { useOpenLostReportCount } from '@/entities/lost-report';
 import { IncomingChatBanner, useIncomingChatAlert } from '@/features/incoming-chat-alert';
+import { alertXml } from '@/shared/assets/alert';
 import { chatXml } from '@/shared/assets/chat';
 import { flagXml } from '@/shared/assets/flag';
 import { homeXml } from '@/shared/assets/home';
+import { mapXml } from '@/shared/assets/map';
 import { MainTabBar, MainTabButton, useMainTabBarInset } from '@/widgets/main-tab-bar';
 
 /**
  * 홈 탭을 누르면 홈으로 되돌릴 홈 스택 화면. 하위 경로(`/settings/licenses` 등)도 포함한다.
  * `/admin-invite` 는 넣지 않는다 — 발급한 코드는 다시 볼 수 없어, 복사하기 전에 홈 탭을 잘못 눌러 화면이 닫히지 않게 한다.
  */
-const HOME_STACK_PATHS = ['/zone', '/notifications', '/settings'];
+const HOME_STACK_PATHS = ['/notifications', '/settings'];
 
 export default function TabsLayout() {
   // 신고 탭과 같은 쿼리를 써서, 목록을 새로고침하면 점도 함께 갱신된다.
@@ -70,10 +72,16 @@ export default function TabsLayout() {
       </BlurTargetView>
       <TabList asChild>
         <MainTabBar blurTarget={blurTargetRef}>
+          {/* 홈을 가운데에 둔다: 택배 위치 · 방치자 | 홈 | 신고 · 채팅 */}
+          <TabTrigger name="zone" href="/zone" asChild>
+            <MainTabButton icon={mapXml} label="택배 위치" />
+          </TabTrigger>
+          <TabTrigger name="overdue" href="/overdue" asChild>
+            <MainTabButton icon={alertXml} label="방치자" />
+          </TabTrigger>
           <TabTrigger name="(home)" href="/" onPress={handleHomePress} asChild>
             <MainTabButton icon={homeXml} label="홈" />
           </TabTrigger>
-          {/* 숨길 탭도 TabTrigger 는 남겨 둔다 — 빼면 그 경로가 탭 라우트에서 빠진다. */}
           <TabTrigger name="reports" href="/reports" asChild>
             <MainTabButton icon={flagXml} label="신고" showDot={hasNewReports} />
           </TabTrigger>
