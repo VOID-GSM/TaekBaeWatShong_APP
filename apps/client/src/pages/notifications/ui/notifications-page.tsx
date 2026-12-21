@@ -28,7 +28,7 @@ import {
 } from '@/shared/ui';
 
 export interface NotificationsPageProps {
-  /** 사용자용 택배 화면이 생기면 연결한다. 없으면 누른 알림을 읽음 처리만 한다. */
+  /** 누른 알림의 택배를 연다(읽음 처리 뒤). 없으면 누른 알림을 읽음 처리만 한다. */
   onOpenParcel?: (parcelId: number) => void;
 }
 
