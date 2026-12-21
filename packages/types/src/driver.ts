@@ -1,6 +1,9 @@
 import { z } from 'zod';
 
-/** `POST /qr` 요청 (관리자). 호출할 때마다 새 기사와 새 QR 토큰이 만들어진다. 값 검증은 폼 스키마가 맡는다. */
+/**
+ * `POST /qr` 요청. 호출할 때마다 새 QR 토큰이 만들어진다.
+ * 학생 수령 QR 은 `driverName` 에 학생 이름, `deliveryCompany` 에 역할(학생·선생님)을 넣는다 — 백엔드 반영 시 확정.
+ */
 export interface DriverQrCreateRequest {
   driverName: string;
   deliveryCompany: string;
