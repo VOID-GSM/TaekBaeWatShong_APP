@@ -8,32 +8,28 @@ import { StyleSheet, type View } from 'react-native';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useOpenLostReportCount } from '@/entities/lost-report';
-import { useIsStaffAdmin } from '@/features/auth';
 import { IncomingChatBanner, useIncomingChatAlert } from '@/features/incoming-chat-alert';
+import { alertXml } from '@/shared/assets/alert';
 import { chatXml } from '@/shared/assets/chat';
 import { flagXml } from '@/shared/assets/flag';
 import { homeXml } from '@/shared/assets/home';
-import { qrXml } from '@/shared/assets/qr';
-import { scanBarcodeXml } from '@/shared/assets/scan-barcode';
+import { mapXml } from '@/shared/assets/map';
 import { MainTabBar, MainTabButton, useMainTabBarInset } from '@/widgets/main-tab-bar';
 
 /**
  * 홈 탭을 누르면 홈으로 되돌릴 홈 스택 화면. 하위 경로(`/settings/licenses` 등)도 포함한다.
  * `/admin-invite` 는 넣지 않는다 — 발급한 코드는 다시 볼 수 없어, 복사하기 전에 홈 탭을 잘못 눌러 화면이 닫히지 않게 한다.
  */
-const HOME_STACK_PATHS = ['/zone', '/notifications', '/settings'];
+const HOME_STACK_PATHS = ['/notifications', '/settings'];
 
 export default function TabsLayout() {
-  // 택배기사는 신고·택배 스캔·채팅을 쓸 수 없어(서버 403·빈 목록) 탭을 숨기고 그 조회도 보내지 않는다.
-  const isStaff = useIsStaffAdmin();
   // 신고 탭과 같은 쿼리를 써서, 목록을 새로고침하면 점도 함께 갱신된다.
   // 빨간 점은 "확인하지 않은 신고"가 아니라 "아직 채팅을 시작하지 않은 신고가 있다"는 뜻이다(읽음 여부는 서버에 없다).
-  const hasNewReports = (useOpenLostReportCount({ enabled: isStaff }) ?? 0) > 0;
+  const hasNewReports = (useOpenLostReportCount() ?? 0) > 0;
   // 채팅 목록 화면과 같은 쿼리. 다른 탭에 있어도 새 메시지를 알 수 있게 폴링한다.
   const { data: chatRooms } = useQuery({
     ...chatQueries.rooms(),
     refetchInterval: CHAT_POLL_INTERVAL.rooms,
-    enabled: isStaff,
   });
 
   const router = useRouter();
@@ -76,21 +72,21 @@ export default function TabsLayout() {
       </BlurTargetView>
       <TabList asChild>
         <MainTabBar blurTarget={blurTargetRef}>
+          {/* 홈을 가운데에 둔다: 택배 위치 · 방치자 | 홈 | 신고 · 채팅 */}
+          <TabTrigger name="zone" href="/zone" asChild>
+            <MainTabButton icon={mapXml} label="택배 위치" />
+          </TabTrigger>
+          <TabTrigger name="overdue" href="/overdue" asChild>
+            <MainTabButton icon={alertXml} label="방치자" />
+          </TabTrigger>
           <TabTrigger name="(home)" href="/" onPress={handleHomePress} asChild>
             <MainTabButton icon={homeXml} label="홈" />
           </TabTrigger>
-          {/* 숨길 탭도 TabTrigger 는 남겨 둔다 — 빼면 그 경로가 탭 라우트에서 빠진다. */}
-          <TabTrigger name="reports" href="/reports" style={!isStaff && styles.hiddenTab} asChild>
+          <TabTrigger name="reports" href="/reports" asChild>
             <MainTabButton icon={flagXml} label="신고" showDot={hasNewReports} />
           </TabTrigger>
-          <TabTrigger name="scan" href="/scan" style={!isStaff && styles.hiddenTab} asChild>
-            <MainTabButton icon={scanBarcodeXml} label="택배 스캔" />
-          </TabTrigger>
-          <TabTrigger name="qr" href="/qr" asChild>
-            <MainTabButton icon={qrXml} label="QR 코드" />
-          </TabTrigger>
           {/* 채팅 목록 → 채팅방은 탭 안의 스택(chats/_layout)이라 채팅방에서도 탭 바가 보인다. */}
-          <TabTrigger name="chats" href="/chats" style={!isStaff && styles.hiddenTab} asChild>
+          <TabTrigger name="chats" href="/chats" asChild>
             <MainTabButton
               icon={chatXml}
               label="채팅"
@@ -112,5 +108,4 @@ const styles = StyleSheet.create({
   // 화면 전체를 차지하고(탭 바는 그 위에 뜬다), 넘치는 내용은 각 화면의 ScrollView 가 스크롤한다.
   // TabSlot 기본값(flexShrink: 0)을 덮어쓰려면 flex 축약형이 아니라 개별 속성으로 줘야 한다.
   slot: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0 },
-  hiddenTab: { display: 'none' },
 });

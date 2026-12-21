@@ -1,7 +1,5 @@
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, Pressable, RefreshControl, View } from 'react-native';
-import { SvgXml } from 'react-native-svg';
+import { FlatList, RefreshControl, View } from 'react-native';
 
 import {
   type ListedParcel,
@@ -12,9 +10,6 @@ import {
   useListedParcels,
 } from '@/entities/parcel';
 import { useAssignedZones, useZoneAssignment } from '@/features/assign-parcel-zone';
-import { useIsStaffAdmin } from '@/features/auth';
-import { chevronRightXml } from '@/shared/assets/chevron-right';
-import { mapXml } from '@/shared/assets/map';
 import { useBottomScrollInset } from '@/shared/hooks';
 import {
   Badge,
@@ -29,7 +24,6 @@ import {
 } from '@/shared/ui';
 import { ArrivedParcelRow } from '@/widgets/arrived-parcel-row';
 
-import { DriverHome } from './driver-home';
 import { HomeHeader } from './home-header';
 
 type HomeTab = 'arrived' | 'pending' | 'claimed';
@@ -55,22 +49,12 @@ const EMPTY_MESSAGE: Record<HomeTab, string> = {
 type HomeRow =
   { kind: 'arrived'; parcel: StoredParcel } | { kind: 'pending' | 'claimed'; parcel: ListedParcel };
 
-/**
- * 관리자 홈. 택배기사 계정은 택배 현황을 볼 수 없어(서버 403) 안내만 보여 준다.
- * 계정 유형은 로그인 중에 바뀌지 않지만, 훅 순서가 섞이지 않게 화면을 컴포넌트로 나눈다.
- */
+/** 관리자(학생생활안전부) 홈 (시안 A3 도착 · A4 미도착 · A5 가져감). */
 export function HomePage() {
-  const isStaff = useIsStaffAdmin();
-  return isStaff ? <StaffHome /> : <DriverHome />;
-}
-
-/** 학생생활안전부 관리자 홈 (시안 A3 도착 · A4 미도착 · A5 가져감). */
-function StaffHome() {
   const styles = useStyles();
   const glass = useGlassHeader();
   const bottomInset = useBottomScrollInset();
-  const { colors, size } = useTheme();
-  const router = useRouter();
+  const { colors } = useTheme();
   const [tab, setTab] = useState<HomeTab>('arrived');
 
   const overviewQuery = useAdminParcelOverview();
@@ -169,29 +153,6 @@ function StaffHome() {
               stored={overview?.storedCount}
               pending={pendingQuery.parcels?.length}
               overdue={overview?.overdueCount}
-              footer={
-                <Pressable
-                  accessibilityRole="link"
-                  accessibilityLabel="약도, 방치자 보기"
-                  onPress={() => router.push('/zone')}
-                  hitSlop={12}
-                  style={({ pressed }) => [styles.zoneLink, pressed && styles.pressed]}
-                >
-                  <SvgXml
-                    xml={mapXml}
-                    width={size.iconXs}
-                    height={size.iconXs}
-                    color={colors.textSecondary}
-                  />
-                  <Typography color="textSecondary">약도, 방치자 보기</Typography>
-                  <SvgXml
-                    xml={chevronRightXml}
-                    width={size.iconXs}
-                    height={size.iconXs}
-                    color={colors.textSecondary}
-                  />
-                </Pressable>
-              }
             />
             {hasOtherError && (
               <Typography variant="caption" color="textDanger" accessibilityRole="alert">
@@ -217,7 +178,7 @@ function StaffHome() {
   );
 }
 
-const useStyles = makeStyles(({ colors, opacity, spacing }) => ({
+const useStyles = makeStyles(({ colors, spacing }) => ({
   screen: { flex: 1, backgroundColor: colors.bgApp },
   content: {
     gap: spacing.md,
@@ -226,13 +187,6 @@ const useStyles = makeStyles(({ colors, opacity, spacing }) => ({
     paddingHorizontal: spacing.xl,
   },
   listHeader: { gap: spacing.lg },
-  zoneLink: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: spacing.xsPlus,
-  },
-  pressed: { opacity: opacity.pressed },
   claimed: { alignItems: 'flex-end', gap: spacing.xs },
   empty: { paddingTop: spacing['4xl'], paddingBottom: spacing['2xl'] },
   flex: { flex: 1 },

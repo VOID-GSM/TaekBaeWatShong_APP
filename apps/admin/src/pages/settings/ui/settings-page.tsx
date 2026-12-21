@@ -136,7 +136,7 @@ export function SettingsPage() {
               </Typography>
             )}
           </View>
-          <Badge label={adminRoleLabel(user)} />
+          <Badge label={adminRoleLabel()} />
         </Card>
 
         <SettingsSection>

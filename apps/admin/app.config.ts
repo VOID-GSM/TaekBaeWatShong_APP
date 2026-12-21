@@ -69,7 +69,9 @@ const config: ExpoConfig = {
     adaptiveIcon: {
       foregroundImage: './assets/android-icon-foreground.png',
       monochromeImage: './assets/android-icon-monochrome.png',
-      backgroundColor: '#222226',
+      // 위에서 아래로 밝은 차콜 → 짙은 차콜 그라데이션. 학생 앱(크림)과 한눈에 구분되게 더 어둡게 둔다.
+      backgroundImage: './assets/android-icon-background.png',
+      backgroundColor: '#3A3A42',
     },
     predictiveBackGestureEnabled: false,
   },
@@ -78,15 +80,6 @@ const config: ExpoConfig = {
     'expo-router',
     // 앱에서 Face ID 인증을 쓰지 않으므로 기본 영문 Face ID 권한 문구를 넣지 않는다.
     ['expo-secure-store', { faceIDPermission: false }],
-    [
-      'expo-camera',
-      {
-        cameraPermission: '택배 송장의 QR·바코드를 스캔하기 위해 카메라 접근이 필요합니다.',
-        // 동영상 녹화를 안 하므로 쓰지 않는 마이크 권한 문구(기본 영문)가 Info.plist 에 들어가지 않게 뺀다.
-        microphonePermission: false,
-        recordAudioAndroid: false,
-      },
-    ],
     [
       'expo-splash-screen',
       {

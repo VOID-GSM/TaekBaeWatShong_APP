@@ -54,6 +54,8 @@ export const size = {
   tabBar: 62,
   /** 하단 탭 바에서 선택된 항목 뒤 원의 지름 */
   tabIndicator: 50,
+  /** 회수 탭의 내 수령 QR 이미지 (admin 의 기사 QR 과 같은 크기) */
+  qrCode: 200,
   /** 말풍선 옆 상대 아바타. 시안에 없는 요소 — 디자이너 확인 필요. */
   avatarBubble: 32,
   /** 채팅 헤더 아바타 */
@@ -86,20 +88,6 @@ export const size = {
   listRow: 56,
   /** 화면 상단 헤더(뒤로가기 + 제목) 높이. C9 스크린샷 추정 — 디자이너 확인 필요. */
   header: 56,
-  /**
-   * 회수 화면 운송장 바코드 카메라. 뷰파인더 높이, 바코드를 맞출 가로로 긴 사각형, 모서리 선 길이.
-   * 시안에 없는 요소 — 디자이너 확인 필요.
-   */
-  scanViewfinder: 300,
-  scanFrameWidth: 260,
-  scanFrameHeight: 120,
-  scanCorner: 24,
-  /** 회수 확인 카드(C8)의 체크 원 지름과 '회수 완료 처리' 버튼 높이 */
-  resultCheck: 48,
-  resultCheckGlyph: 26,
-  buttonResult: 52,
-  /** 회수 결과 안내 토스트 아이콘. 시안에 없는 요소 — 디자이너 확인 필요. */
-  claimToastIcon: 20,
   /** 최소 터치 영역 */
   touchTarget: 44,
   /** 방치 순위 숫자 원 */
@@ -122,8 +110,6 @@ export const opacity = { pressed: 0.85, disabled: 0.6 } as const;
 export const borderWidth = {
   thin: 1,
   thick: 2,
-  /** 바코드 카메라 사각형 모서리 선 */
-  scanCorner: 4,
 } as const;
 
 export const motion = { fast: 150, normal: 250, slow: 400 } as const;

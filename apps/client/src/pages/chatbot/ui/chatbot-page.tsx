@@ -3,7 +3,6 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
-  Platform,
   SectionList,
   type SectionListRenderItem,
   View,
@@ -263,6 +262,8 @@ export function ChatbotPage({ onBack, onOpenRoom }: ChatbotPageProps) {
         }
         ListFooterComponent={footer}
         onContentSizeChange={stickToBottom.onContentSizeChange}
+        // 키보드가 열려 목록이 줄어도 보던 마지막 메시지가 입력창 뒤로 숨지 않게 한다.
+        onLayout={stickToBottom.onLayout}
         onScrollEndDrag={stickToBottom.onScrollEnd}
         onMomentumScrollEnd={stickToBottom.onScrollEnd}
       />
@@ -282,7 +283,8 @@ export function ChatbotPage({ onBack, onOpenRoom }: ChatbotPageProps) {
       />
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        // Android 도 edge-to-edge 가 강제라 adjustResize 로 창이 줄지 않는다 — 두 플랫폼 모두 padding.
+        behavior="padding"
       >
         {renderBody()}
         {statusError !== null && (
