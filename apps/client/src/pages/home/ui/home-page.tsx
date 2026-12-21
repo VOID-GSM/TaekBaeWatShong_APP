@@ -1,6 +1,6 @@
 import { normalizeInvoiceNumber } from '@taekbae/utils';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { type ComponentRef, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
 import { useUnreadNotificationCount } from '@/entities/notification';
@@ -29,7 +29,16 @@ import {
   useTheme,
 } from '@/shared/ui';
 
-export function HomePage() {
+import { useFocusParcel } from '../model/use-focus-parcel';
+
+export interface HomePageProps {
+  /** 알림을 눌러 들어왔을 때 보여 줄 택배 id. 사용자용 택배 상세 화면이 없어 홈 목록에서 그 카드를 찾아 보여 준다. */
+  focusParcelId?: number;
+  /** `focusParcelId` 를 받았을 때 부른다. 라우트가 파라미터를 지워 같은 알림을 다시 처리하지 않게 한다. */
+  onFocusParcelHandled?: () => void;
+}
+
+export function HomePage({ focusParcelId, onFocusParcelHandled }: HomePageProps = {}) {
   const styles = useStyles();
   const glass = useGlassHeader();
   const bottomInset = useBottomScrollInset();
@@ -42,6 +51,14 @@ export function HomePage() {
   const myParcels = useMyParcels();
   const parcels = myParcels.parcels ? filterParcels(myParcels.parcels, filter) : [];
   const hasUnreadNotifications = useUnreadNotificationCount() > 0;
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const focus = useFocusParcel({
+    focusParcelId,
+    parcels: myParcels.parcels,
+    scrollRef,
+    onFocusStart: () => setFilter('latest'),
+    onFocusParcelHandled,
+  });
 
   // 분실 신고 화면은 운송장 번호(숫자만)로 내 택배를 찾는다.
   const openReportLost = (trackingNumber: string) =>
@@ -92,6 +109,8 @@ export function HomePage() {
   return (
     <GlassScreen style={styles.screen} glass={glass} header={header}>
       <ScrollView
+        ref={scrollRef}
+        onScrollBeginDrag={focus.stopAutoScroll}
         contentContainerStyle={[styles.content, glass.contentStyle, bottomInset.contentStyle]}
         scrollIndicatorInsets={bottomInset.scrollIndicatorInsets}
         showsVerticalScrollIndicator={false}
@@ -103,6 +122,27 @@ export function HomePage() {
           />
         }
       >
+        {focus.isMissing && (
+          <Card style={styles.missing} accessibilityRole="alert">
+            <View style={styles.flex}>
+              <Typography variant="bodyMStrong">알림의 택배를 찾을 수 없어요.</Typography>
+              <Typography variant="caption" color="textSecondary">
+                삭제됐거나 더 이상 내 택배 목록에 없어요.
+              </Typography>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="안내 닫기"
+              onPress={focus.dismissMissing}
+              hitSlop={12}
+            >
+              <Typography variant="bodyMStrong" color="textBrand">
+                닫기
+              </Typography>
+            </Pressable>
+          </Card>
+        )}
+
         {myParcels.summary && (
           <ParcelSummaryCard
             summary={myParcels.summary}
@@ -175,13 +215,18 @@ export function HomePage() {
           />
         ) : (
           parcels.map((parcel) => (
-            <ParcelCard
+            <View
               key={parcel.id}
-              parcel={parcel}
-              // 회수 탭으로 이동한다. 탭이라 push 로 쌓지 않는다.
-              onRetrieve={() => router.navigate('/pickup')}
-              onReportLost={() => openReportLost(parcel.trackingNumber)}
-            />
+              onLayout={(event) => focus.onCardLayout(parcel.id, event.nativeEvent.layout.y)}
+            >
+              <ParcelCard
+                parcel={parcel}
+                highlighted={parcel.id === focus.highlightedId}
+                // 회수 탭으로 이동한다. 탭이라 push 로 쌓지 않는다.
+                onRetrieve={() => router.navigate('/pickup')}
+                onReportLost={() => openReportLost(parcel.trackingNumber)}
+              />
+            </View>
           ))
         )}
       </ScrollView>
@@ -227,6 +272,7 @@ const useStyles = makeStyles(({ colors, opacity, size, spacing }) => ({
   filters: { gap: spacing.sm, paddingHorizontal: spacing.xl },
   // 캐릭터가 필터 칩에 붙어 보이지 않게 위를 띄운다.
   empty: { marginTop: spacing['4xl'] },
+  missing: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   status: { alignItems: 'center', justifyContent: 'center', minHeight: 120 },
   pressed: { opacity: opacity.pressed },
   flex: { flex: 1 },

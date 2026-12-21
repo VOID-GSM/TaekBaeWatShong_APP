@@ -17,6 +17,13 @@ jest.mock('@/entities/notification', () => ({
   useUnreadNotificationCount: jest.fn(() => 0),
 }));
 
+// 알림 택배가 목록에 없을 때 다시 받는 요청만 본다.
+const mockRefetchQueries = jest.fn(() => Promise.resolve());
+jest.mock('@tanstack/react-query', () => ({
+  ...jest.requireActual('@tanstack/react-query'),
+  useQueryClient: () => ({ refetchQueries: mockRefetchQueries }),
+}));
+
 jest.mock('expo-router', () => {
   const router = { push: jest.fn(), navigate: jest.fn() };
   return { useRouter: () => router, router };
@@ -79,6 +86,27 @@ describe('HomePage', () => {
     useAuthStore.setState({ error: null });
     jest.mocked(useMyParcels).mockReturnValue(parcelsResult());
     jest.mocked(useUnreadNotificationCount).mockReturnValue(0);
+    mockRefetchQueries.mockClear();
+  });
+
+  it('알림으로 들어온 택배가 목록에 있으면 다시 받지 않고 처리했다고 알린다', async () => {
+    const onHandled = jest.fn();
+    await render(<HomePage focusParcelId={2} onFocusParcelHandled={onHandled} />);
+
+    expect(onHandled).toHaveBeenCalled();
+    expect(screen.getByText('무선 이어폰')).toBeOnTheScreen();
+    expect(screen.queryByText('알림의 택배를 찾을 수 없어요.')).toBeNull();
+    expect(mockRefetchQueries).not.toHaveBeenCalled();
+  });
+
+  it('알림으로 들어온 택배가 목록에 없으면 한 번 다시 받고, 그래도 없으면 안내를 보여 준다', async () => {
+    await render(<HomePage focusParcelId={99} />);
+
+    expect(await screen.findByText('알림의 택배를 찾을 수 없어요.')).toBeOnTheScreen();
+    expect(mockRefetchQueries).toHaveBeenCalledTimes(1);
+
+    await fireEvent.press(screen.getByRole('button', { name: '안내 닫기' }));
+    expect(screen.queryByText('알림의 택배를 찾을 수 없어요.')).toBeNull();
   });
 
   it('서버에서 받은 내 택배와 요약을 보여준다', async () => {
