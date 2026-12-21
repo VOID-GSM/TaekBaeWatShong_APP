@@ -13,6 +13,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useAdminAuthStore } from '@/features/auth';
 
 import { HomePage } from '../home-page';
+import { VOID_TEAM_HOME_NOTICE } from '../void-team-home';
 
 const mockFetchParcelsByZone = jest.fn<Promise<ParcelZoneGroup[]>, []>();
 const mockFetchAllParcels = jest.fn<Promise<Parcel[]>, [AdminParcelListParams]>();
@@ -380,5 +381,26 @@ describe('관리자 HomePage', () => {
 
     expect(await screen.findByText('보관 중인 택배가 없어요.')).toBeOnTheScreen();
     expect(screen.getByLabelText('도착 0개')).toBeOnTheScreen();
+  });
+
+  it('VOID 팀 계정은 택배 현황 대신 안내만 보여 주고 택배 조회를 보내지 않는다', async () => {
+    useAdminAuthStore.setState({
+      user: {
+        id: 1,
+        email: 'teamvoid@example.com',
+        name: 'VOID',
+        role: 'ADMIN',
+        adminType: 'STAFF',
+        voidTeam: true,
+      },
+    });
+    await renderPage();
+
+    expect(await screen.findByText(VOID_TEAM_HOME_NOTICE)).toBeOnTheScreen();
+    expect(screen.getByText('VOID 팀')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: '설정' })).toBeOnTheScreen();
+    expect(screen.queryByTestId('admin-home-list')).toBeNull();
+    expect(mockFetchParcelsByZone).not.toHaveBeenCalled();
+    expect(mockFetchAllParcels).not.toHaveBeenCalled();
   });
 });

@@ -4,7 +4,12 @@ import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { adminRoleLabel } from '@/entities/user';
-import { logoutAdmin, useAdminAuthStore, useWithdrawAccount } from '@/features/auth';
+import {
+  logoutAdmin,
+  useAdminAuthStore,
+  useCanIssueAdminInviteCode,
+  useWithdrawAccount,
+} from '@/features/auth';
 import { SUPPORT_EMAIL } from '@/shared/constants';
 import { useBottomScrollInset, useGoBack } from '@/shared/hooks';
 import { confirmAsync, getAppVersion, openMail } from '@/shared/lib';
@@ -32,6 +37,7 @@ export function SettingsPage() {
   const goBack = useGoBack();
   const bottomInset = useBottomScrollInset();
   const user = useAdminAuthStore((state) => state.user);
+  const canIssueInviteCode = useCanIssueAdminInviteCode();
   const authError = useAdminAuthStore((state) => state.error);
   const withdrawal = useWithdrawAccount();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -136,18 +142,20 @@ export function SettingsPage() {
               </Typography>
             )}
           </View>
-          <Badge label={adminRoleLabel()} />
+          <Badge label={adminRoleLabel(user)} />
         </Card>
 
-        <SettingsSection>
-          <ListRow
-            title="관리자 초대"
-            // 서버는 첫 관리자만 발급을 허용하지만 앱은 첫 관리자인지 알 수 없어, 메뉴는 모두에게 보이고 문구로 알린다.
-            showChevron
-            accessibilityRole="link"
-            onPress={() => router.push('/admin-invite')}
-          />
-        </SettingsSection>
+        {/* 서버는 첫 관리자 계정만 발급을 허용한다. 서버가 발급 가능 여부를 보내지 않으면(구버전) 메뉴를 보여 주고 문구로 알린다. */}
+        {canIssueInviteCode && (
+          <SettingsSection>
+            <ListRow
+              title="관리자 초대"
+              showChevron
+              accessibilityRole="link"
+              onPress={() => router.push('/admin-invite')}
+            />
+          </SettingsSection>
+        )}
 
         <SettingsSection title="지원">
           <ListRow
