@@ -9,6 +9,7 @@ import {
   loginAdmin,
   logoutAdmin,
   readAdminAccessToken,
+  STAFF_ONLY_LOGIN_MESSAGE,
   withdrawAdmin,
 } from '../auth';
 import { useAdminAuthStore } from '../auth-store';
@@ -130,7 +131,7 @@ describe('admin sign-up and login', () => {
     'opens the admin %s login and stores the ADMIN session',
     async (provider) => {
       const token = createJwt(EXPIRES_AT_SECONDS);
-      const user = { id: 7, email: 'driver@example.test', name: '택배기사', role: 'ADMIN' };
+      const user = { id: 7, email: 'staff@example.test', name: '김선생', role: 'ADMIN' };
       mockCallback('code=one-time-code');
       fetchMock
         .mockResolvedValueOnce(jsonResponse({ token }))
@@ -232,6 +233,52 @@ describe('admin sign-up and login', () => {
 
     await expect(loginAdmin('datagsm')).rejects.toThrow('관리자 계정으로만');
     expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
+  });
+
+  it.each(['DRIVER', 'KIOSK', null])(
+    '학생생활안전부가 아닌 관리자(%s)는 로그인을 막고 세션을 저장하지 않는다',
+    async (adminType) => {
+      mockCallback('code=one-time-code');
+      fetchMock
+        .mockResolvedValueOnce(jsonResponse({ token: createJwt(EXPIRES_AT_SECONDS) }))
+        .mockResolvedValueOnce(
+          jsonResponse({
+            id: 2,
+            email: 'driver@example.test',
+            name: '김기사',
+            role: 'ADMIN',
+            adminType,
+          }),
+        );
+
+      await expect(loginAdmin('datagsm')).rejects.toThrow(STAFF_ONLY_LOGIN_MESSAGE);
+      expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
+      expect(useAdminAuthStore.getState()).toMatchObject({
+        user: null,
+        error: STAFF_ONLY_LOGIN_MESSAGE,
+      });
+    },
+  );
+
+  it('저장된 택배기사 세션은 복원하지 않고 지운다', async () => {
+    jest.mocked(SecureStore.getItemAsync).mockResolvedValue(
+      JSON.stringify({
+        accessToken: 'token',
+        expiresAt: Date.now() + 60_000,
+        user: {
+          id: 2,
+          email: 'driver@example.test',
+          name: '김기사',
+          role: 'ADMIN',
+          adminType: 'DRIVER',
+        },
+      }),
+    );
+
+    await initializeAdminAuthSession();
+
+    expect(useAdminAuthStore.getState()).toMatchObject({ status: 'unauthenticated', user: null });
+    expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith(SESSION_KEY);
   });
 
   it('returns false when the user cancels', async () => {
@@ -337,19 +384,35 @@ describe('admin sign-up and login', () => {
       expiresAt: Date.now() + 60_000,
       user: { id: 1, email: 'driver@example.test', name: '김기사', role: 'ADMIN' },
     };
-    const refreshedUser = { ...stored.user, adminType: 'DRIVER' };
+    const refreshedUser = { ...stored.user, adminType: 'STAFF' };
     jest.mocked(SecureStore.getItemAsync).mockResolvedValue(JSON.stringify(stored));
     fetchMock.mockResolvedValueOnce(jsonResponse(refreshedUser));
 
     await initializeAdminAuthSession();
 
-    await waitForCondition(() => useAdminAuthStore.getState().user?.adminType === 'DRIVER');
+    await waitForCondition(() => useAdminAuthStore.getState().user?.adminType === 'STAFF');
     expect(fetchMock.mock.calls[0]?.[0]).toBe('https://api.example.test/api/users/me');
     expect(SecureStore.setItemAsync).toHaveBeenCalledWith(
       SESSION_KEY,
       JSON.stringify({ ...stored, user: refreshedUser }),
     );
     await logoutAdmin();
+  });
+
+  it('예전 세션을 다시 받아 보니 학생생활안전부가 아니면 로그아웃시킨다', async () => {
+    const stored = {
+      accessToken: 'token',
+      expiresAt: Date.now() + 60_000,
+      user: { id: 2, email: 'driver@example.test', name: '김기사', role: 'ADMIN' },
+    };
+    jest.mocked(SecureStore.getItemAsync).mockResolvedValue(JSON.stringify(stored));
+    fetchMock.mockResolvedValueOnce(jsonResponse({ ...stored.user, adminType: 'DRIVER' }));
+
+    await initializeAdminAuthSession();
+
+    await waitForCondition(() => useAdminAuthStore.getState().status === 'unauthenticated');
+    expect(useAdminAuthStore.getState().user).toBeNull();
+    expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith(SESSION_KEY);
   });
 
   it('관리자 유형이 있는 세션은 사용자 정보를 다시 받지 않는다', async () => {
