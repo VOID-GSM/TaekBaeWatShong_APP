@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 /**
  * `POST /qr` 요청. 호출할 때마다 새 QR 토큰이 만들어진다.
- * 학생 수령 QR 은 `driverName` 에 학생 이름, `deliveryCompany` 에 역할(학생·선생님)을 넣는다 — 백엔드 반영 시 확정.
+ * 학생 수령 QR 은 `driverName` 에 학생 이름, `deliveryCompany` 에 역할(학생·선생님)을 넣는다 (서버에 정해진 값이 없어 앱이 정함).
  */
 export interface DriverQrCreateRequest {
   driverName: string;

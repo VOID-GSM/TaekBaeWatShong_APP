@@ -9,7 +9,7 @@ import type { useEffect as ReactUseEffect } from 'react';
 
 import { useAuthStore } from '@/features/auth';
 
-import { ParcelPickupPage } from '../parcel-pickup-page';
+import { ParcelPickupPage, TEACHER_QR_NOTICE } from '../parcel-pickup-page';
 
 /** `GET /parcel/me` 대신 불리는 요청 */
 const mockFetchMine = jest.fn<Promise<Parcel[]>, [MyParcelListParams]>();
@@ -149,6 +149,19 @@ describe('ParcelPickupPage', () => {
       expect(screen.getByRole('button', ISSUE)).toBeOnTheScreen();
       expect(await AsyncStorage.getItem(`pickup-qr/${USER_ID}`)).toBeNull();
     });
+  });
+
+  it('선생님 계정은 QR 을 발급할 수 없어 발급 버튼 대신 안내한다', async () => {
+    useAuthStore.setState({
+      status: 'authenticated',
+      user: { id: USER_ID, email: 't@gsm.hs.kr', name: '박선생', role: 'TEACHER' },
+      error: null,
+    });
+    await renderPage();
+
+    expect(await screen.findByText(TEACHER_QR_NOTICE)).toBeOnTheScreen();
+    expect(screen.queryByRole('button', ISSUE)).not.toBeOnTheScreen();
+    expect(mockCreateQr).not.toHaveBeenCalled();
   });
 
   it('오늘 회수한 택배만 최근 회수 순으로 보여준다', async () => {

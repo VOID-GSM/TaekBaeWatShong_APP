@@ -44,8 +44,13 @@ export function ParcelPickupPage() {
 
   const header = (
     <View style={styles.header}>
-      {user && (
+      {/* 서버가 QR 발급(`POST /qr`)을 학생에게만 열어 선생님은 403 이다 — 발급 버튼 대신 안내한다. */}
+      {user?.role === 'STUDENT' ? (
         <PickupQrPanel userId={user.id} name={user.name} roleLabel={USER_ROLE_LABEL[user.role]} />
+      ) : (
+        <Typography color="textSecondary" align="center" style={styles.notice}>
+          {TEACHER_QR_NOTICE}
+        </Typography>
       )}
       <View style={styles.sectionHeader}>
         <Typography variant="sectionTitle" accessibilityRole="header" style={styles.flex}>
@@ -98,6 +103,9 @@ export function ParcelPickupPage() {
   );
 }
 
+/** 선생님 계정 안내. QR 은 학생 계정만 발급할 수 있다. */
+export const TEACHER_QR_NOTICE = '택배 수령 QR은 학생 계정만 발급할 수 있어요.';
+
 /** 스캐너에서 회수하면 목록에 올라오기까지 걸리는 최대 시간 */
 const RECENT_POLL_INTERVAL_MS = 5000;
 
@@ -119,5 +127,6 @@ const useStyles = makeStyles(({ colors, spacing }) => ({
   header: { gap: spacing['2xl'], paddingBottom: spacing.xs },
   sectionHeader: { flexDirection: 'row', alignItems: 'center' },
   status: { paddingVertical: spacing['2xl'], gap: spacing.sm },
+  notice: { paddingVertical: spacing.lg },
   flex: { flex: 1 },
 }));
