@@ -42,7 +42,7 @@ export function HomePage({ focusParcelId, onFocusParcelHandled }: HomePageProps 
   const styles = useStyles();
   const glass = useGlassHeader();
   const bottomInset = useBottomScrollInset();
-  const { colors, size } = useTheme();
+  const { colors, size, spacing } = useTheme();
   const userName = useAuthStore((state) => state.user?.name);
   const userRole = useAuthStore((state) => state.user?.role);
   const error = useAuthStore((state) => state.error);
@@ -56,6 +56,7 @@ export function HomePage({ focusParcelId, onFocusParcelHandled }: HomePageProps 
     focusParcelId,
     parcels: myParcels.parcels,
     scrollRef,
+    topInset: glass.height + spacing.md,
     onFocusStart: () => setFilter('latest'),
     onFocusParcelHandled,
   });
@@ -180,7 +181,10 @@ export function HomePage({ focusParcelId, onFocusParcelHandled }: HomePageProps 
                 key={option.value}
                 label={option.label}
                 selected={filter === option.value}
-                onPress={() => setFilter(option.value)}
+                onPress={() => {
+                  setFilter(option.value);
+                  focus.clearHighlight();
+                }}
               />
             ))}
           </ScrollView>
