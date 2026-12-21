@@ -12,7 +12,6 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { useAdminAuthStore } from '@/features/auth';
 
-import { DRIVER_HOME_NOTICE } from '../driver-home';
 import { HomePage } from '../home-page';
 
 const mockFetchParcelsByZone = jest.fn<Promise<ParcelZoneGroup[]>, []>();
@@ -235,11 +234,11 @@ describe('관리자 HomePage', () => {
     expect(screen.getByText('D-3 삭제')).toBeOnTheScreen();
   });
 
-  it('"약도, 방치자 보기"를 누르면 구역·방치자 화면으로 이동한다', async () => {
+  it('약도, 방치자 보기 링크는 보여주지 않는다 (하단 탭으로 옮김)', async () => {
     await renderPage();
-    await fireEvent.press(screen.getByRole('link', { name: '약도, 방치자 보기' }));
+    expect(await screen.findByTestId('admin-home-list')).toBeOnTheScreen();
 
-    expect(router.push).toHaveBeenCalledWith('/zone');
+    expect(screen.queryByRole('link', { name: '약도, 방치자 보기' })).not.toBeOnTheScreen();
   });
 
   it('알림 버튼을 누르면 알림 화면으로 이동하고, 안 읽은 알림이 있으면 점을 보여준다', async () => {
@@ -381,26 +380,5 @@ describe('관리자 HomePage', () => {
 
     expect(await screen.findByText('보관 중인 택배가 없어요.')).toBeOnTheScreen();
     expect(screen.getByLabelText('도착 0개')).toBeOnTheScreen();
-  });
-
-  it('택배기사 계정은 택배 현황 대신 QR 안내만 보여 주고 택배 조회를 보내지 않는다', async () => {
-    useAdminAuthStore.setState({
-      user: {
-        id: 2,
-        email: 'driver@example.com',
-        name: '김기사',
-        role: 'ADMIN',
-        adminType: 'DRIVER',
-      },
-    });
-    await renderPage();
-
-    expect(await screen.findByText(DRIVER_HOME_NOTICE)).toBeOnTheScreen();
-    expect(screen.getByText('김기사')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: '설정' })).toBeOnTheScreen();
-    expect(screen.queryByText('약도, 방치자 보기')).toBeNull();
-    expect(screen.queryByTestId('admin-home-list')).toBeNull();
-    expect(mockFetchParcelsByZone).not.toHaveBeenCalled();
-    expect(mockFetchAllParcels).not.toHaveBeenCalled();
   });
 });

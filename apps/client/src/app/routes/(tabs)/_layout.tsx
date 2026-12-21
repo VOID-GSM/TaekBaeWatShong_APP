@@ -7,18 +7,15 @@ import { type ComponentRef, useCallback, useMemo, useRef } from 'react';
 import { StyleSheet, type View } from 'react-native';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useUnreadNotificationCount } from '@/entities/notification';
 import { IncomingChatBanner, useIncomingChatAlert } from '@/features/incoming-chat-alert';
 import { usePushNotificationHandling } from '@/features/push-notification';
-import { bellXml } from '@/shared/assets/bell';
 import { chatXml } from '@/shared/assets/chat';
 import { homeXml } from '@/shared/assets/home';
 import { packagePlusXml } from '@/shared/assets/package-plus';
-import { scanBarcodeXml } from '@/shared/assets/scan-barcode';
+import { qrXml } from '@/shared/assets/qr';
 import { MainTabBar, MainTabButton, useMainTabBarInset } from '@/widgets/main-tab-bar';
 
 export default function TabsLayout() {
-  const hasUnreadNotifications = useUnreadNotificationCount() > 0;
   const router = useRouter();
   // 채팅 목록 화면과 같은 쿼리. 채팅 푸시가 없어, 다른 탭에 있어도 관리자 답장을 알 수 있게 폴링한다 (admin 과 동일).
   const { data: chatRooms } = useQuery({
@@ -35,7 +32,7 @@ export default function TabsLayout() {
   );
 
   // 탭 레이아웃은 로그인한 동안만 마운트된다. 그래서 로그인 전에 누른 알림은 로그인한 뒤 이동한다.
-  // 사용자용 택배 화면이 없어 누른 알림은 알림 탭으로 보낸다.
+  // 사용자용 택배 화면이 없어 누른 알림은 알림 화면으로 보낸다. 알림 화면은 탭 밖 스택 화면이라 홈 위에 쌓인다.
   const openNotifications = useCallback(() => router.navigate('/notifications'), [router]);
   usePushNotificationHandling(openNotifications);
 
@@ -65,10 +62,7 @@ export default function TabsLayout() {
             <MainTabButton icon={packagePlusXml} label="택배 등록" />
           </TabTrigger>
           <TabTrigger name="pickup" href="/pickup" asChild>
-            <MainTabButton icon={scanBarcodeXml} label="택배 회수" />
-          </TabTrigger>
-          <TabTrigger name="notifications" href="/notifications" asChild>
-            <MainTabButton icon={bellXml} label="알림" showDot={hasUnreadNotifications} />
+            <MainTabButton icon={qrXml} label="택배 회수" />
           </TabTrigger>
           {/* 채팅 목록 → 채팅방을 탭 안 스택으로 둔다. 시안(C11)에서 채팅방에도 탭 바가 보인다. */}
           <TabTrigger name="chat" href="/chat" asChild>

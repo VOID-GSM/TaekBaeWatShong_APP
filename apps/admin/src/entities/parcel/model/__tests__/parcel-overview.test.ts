@@ -135,7 +135,7 @@ describe('toAdminParcelOverview', () => {
     expect(overview).toMatchObject({ storedCount: 5, overdueCount: 2 });
   });
 
-  it('보관 중 전체는 최근 도착순, 방치 순위는 오래된 순 3개로 만든다', () => {
+  it('보관 중 전체는 최근 도착순, 방치 목록은 오래된 순으로 만든다', () => {
     const overview = toOverview(
       allZones({
         A: [
@@ -154,7 +154,7 @@ describe('toAdminParcelOverview', () => {
     );
 
     expect(overview.stored.map((p) => p.id)).toEqual([2, 4, 1, 5, 3, 6]);
-    expect(overview.overdueTop.map((p) => p.id)).toEqual([3, 5, 1]);
+    expect(overview.overdue.map((p) => p.id)).toEqual([3, 5, 1, 4]);
   });
 
   it('개수는 서버 count 를 따른다', () => {

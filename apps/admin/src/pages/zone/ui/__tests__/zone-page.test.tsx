@@ -113,15 +113,6 @@ describe('ZonePage', () => {
     expect(screen.getByLabelText('F구역 보관 중 0개')).toBeOnTheScreen();
   });
 
-  it('방치자를 오래된 순으로 보여준다', async () => {
-    await renderPage();
-
-    expect(await screen.findByText('겨울 패딩 · C구역')).toBeOnTheScreen();
-    expect(screen.getByText('문제집 · 구역 미배정')).toBeOnTheScreen();
-    const names = screen.getAllByText(/^(박서연|김민준|이도윤|최서준)$/);
-    expect(names.map((node) => node.props.children)).toEqual(['박서연', '김민준', '이도윤']);
-  });
-
   it('구역 미배정 택배를 보여주고, 구역을 배정하면 목록을 다시 받기 전에도 뺀다', async () => {
     mockAssignParcelZone.mockResolvedValueOnce({
       id: 4,
@@ -159,21 +150,11 @@ describe('ZonePage', () => {
     expect(screen.getByText('구역 미배정 택배 1개')).toBeOnTheScreen();
   });
 
-  it('뒤로가기를 누르면 이전 화면으로, 이전 화면이 없으면 홈으로 간다', async () => {
+  it('탭 화면이라 뒤로가기 버튼이 없다', async () => {
     await renderPage();
-    await fireEvent.press(screen.getByRole('button', { name: '뒤로가기' }));
-    expect(router.back).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText('총 3개')).toBeOnTheScreen();
 
-    router.canGoBack.mockReturnValueOnce(false);
-    await fireEvent.press(screen.getByRole('button', { name: '뒤로가기' }));
-    expect(router.replace).toHaveBeenCalledWith('/');
-  });
-
-  it('방치된 택배가 없으면 안내를 보여준다', async () => {
-    mockFetchParcelsByZone.mockResolvedValue([]);
-    await renderPage();
-
-    expect(await screen.findByText('방치된 택배가 없어요.')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: '뒤로가기' })).not.toBeOnTheScreen();
   });
 
   it('불러오지 못하면 에러를 보여주고 다시 시도할 수 있다', async () => {

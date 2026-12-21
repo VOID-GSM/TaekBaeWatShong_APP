@@ -51,8 +51,6 @@ export const lightColors = {
   bgSubtle: palette.gray25,
   bgNeutralSoft: palette.gray100,
   bgDark: palette.ink800,
-  /** 바코드 카메라 뷰파인더. 카메라가 뜨기 전·권한 안내일 때 보인다. */
-  bgScanner: palette.ink900,
   /** 바텀시트 뒤 화면을 어둡게 덮는 색. 시안에 없어 임의로 정했다. */
   bgScrim: palette.ink900Scrim,
   /** 단색 브랜드 면 (내 말풍선·전송 버튼·안 읽음 배지) */
@@ -88,8 +86,6 @@ export const lightColors = {
   borderBrand: palette.orange300,
   borderDanger: palette.red600,
   borderFocus: palette.orange600,
-  /** 카메라 화면 위 바코드 사각형 모서리 */
-  borderScanFrame: palette.white,
 
   iconStrong: palette.ink800,
   iconDefault: palette.gray600,
