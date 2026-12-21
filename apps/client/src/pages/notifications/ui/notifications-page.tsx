@@ -1,4 +1,4 @@
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
@@ -27,16 +27,15 @@ import {
   useTheme,
 } from '@/shared/ui';
 
-export interface NotificationsPageProps {
-  /** 사용자용 택배 화면이 생기면 연결한다. 없으면 누른 알림을 읽음 처리만 한다. */
-  onOpenParcel?: (parcelId: number) => void;
-}
-
-/** 택배 상태 알림 목록. 시안이 없어 기존 토큰·컴포넌트로 구성했다 — 디자인 미대조. */
-export function NotificationsPage({ onOpenParcel }: NotificationsPageProps) {
+/**
+ * 택배 상태 알림 목록. 시안이 없어 기존 토큰·컴포넌트로 구성했다 — 디자인 미대조.
+ * 알림을 누르면 읽음 처리하고, 사용자용 택배 상세 화면이 없어 홈 목록에서 그 택배를 찾아 보여 준다.
+ */
+export function NotificationsPage() {
   const styles = useStyles();
   const glass = useGlassHeader();
   const goBack = useGoBack();
+  const router = useRouter();
   const bottomInset = useBottomScrollInset();
   const { colors } = useTheme();
   const {
@@ -61,21 +60,14 @@ export function NotificationsPage({ onOpenParcel }: NotificationsPageProps) {
   const onPressItem = useCallback(
     (notification: ParcelNotification) => {
       readNotification(notification);
-      onOpenParcel?.(notification.parcelId);
+      router.navigate({ pathname: '/', params: { parcelId: String(notification.parcelId) } });
     },
-    [readNotification, onOpenParcel],
+    [readNotification, router],
   );
 
-  // 택배 화면이 연결되지 않았으면 읽은 알림은 눌러도 할 일이 없어 버튼으로 만들지 않는다.
   const renderItem = useCallback<ListRenderItem<ParcelNotification>>(
-    ({ item }) => (
-      <NotificationItem
-        notification={item}
-        now={now}
-        onPress={onOpenParcel || !item.isRead ? onPressItem : undefined}
-      />
-    ),
-    [now, onOpenParcel, onPressItem],
+    ({ item }) => <NotificationItem notification={item} now={now} onPress={onPressItem} />,
+    [now, onPressItem],
   );
 
   const renderBody = () => {

@@ -1,3 +1,4 @@
+export type { PushNotificationData } from './model/push-data';
 export {
   configureForegroundNotifications,
   usePushNotificationHandling,

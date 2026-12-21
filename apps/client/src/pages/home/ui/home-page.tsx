@@ -1,6 +1,6 @@
 import { normalizeInvoiceNumber } from '@taekbae/utils';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { type ComponentRef, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
 import { useUnreadNotificationCount } from '@/entities/notification';
@@ -29,11 +29,14 @@ import {
   useTheme,
 } from '@/shared/ui';
 
+import { useFocusParcel } from '../model/use-focus-parcel';
+import { useFocusParcelParam } from '../model/use-focus-parcel-param';
+
 export function HomePage() {
   const styles = useStyles();
   const glass = useGlassHeader();
   const bottomInset = useBottomScrollInset();
-  const { colors, size } = useTheme();
+  const { colors, size, spacing } = useTheme();
   const userName = useAuthStore((state) => state.user?.name);
   const userRole = useAuthStore((state) => state.user?.role);
   const error = useAuthStore((state) => state.error);
@@ -42,6 +45,17 @@ export function HomePage() {
   const myParcels = useMyParcels();
   const parcels = myParcels.parcels ? filterParcels(myParcels.parcels, filter) : [];
   const hasUnreadNotifications = useUnreadNotificationCount() > 0;
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  // 사용자용 택배 상세 화면이 없어, 알림으로 들어온 택배는 홈 목록에서 찾아 보여 준다.
+  const focusParam = useFocusParcelParam();
+  const focus = useFocusParcel({
+    focusParcelId: focusParam.focusParcelId,
+    parcels: myParcels.parcels,
+    scrollRef,
+    topInset: glass.height + spacing.md,
+    onFocusStart: () => setFilter('latest'),
+    onFocusParcelHandled: focusParam.clear,
+  });
 
   // 분실 신고 화면은 운송장 번호(숫자만)로 내 택배를 찾는다.
   const openReportLost = (trackingNumber: string) =>
@@ -92,6 +106,8 @@ export function HomePage() {
   return (
     <GlassScreen style={styles.screen} glass={glass} header={header}>
       <ScrollView
+        ref={scrollRef}
+        onScrollBeginDrag={focus.stopAutoScroll}
         contentContainerStyle={[styles.content, glass.contentStyle, bottomInset.contentStyle]}
         scrollIndicatorInsets={bottomInset.scrollIndicatorInsets}
         showsVerticalScrollIndicator={false}
@@ -103,6 +119,27 @@ export function HomePage() {
           />
         }
       >
+        {focus.isMissing && (
+          <Card style={styles.missing} accessibilityRole="alert">
+            <View style={styles.flex}>
+              <Typography variant="bodyMStrong">알림의 택배를 찾을 수 없어요.</Typography>
+              <Typography variant="caption" color="textSecondary">
+                삭제됐거나 더 이상 내 택배 목록에 없어요.
+              </Typography>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="안내 닫기"
+              onPress={focus.dismissMissing}
+              hitSlop={12}
+            >
+              <Typography variant="bodyMStrong" color="textBrand">
+                닫기
+              </Typography>
+            </Pressable>
+          </Card>
+        )}
+
         {myParcels.summary && (
           <ParcelSummaryCard
             summary={myParcels.summary}
@@ -140,7 +177,10 @@ export function HomePage() {
                 key={option.value}
                 label={option.label}
                 selected={filter === option.value}
-                onPress={() => setFilter(option.value)}
+                onPress={() => {
+                  setFilter(option.value);
+                  focus.clearHighlight();
+                }}
               />
             ))}
           </ScrollView>
@@ -175,13 +215,18 @@ export function HomePage() {
           />
         ) : (
           parcels.map((parcel) => (
-            <ParcelCard
+            <View
               key={parcel.id}
-              parcel={parcel}
-              // 회수 탭으로 이동한다. 탭이라 push 로 쌓지 않는다.
-              onRetrieve={() => router.navigate('/pickup')}
-              onReportLost={() => openReportLost(parcel.trackingNumber)}
-            />
+              onLayout={(event) => focus.onCardLayout(parcel.id, event.nativeEvent.layout.y)}
+            >
+              <ParcelCard
+                parcel={parcel}
+                highlighted={parcel.id === focus.highlightedId}
+                // 회수 탭으로 이동한다. 탭이라 push 로 쌓지 않는다.
+                onRetrieve={() => router.navigate('/pickup')}
+                onReportLost={() => openReportLost(parcel.trackingNumber)}
+              />
+            </View>
           ))
         )}
       </ScrollView>
@@ -227,6 +272,7 @@ const useStyles = makeStyles(({ colors, opacity, size, spacing }) => ({
   filters: { gap: spacing.sm, paddingHorizontal: spacing.xl },
   // 캐릭터가 필터 칩에 붙어 보이지 않게 위를 띄운다.
   empty: { marginTop: spacing['4xl'] },
+  missing: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   status: { alignItems: 'center', justifyContent: 'center', minHeight: 120 },
   pressed: { opacity: opacity.pressed },
   flex: { flex: 1 },

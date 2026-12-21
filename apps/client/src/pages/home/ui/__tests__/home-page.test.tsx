@@ -17,9 +17,17 @@ jest.mock('@/entities/notification', () => ({
   useUnreadNotificationCount: jest.fn(() => 0),
 }));
 
+// 알림 택배가 목록에 없을 때 다시 받는 요청만 본다.
+const mockRefetchQueries = jest.fn(() => Promise.resolve());
+jest.mock('@tanstack/react-query', () => ({
+  ...jest.requireActual('@tanstack/react-query'),
+  useQueryClient: () => ({ refetchQueries: mockRefetchQueries }),
+}));
+
 jest.mock('expo-router', () => {
-  const router = { push: jest.fn(), navigate: jest.fn() };
-  return { useRouter: () => router, router };
+  const router = { push: jest.fn(), navigate: jest.fn(), setParams: jest.fn() };
+  const params: { parcelId?: string } = {};
+  return { useRouter: () => router, useLocalSearchParams: () => params, router, params };
 });
 
 jest.mock('react-native-safe-area-context', () => {
@@ -30,8 +38,9 @@ jest.mock('react-native-safe-area-context', () => {
   };
 });
 
-const { router } = jest.requireMock<{
-  router: { push: jest.Mock; navigate: jest.Mock };
+const { router, params } = jest.requireMock<{
+  router: { push: jest.Mock; navigate: jest.Mock; setParams: jest.Mock };
+  params: { parcelId?: string };
 }>('expo-router');
 
 // 캐시가 없는 첫 실행에서는 첫 렌더가 RN 모듈을 지연 로드하느라 기본 5초를 넘길 수 있다.
@@ -79,6 +88,30 @@ describe('HomePage', () => {
     useAuthStore.setState({ error: null });
     jest.mocked(useMyParcels).mockReturnValue(parcelsResult());
     jest.mocked(useUnreadNotificationCount).mockReturnValue(0);
+    mockRefetchQueries.mockClear();
+    router.setParams.mockClear();
+    delete params.parcelId;
+  });
+
+  it('알림으로 들어온 택배가 목록에 있으면 다시 받지 않고 경로 파라미터를 지운다', async () => {
+    params.parcelId = '2';
+    await render(<HomePage />);
+
+    expect(router.setParams).toHaveBeenCalledWith({ parcelId: undefined });
+    expect(screen.getByText('무선 이어폰')).toBeOnTheScreen();
+    expect(screen.queryByText('알림의 택배를 찾을 수 없어요.')).toBeNull();
+    expect(mockRefetchQueries).not.toHaveBeenCalled();
+  });
+
+  it('알림으로 들어온 택배가 목록에 없으면 한 번 다시 받고, 그래도 없으면 안내를 보여 준다', async () => {
+    params.parcelId = '99';
+    await render(<HomePage />);
+
+    expect(await screen.findByText('알림의 택배를 찾을 수 없어요.')).toBeOnTheScreen();
+    expect(mockRefetchQueries).toHaveBeenCalledTimes(1);
+
+    await fireEvent.press(screen.getByRole('button', { name: '안내 닫기' }));
+    expect(screen.queryByText('알림의 택배를 찾을 수 없어요.')).toBeNull();
   });
 
   it('서버에서 받은 내 택배와 요약을 보여준다', async () => {
