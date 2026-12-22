@@ -3,6 +3,8 @@ import Constants from 'expo-constants';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 
+import { toLoginErrorMessage } from '../model/login-error';
+
 export const OAUTH_REDIRECT_PATH = 'oauth2/redirect';
 
 const PRODUCTION_SCHEME = 'taekbaewatshong';
@@ -24,10 +26,15 @@ export async function requestDataGsmAuthCode(): Promise<string | null> {
     return null;
   }
 
-  const { code, error } = Linking.parse(result.url).queryParams ?? {};
+  const { code, error, errorCode } = Linking.parse(result.url).queryParams ?? {};
 
-  if (typeof error === 'string' && error) {
-    throw new AuthError(error);
+  if ((typeof error === 'string' && error) || (typeof errorCode === 'string' && errorCode)) {
+    throw new AuthError(
+      toLoginErrorMessage({
+        error: typeof error === 'string' ? error : undefined,
+        errorCode: typeof errorCode === 'string' ? errorCode : undefined,
+      }),
+    );
   }
 
   if (typeof code !== 'string' || !code) {

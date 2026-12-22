@@ -1,4 +1,4 @@
-import { toAdminLoginErrorMessage } from '../login-error';
+import { DEFAULT_ADMIN_LOGIN_ERROR_MESSAGE, toAdminLoginErrorMessage } from '../login-error';
 
 describe('toAdminLoginErrorMessage', () => {
   it.each([
@@ -18,8 +18,8 @@ describe('toAdminLoginErrorMessage', () => {
       '이메일로 가입한 계정은 소셜 로그인으로 관리자 등록을 할 수 없습니다. 이메일 관리자 가입에서 초대 코드를 입력해주세요',
       '이메일로 가입한 계정은 소셜 로그인으로 관리자 등록을 할 수 없어요. 다른 계정으로 시도해 주세요.',
     ],
-  ])('서버 문구 %j 를 앱 문구로 바꾼다', (server, app) => {
-    expect(toAdminLoginErrorMessage(server)).toBe(app);
+  ])('서버 문구 %j 를 앱 문구로 바꾼다', (error, app) => {
+    expect(toAdminLoginErrorMessage({ error })).toBe(app);
   });
 
   it.each([
@@ -27,32 +27,63 @@ describe('toAdminLoginErrorMessage', () => {
     ['  관리자 계정이 아닙니다  ', '관리자로 등록되지 않은 계정이에요'],
     ['초대 코드 형식이 올바르지 않습니다', '초대 코드 형식이 맞지 않아요'],
     [' 초대 코드 형식이 올바르지 않습니다. ', '초대 코드 형식이 맞지 않아요'],
-    [
-      '이메일로 가입한 계정은 소셜 로그인으로 관리자 등록을 할 수 없습니다. 이메일 관리자 가입에서 초대 코드를 입력해주세요.',
-      '이메일로 가입한 계정은 소셜 로그인으로',
-    ],
-  ])('끝 마침표·앞뒤 공백이 달라도 %j 를 매핑한다', (server, expected) => {
-    expect(toAdminLoginErrorMessage(server)).toContain(expected);
+  ])('끝 마침표·앞뒤 공백이 달라도 %j 를 매핑한다', (error, expected) => {
+    expect(toAdminLoginErrorMessage({ error })).toContain(expected);
   });
 
-  it('모르는 문구는 원문을 그대로 돌려준다', () => {
-    expect(toAdminLoginErrorMessage('알 수 없는 오류가 발생했습니다.')).toBe(
-      '알 수 없는 오류가 발생했습니다.',
-    );
+  it.each([
+    ['not_admin', '관리자로 등록되지 않은 계정이에요'],
+    ['invalid_invite_code', '사용할 수 없는 초대 코드예요'],
+    ['local_account', '이메일로 가입한 계정은 소셜 로그인으로'],
+    ['inactive_account', '로그인할 수 없는 상태의 DataGSM 계정이에요'],
+    ['unverified_email', 'Apple 계정 이메일이 인증되지 않았어요'],
+    [' NOT_ADMIN ', '관리자로 등록되지 않은 계정이에요'],
+  ])('모르는 문구라도 errorCode %j 로 앱 문구를 고른다', (errorCode, expected) => {
+    expect(toAdminLoginErrorMessage({ error: '바뀐 서버 문구', errorCode })).toContain(expected);
+  });
+
+  it('초대 코드 실패는 문구로 형식 오류와 만료를 가린다 — errorCode 보다 문구를 먼저 본다', () => {
+    expect(
+      toAdminLoginErrorMessage({
+        error: '초대 코드 형식이 올바르지 않습니다.',
+        errorCode: 'invalid_invite_code',
+      }),
+    ).toBe('초대 코드 형식이 맞지 않아요. 8자리 코드를 다시 확인해 주세요.');
+  });
+
+  it.each([
+    ['로그인에 실패했습니다. 잠시 후 다시 시도해주세요', 'oauth_failed'],
+    ['Apple 인증 정보를 확인하지 못했습니다', 'invalid_id_token'],
+    ['서버가 나중에 추가한 안내', 'new_future_code'],
+  ])('앱 문구가 없는 errorCode 는 서버 error 문구 %j 를 그대로 보여 준다', (error, errorCode) => {
+    expect(toAdminLoginErrorMessage({ error, errorCode })).toBe(error);
+  });
+
+  it.each([
+    [{ error: '/auth/admin/login 으로 로그인해주세요', errorCode: 'login_type_required' }],
+    [{ error: '/auth/login?role=STUDENT 로 로그인해주세요', errorCode: 'ROLE_REQUIRED' }],
+    [{ error: '[invalid_token_response] An error occurred: {"error":"invalid_client"}' }],
+    [{ errorCode: 'oauth_failed' }],
+    [{}],
+  ])('개발용 안내·errorCode 없는 원문·빈 문구 %j 는 기본 문구로 보여 준다', (params) => {
+    expect(toAdminLoginErrorMessage(params)).toBe(DEFAULT_ADMIN_LOGIN_ERROR_MESSAGE);
   });
 
   it('Apple 로그인이 관리자 계정이 아니라서 실패하면 이메일 가리기 안내를 먼저 보여 준다', () => {
-    expect(toAdminLoginErrorMessage('관리자 계정이 아닙니다', 'apple')).toContain(
+    expect(toAdminLoginErrorMessage({ error: '관리자 계정이 아닙니다' }, 'apple')).toContain(
+      "'나의 이메일 가리기'",
+    );
+    expect(toAdminLoginErrorMessage({ errorCode: 'not_admin' }, 'apple')).toContain(
       "'나의 이메일 가리기'",
     );
   });
 
   it('Apple 이 아닌 로그인이나 다른 실패에는 기존 문구를 쓴다', () => {
-    expect(toAdminLoginErrorMessage('관리자 계정이 아닙니다', 'google')).toBe(
-      toAdminLoginErrorMessage('관리자 계정이 아닙니다'),
+    expect(toAdminLoginErrorMessage({ error: '관리자 계정이 아닙니다' }, 'google')).toBe(
+      toAdminLoginErrorMessage({ error: '관리자 계정이 아닙니다' }),
     );
-    expect(toAdminLoginErrorMessage('초대 코드 형식이 올바르지 않습니다.', 'apple')).toBe(
-      '초대 코드 형식이 맞지 않아요. 8자리 코드를 다시 확인해 주세요.',
-    );
+    expect(
+      toAdminLoginErrorMessage({ error: '초대 코드 형식이 올바르지 않습니다.' }, 'apple'),
+    ).toBe('초대 코드 형식이 맞지 않아요. 8자리 코드를 다시 확인해 주세요.');
   });
 });
