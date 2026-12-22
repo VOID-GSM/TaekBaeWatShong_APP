@@ -1,7 +1,11 @@
 import {
+  type NotificationDeleteResponse,
+  notificationDeleteResponseSchema,
   type NotificationListParams,
   type NotificationListResponse,
   notificationListResponseSchema,
+  type NotificationReadAllResponse,
+  notificationReadAllResponseSchema,
   type NotificationReadResponse,
   notificationReadResponseSchema,
   type NotificationSetting,
@@ -31,6 +35,23 @@ export async function markNotificationRead(
 ): Promise<NotificationReadResponse> {
   const { data } = await api().patch(`/notification/${notificationId}/read`);
   return parseResponse(notificationReadResponseSchema, data);
+}
+
+/** `PATCH /notification/read-all` — 안 읽은 알림을 모두 읽음으로 바꾼다. 안 읽은 알림이 없어도 성공한다. */
+export async function markAllNotificationsRead(): Promise<NotificationReadAllResponse> {
+  const { data } = await api().patch('/notification/read-all');
+  return parseResponse(notificationReadAllResponseSchema, data);
+}
+
+/** `DELETE /notification/{id}` — 알림 하나를 지운다(204). 이미 지운 알림이면 404. */
+export async function deleteNotification(notificationId: number): Promise<void> {
+  await api().delete(`/notification/${notificationId}`);
+}
+
+/** `DELETE /notification` — 본문 없이 보내 받은 알림을 모두 지운다. 지운 알림이 없어도 성공한다. */
+export async function deleteAllNotifications(): Promise<NotificationDeleteResponse> {
+  const { data } = await api().delete('/notification');
+  return parseResponse(notificationDeleteResponseSchema, data);
 }
 
 /** `GET /notification/settings` — 내 계정의 푸시 알림 수신 설정. 바꾼 적이 없으면 `pushEnabled: true`. */
