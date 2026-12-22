@@ -1,5 +1,7 @@
 import type {
+  NotificationDeleteResponse,
   NotificationListResponse,
+  NotificationReadAllResponse,
   NotificationReadResponse,
   NotificationSetting,
 } from '@taekbae/types';
@@ -12,10 +14,13 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 
-import type { ApiError } from '../client';
+import { ApiError } from '../client';
 import {
+  deleteAllNotifications,
+  deleteNotification,
   fetchNotifications,
   fetchNotificationSetting,
+  markAllNotificationsRead,
   markNotificationRead,
   updateNotificationSetting,
 } from './notification.api';
@@ -68,6 +73,104 @@ export function useMarkNotificationReadMutation(): UseMutationResult<
                 notification.id === res.id ? { ...notification, isRead: true } : notification,
               ),
             })),
+          },
+      );
+    },
+  });
+}
+
+type NotificationListData = InfiniteData<NotificationListResponse, number | undefined>;
+
+/**
+ * 알림 화면에서 "모두 읽음"을 누를 때. 받아 둔 알림을 모두 읽음으로 바꾸고 응답의 `unreadCount` 를 넣는다.
+ * 무효화하지 않는 이유는 `useMarkNotificationReadMutation` 과 같다.
+ */
+export function useMarkAllNotificationsReadMutation(): UseMutationResult<
+  NotificationReadAllResponse,
+  ApiError,
+  void
+> {
+  const queryClient = useQueryClient();
+  return useMutation<NotificationReadAllResponse, ApiError, void>({
+    mutationFn: markAllNotificationsRead,
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: notificationKeys.list() });
+    },
+    onSuccess: (res) => {
+      queryClient.setQueryData<NotificationListData>(
+        notificationKeys.list(),
+        (data) =>
+          data && {
+            ...data,
+            pages: data.pages.map((page) => ({
+              ...page,
+              unreadCount: res.unreadCount,
+              notifications: page.notifications.map((notification) =>
+                notification.isRead ? notification : { ...notification, isRead: true },
+              ),
+            })),
+          },
+      );
+    },
+  });
+}
+
+/**
+ * 알림 하나를 지운다. 변수는 알림 ID.
+ * 서버가 204 로 끝나 남은 개수를 주지 않으므로, 지운 알림이 안 읽음이었으면 `unreadCount` 를 하나 줄인다.
+ */
+export function useDeleteNotificationMutation(): UseMutationResult<void, ApiError, number> {
+  const queryClient = useQueryClient();
+  return useMutation<void, ApiError, number>({
+    // 이미 지운 알림(다른 기기에서 지운 경우 등)은 서버가 404 로 답한다 — 원하는 결과는 이미 이뤄졌으니 성공으로 보고 목록에서 뺀다.
+    mutationFn: async (notificationId) => {
+      try {
+        await deleteNotification(notificationId);
+      } catch (error) {
+        if (!(error instanceof ApiError && error.status === 404)) throw error;
+      }
+    },
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: notificationKeys.list() });
+    },
+    onSuccess: (_res, notificationId) => {
+      queryClient.setQueryData<NotificationListData>(notificationKeys.list(), (data) => {
+        if (!data) return data;
+        const wasUnread = data.pages.some((page) =>
+          page.notifications.some(({ id, isRead }) => id === notificationId && !isRead),
+        );
+        return {
+          ...data,
+          pages: data.pages.map((page) => ({
+            ...page,
+            unreadCount: wasUnread ? Math.max(0, page.unreadCount - 1) : page.unreadCount,
+            notifications: page.notifications.filter(({ id }) => id !== notificationId),
+          })),
+        };
+      });
+    },
+  });
+}
+
+/** 받은 알림을 모두 지운다. 성공하면 목록을 빈 첫 페이지 하나로 바꾼다. */
+export function useDeleteAllNotificationsMutation(): UseMutationResult<
+  NotificationDeleteResponse,
+  ApiError,
+  void
+> {
+  const queryClient = useQueryClient();
+  return useMutation<NotificationDeleteResponse, ApiError, void>({
+    mutationFn: deleteAllNotifications,
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: notificationKeys.list() });
+    },
+    onSuccess: (res) => {
+      queryClient.setQueryData<NotificationListData>(
+        notificationKeys.list(),
+        (data) =>
+          data && {
+            pages: [{ unreadCount: res.unreadCount, notifications: [], nextCursor: null }],
+            pageParams: [undefined],
           },
       );
     },

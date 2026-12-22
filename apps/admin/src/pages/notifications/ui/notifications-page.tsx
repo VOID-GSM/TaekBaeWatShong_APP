@@ -13,6 +13,7 @@ import {
   type ParcelNotification,
   useNotificationList,
 } from '@/entities/notification';
+import { useManageNotifications } from '@/features/manage-notifications';
 import { useReadNotification } from '@/features/read-notification';
 import { useBottomScrollInset, useGoBack } from '@/shared/hooks';
 import {
@@ -27,7 +28,10 @@ import {
   useTheme,
 } from '@/shared/ui';
 
-/** 내 알림 목록 — 홈의 알림 버튼에서 들어온다. 시안이 없어 사용자 앱 알림 화면과 같게 구성했다 — 디자인 미대조. */
+/**
+ * 내 알림 목록 — 홈의 알림 버튼에서 들어온다. 시안이 없어 사용자 앱 알림 화면과 같게 구성했다 — 디자인 미대조.
+ * 길게 누르면 그 알림을 지운다. 목록 위에 모두 읽음·전체 삭제 버튼을 둔다.
+ */
 export function NotificationsPage() {
   const styles = useStyles();
   const glass = useGlassHeader();
@@ -49,6 +53,8 @@ export function NotificationsPage() {
     pullRefresh,
   } = useNotificationList();
   const readNotification = useReadNotification();
+  const manage = useManageNotifications();
+  const { deleteOne } = manage;
   const now = useMinuteClock();
 
   useFocusEffect(refetchOnFocus);
@@ -60,9 +66,10 @@ export function NotificationsPage() {
         notification={item}
         now={now}
         onPress={item.isRead ? undefined : readNotification}
+        onLongPress={(notification) => void deleteOne(notification)}
       />
     ),
-    [now, readNotification],
+    [now, readNotification, deleteOne],
   );
 
   const renderBody = () => {
@@ -118,7 +125,7 @@ export function NotificationsPage() {
           />
         }
         ListHeaderComponent={
-          refreshError !== null || unreadCount > 0 ? (
+          refreshError !== null || manage.error !== null || notifications.length > 0 ? (
             <View style={styles.header}>
               {refreshError !== null && (
                 <View style={styles.refreshError} accessibilityRole="alert">
@@ -130,9 +137,35 @@ export function NotificationsPage() {
                   </Typography>
                 </View>
               )}
-              {unreadCount > 0 && (
+              {manage.error !== null && (
+                <View style={styles.refreshError} accessibilityRole="alert">
+                  <Typography variant="caption" color="textDanger">
+                    {manage.error}
+                  </Typography>
+                </View>
+              )}
+              {notifications.length > 0 && (
                 <View style={styles.summary}>
-                  <Badge label={`안 읽은 알림 ${unreadCount}개`} />
+                  {unreadCount > 0 && <Badge label={`안 읽은 알림 ${unreadCount}개`} />}
+                  <View style={styles.actions}>
+                    {unreadCount > 0 && (
+                      <Button
+                        variant="soft"
+                        size="small"
+                        label="모두 읽음"
+                        disabled={manage.isPending}
+                        onPress={() => void manage.markAllRead()}
+                      />
+                    )}
+                    <Button
+                      variant="soft"
+                      size="small"
+                      label="전체 삭제"
+                      accessibilityLabel="알림 전체 삭제"
+                      disabled={manage.isPending}
+                      onPress={() => void manage.deleteAll()}
+                    />
+                  </View>
                 </View>
               )}
             </View>
@@ -211,7 +244,14 @@ const useStyles = makeStyles(({ colors, radius, spacing }) => ({
     borderRadius: radius.md,
     backgroundColor: colors.bgDangerSoft,
   },
-  summary: { flexDirection: 'row', paddingHorizontal: spacing.md, paddingBottom: spacing.sm },
+  summary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.sm,
+  },
+  actions: { flexDirection: 'row', gap: spacing.xs, marginLeft: 'auto' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   message: { gap: spacing.sm, paddingHorizontal: spacing['2xl'] },
   retry: { marginTop: spacing.lg },
