@@ -1,6 +1,8 @@
 import { ApiError } from '@taekbae/api';
 import type {
+  NotificationDeleteResponse,
   NotificationListResponse,
+  NotificationReadAllResponse,
   NotificationReadResponse,
   ParcelNotification,
 } from '@taekbae/types';
@@ -11,6 +13,9 @@ import { NotificationsPage } from '../notifications-page';
 
 const mockFetchNotifications = jest.fn<Promise<NotificationListResponse>, [number | undefined]>();
 const mockMarkRead = jest.fn<Promise<NotificationReadResponse>, [number]>();
+const mockMarkAllRead = jest.fn<Promise<NotificationReadAllResponse>, []>();
+const mockDeleteAll = jest.fn<Promise<NotificationDeleteResponse>, []>();
+const mockDeleteOne = jest.fn<Promise<void>, [number]>();
 
 // 목록은 실제 무한 쿼리 옵션에 요청 함수만 바꿔 끼우고, 읽음 처리는 요청이 나갔는지만 본다
 // (캐시 갱신은 @taekbae/api 쪽 테스트 범위).
@@ -28,8 +33,18 @@ jest.mock('@taekbae/api', () => {
     },
     useMarkNotificationReadMutation: () =>
       useMutation({ mutationFn: (id: number) => mockMarkRead(id) }),
+    useMarkAllNotificationsReadMutation: () => useMutation({ mutationFn: () => mockMarkAllRead() }),
+    useDeleteAllNotificationsMutation: () => useMutation({ mutationFn: () => mockDeleteAll() }),
+    useDeleteNotificationMutation: () =>
+      useMutation({ mutationFn: (id: number) => mockDeleteOne(id) }),
   };
 });
+
+const mockConfirm = jest.fn<Promise<boolean>, [unknown]>();
+jest.mock('@/shared/lib', () => ({
+  ...jest.requireActual<object>('@/shared/lib'),
+  confirmAsync: (options: unknown) => mockConfirm(options),
+}));
 
 // expo-router 는 Jest 에서 ESM 의존성을 불러오지 못해 mock 한다. 화면이 처음 포커스될 때처럼 마운트 시 한 번 부른다.
 jest.mock('expo-router', () => {
@@ -123,6 +138,10 @@ describe('NotificationsPage', () => {
   beforeEach(() => {
     mockFetchNotifications.mockReset();
     mockMarkRead.mockReset();
+    mockMarkAllRead.mockReset();
+    mockDeleteAll.mockReset();
+    mockDeleteOne.mockReset();
+    mockConfirm.mockReset().mockResolvedValue(true);
     mockRouter.navigate.mockClear();
   });
 
@@ -319,5 +338,89 @@ describe('NotificationsPage', () => {
     expect(await screen.findByText('새로고침하지 못했어요.')).toBeOnTheScreen();
     expect(screen.getByText('네트워크 오류가 발생했습니다.')).toBeOnTheScreen();
     expect(screen.getByText('택배를 수령했어요')).toBeOnTheScreen();
+  });
+
+  describe('모두 읽음·삭제', () => {
+    it('모두 읽음을 누르면 일괄 읽음 요청을 보낸다', async () => {
+      mockFetchNotifications.mockResolvedValue(page([arrived, claimed]));
+      mockMarkAllRead.mockResolvedValue({ updatedCount: 1, unreadCount: 0 });
+      await renderPage();
+
+      await fireEvent.press(await screen.findByRole('button', { name: '모두 읽음' }));
+
+      expect(mockMarkAllRead).toHaveBeenCalledTimes(1);
+      expect(mockConfirm).not.toHaveBeenCalled();
+    });
+
+    it('안 읽은 알림이 없으면 모두 읽음은 숨기고 전체 삭제만 보여준다', async () => {
+      mockFetchNotifications.mockResolvedValue(page([claimed]));
+      await renderPage();
+
+      expect(await screen.findByRole('button', { name: '알림 전체 삭제' })).toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: '모두 읽음' })).toBeNull();
+    });
+
+    it('알림이 없으면 모두 읽음·전체 삭제를 보여주지 않는다', async () => {
+      mockFetchNotifications.mockResolvedValue(page([]));
+      await renderPage();
+
+      expect(await screen.findByText('아직 받은 알림이 없어요.')).toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: '알림 전체 삭제' })).toBeNull();
+    });
+
+    it('전체 삭제는 확인한 뒤에만 요청을 보낸다', async () => {
+      mockFetchNotifications.mockResolvedValue(page([arrived, claimed]));
+      mockDeleteAll.mockResolvedValue({ deletedCount: 2, unreadCount: 0 });
+      mockConfirm.mockResolvedValueOnce(false);
+      await renderPage();
+      const button = await screen.findByRole('button', { name: '알림 전체 삭제' });
+
+      await fireEvent.press(button);
+      expect(mockDeleteAll).not.toHaveBeenCalled();
+
+      await fireEvent.press(button);
+      expect(mockConfirm).toHaveBeenCalledTimes(2);
+      expect(mockDeleteAll).toHaveBeenCalledTimes(1);
+    });
+
+    it('알림을 길게 누르면 확인한 뒤 그 알림을 지운다', async () => {
+      mockFetchNotifications.mockResolvedValue(page([arrived, claimed]));
+      mockDeleteOne.mockResolvedValue();
+      await renderPage();
+
+      await fireEvent(await screen.findByLabelText(/^택배를 수령했어요/), 'longPress');
+
+      expect(mockConfirm).toHaveBeenCalledWith(
+        expect.objectContaining({ title: '이 알림을 삭제할까요?', message: claimed.title }),
+      );
+      expect(mockDeleteOne).toHaveBeenCalledWith(claimed.id);
+      expect(mockMarkRead).not.toHaveBeenCalled();
+    });
+
+    it('스크린 리더의 삭제 동작으로도 알림을 지운다', async () => {
+      mockFetchNotifications.mockResolvedValue(page([arrived]));
+      mockDeleteOne.mockResolvedValue();
+      await renderPage();
+
+      await fireEvent(
+        await screen.findByLabelText(/^안 읽음, 택배가 도착했어요/),
+        'accessibilityAction',
+        { nativeEvent: { actionName: 'delete' } },
+      );
+
+      expect(mockDeleteOne).toHaveBeenCalledWith(arrived.id);
+    });
+
+    it('삭제에 실패하면 실패 문구를 보여준다', async () => {
+      mockFetchNotifications.mockResolvedValue(page([arrived]));
+      mockDeleteAll.mockRejectedValue(new ApiError('네트워크 오류가 발생했습니다.'));
+      await renderPage();
+
+      await fireEvent.press(await screen.findByRole('button', { name: '알림 전체 삭제' }));
+
+      expect(
+        await screen.findByText('알림을 삭제하지 못했어요. 네트워크 오류가 발생했습니다.'),
+      ).toBeOnTheScreen();
+    });
   });
 });
