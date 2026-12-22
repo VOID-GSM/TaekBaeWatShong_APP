@@ -41,10 +41,18 @@ export async function requestOAuthCode(
     return null;
   }
 
-  const { code, error } = Linking.parse(result.url).queryParams ?? {};
+  const { code, error, errorCode } = Linking.parse(result.url).queryParams ?? {};
 
-  if (typeof error === 'string' && error) {
-    throw new AuthError(toAdminLoginErrorMessage(error, provider));
+  if ((typeof error === 'string' && error) || (typeof errorCode === 'string' && errorCode)) {
+    throw new AuthError(
+      toAdminLoginErrorMessage(
+        {
+          error: typeof error === 'string' ? error : undefined,
+          errorCode: typeof errorCode === 'string' ? errorCode : undefined,
+        },
+        provider,
+      ),
+    );
   }
 
   if (typeof code !== 'string' || !code) {
