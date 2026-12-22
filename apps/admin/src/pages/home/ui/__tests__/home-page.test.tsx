@@ -3,8 +3,6 @@ import type {
   AdminParcelListParams,
   NotificationListResponse,
   Parcel,
-  ParcelZoneAssignRequest,
-  ParcelZoneAssignResponse,
   ParcelZoneGroup,
 } from '@taekbae/types';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -18,15 +16,10 @@ import { VOID_TEAM_HOME_NOTICE } from '../void-team-home';
 const mockFetchParcelsByZone = jest.fn<Promise<ParcelZoneGroup[]>, []>();
 const mockFetchAllParcels = jest.fn<Promise<Parcel[]>, [AdminParcelListParams]>();
 const mockFetchNotifications = jest.fn<Promise<NotificationListResponse>, []>();
-const mockAssignParcelZone = jest.fn<
-  Promise<ParcelZoneAssignResponse>,
-  [ParcelZoneAssignRequest]
->();
 
 // 요청 함수만 바꾸고, 쿼리 키·무효화 흐름은 실제와 같게 둔다.
 jest.mock('@taekbae/api', () => {
   const actual = jest.requireActual('@taekbae/api');
-  const { useMutation, useQueryClient } = jest.requireActual('@tanstack/react-query');
   return {
     ...actual,
     parcelQueries: {
@@ -45,15 +38,6 @@ jest.mock('@taekbae/api', () => {
         ...actual.notificationQueries.list(),
         queryFn: () => mockFetchNotifications(),
       }),
-    },
-    useAssignParcelZoneMutation: () => {
-      const queryClient = useQueryClient();
-      return useMutation({
-        mutationFn: (request: ParcelZoneAssignRequest) => mockAssignParcelZone(request),
-        onSettled: () => {
-          void queryClient.invalidateQueries({ queryKey: ['parcel'] });
-        },
-      });
     },
   };
 });
@@ -190,7 +174,6 @@ describe('관리자 HomePage', () => {
     mockFetchNotifications
       .mockReset()
       .mockResolvedValue({ unreadCount: 0, notifications: [], nextCursor: null });
-    mockAssignParcelZone.mockReset();
     router.push.mockClear();
     useAdminAuthStore.setState({
       user: { id: 1, email: 'admin@example.com', name: '관리자', role: 'ADMIN' },
@@ -210,6 +193,7 @@ describe('관리자 HomePage', () => {
     const invoices = screen.getAllByText(/^\d{4} \d{4} \d{4}$/).map((node) => node.props.children);
     expect(invoices).toEqual(['7720 9945 0031', '3388 1102 5567', '6041 2237 8890']);
     expect(screen.getAllByText('A구역')).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: /구역 배정$/ })).toBeNull();
     expect(screen.getByText(/^1일 04:0\d$/)).toBeOnTheScreen();
     expect(screen.getByText(/^12:00:\d\d$/)).toBeOnTheScreen();
   });
@@ -284,27 +268,6 @@ describe('관리자 HomePage', () => {
 
     expect(screen.getByRole('button', { name: '알림' })).toBeOnTheScreen();
     expect(screen.queryByTestId('bell-dot')).toBeNull();
-  });
-
-  it('구역을 배정하면 목록을 다시 받기 전에도 배정한 구역을 보여 또 배정하지 못하게 한다', async () => {
-    mockAssignParcelZone.mockResolvedValueOnce({
-      id: 21,
-      invoiceNumber: '772099450031',
-      zone: 'C',
-      status: 'ARRIVED',
-    });
-    await renderPage();
-    await fireEvent.press(
-      await screen.findByRole('button', { name: '박지훈 772099450031 구역 배정' }),
-    );
-
-    // 무효화 뒤 재조회가 끝나지 않은 상태
-    mockFetchParcelsByZone.mockImplementation(() => new Promise(() => {}));
-    await fireEvent.press(screen.getByRole('radio', { name: 'C구역' }));
-
-    expect(await screen.findByText('C구역')).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: /구역 배정$/ })).toBeNull();
-    expect(mockAssignParcelZone).toHaveBeenCalledTimes(1);
   });
 
   it('도착 목록을 불러오지 못하면 그 자리에 에러를 보여주고, 다시 시도하면 목록을 보여준다', async () => {

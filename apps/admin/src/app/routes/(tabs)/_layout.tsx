@@ -14,7 +14,6 @@ import { alertXml } from '@/shared/assets/alert';
 import { chatXml } from '@/shared/assets/chat';
 import { flagXml } from '@/shared/assets/flag';
 import { homeXml } from '@/shared/assets/home';
-import { mapXml } from '@/shared/assets/map';
 import { MainTabBar, MainTabButton, useMainTabBarInset } from '@/widgets/main-tab-bar';
 
 /**
@@ -24,7 +23,7 @@ import { MainTabBar, MainTabButton, useMainTabBarInset } from '@/widgets/main-ta
 const HOME_STACK_PATHS = ['/notifications', '/settings'];
 
 export default function TabsLayout() {
-  // VOID 팀 계정은 학생생활안전부 전용인 택배 위치·방치자·신고 탭을 숨기고 신고 조회도 보내지 않는다(채팅은 쓴다).
+  // VOID 팀 계정은 학생생활안전부 전용인 방치자·신고 탭을 숨기고 신고 조회도 보내지 않는다(채팅은 쓴다).
   const isVoidTeam = useIsVoidTeamAdmin();
   // 신고 탭과 같은 쿼리를 써서, 목록을 새로고침하면 점도 함께 갱신된다.
   // 빨간 점은 "확인하지 않은 신고"가 아니라 "아직 채팅을 시작하지 않은 신고가 있다"는 뜻이다(읽음 여부는 서버에 없다).
@@ -75,11 +74,8 @@ export default function TabsLayout() {
       </BlurTargetView>
       <TabList asChild>
         <MainTabBar blurTarget={blurTargetRef}>
-          {/* 홈을 가운데에 둔다: 택배 위치 · 방치자 | 홈 | 신고 · 채팅 */}
+          {/* 방치자 · 홈 · 신고 · 채팅 */}
           {/* 숨길 탭도 TabTrigger 는 남겨 둔다 — 빼면 그 경로가 탭 라우트에서 빠진다. */}
-          <TabTrigger name="zone" href="/zone" style={isVoidTeam && styles.hiddenTab} asChild>
-            <MainTabButton icon={mapXml} label="택배 위치" />
-          </TabTrigger>
           <TabTrigger name="overdue" href="/overdue" style={isVoidTeam && styles.hiddenTab} asChild>
             <MainTabButton icon={alertXml} label="방치자" />
           </TabTrigger>
