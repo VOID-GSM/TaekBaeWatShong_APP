@@ -5,13 +5,41 @@ function toKey(message: string): string {
   return message.trim().replace(/[.\s]+$/, '');
 }
 
+/** 서버 `error` 를 보여 줄 수 없을 때 쓰는 문구. */
+export const DEFAULT_ADMIN_LOGIN_ERROR_MESSAGE = '로그인하지 못했어요. 잠시 후 다시 시도해 주세요.';
+
+const NOT_ADMIN_MESSAGE =
+  "관리자로 등록되지 않은 계정이에요. 처음이라면 '초대 코드로 처음 등록하기'를 눌러 주세요.";
+
+const LOCAL_ACCOUNT_MESSAGE =
+  '이메일로 가입한 계정은 소셜 로그인으로 관리자 등록을 할 수 없어요. 다른 계정으로 시도해 주세요.';
+
+/** 서버 `?errorCode=` → 앱 문구. 목록에 없는 코드는 서버 `error` 문구를 그대로 보여 준다. */
+const ADMIN_LOGIN_ERROR_CODES = new Map<string, string>([
+  ['not_admin', NOT_ADMIN_MESSAGE],
+  [
+    'invalid_invite_code',
+    '사용할 수 없는 초대 코드예요. 8자리 코드를 다시 확인하거나 새 코드를 받아 주세요.',
+  ],
+  ['local_account', LOCAL_ACCOUNT_MESSAGE],
+  [
+    'inactive_account',
+    '로그인할 수 없는 상태의 DataGSM 계정이에요. DataGSM에서 계정 상태를 확인해 주세요.',
+  ],
+  [
+    'unverified_email',
+    'Apple 계정 이메일이 인증되지 않았어요. 이메일을 인증한 뒤 다시 시도해 주세요.',
+  ],
+]);
+
+/**
+ * 서버 `?error=` 안내 문구 → 앱 문구. `errorCode` 보다 먼저 본다 —
+ * 초대 코드 실패는 코드가 하나(`invalid_invite_code`)라 형식 오류와 만료·인원 초과를 문구로만 가를 수 있다.
+ */
 const ADMIN_LOGIN_ERROR_MESSAGES = new Map(
   (
     [
-      [
-        '관리자 계정이 아닙니다',
-        "관리자로 등록되지 않은 계정이에요. 처음이라면 '초대 코드로 처음 등록하기'를 눌러 주세요.",
-      ],
+      ['관리자 계정이 아닙니다', NOT_ADMIN_MESSAGE],
       [
         '초대 코드 형식이 올바르지 않습니다.',
         '초대 코드 형식이 맞지 않아요. 8자리 코드를 다시 확인해 주세요.',
@@ -23,7 +51,7 @@ const ADMIN_LOGIN_ERROR_MESSAGES = new Map(
       [
         // 앱은 이메일 가입을 지원하지 않아 "이메일 관리자 가입에서…" 안내는 빼고 바꾼다.
         '이메일로 가입한 계정은 소셜 로그인으로 관리자 등록을 할 수 없습니다. 이메일 관리자 가입에서 초대 코드를 입력해주세요',
-        '이메일로 가입한 계정은 소셜 로그인으로 관리자 등록을 할 수 없어요. 다른 계정으로 시도해 주세요.',
+        LOCAL_ACCOUNT_MESSAGE,
       ],
     ] as const
   ).map(([server, app]) => [toKey(server), app]),
@@ -36,9 +64,32 @@ const NOT_ADMIN_KEY = toKey('관리자 계정이 아닙니다');
 const APPLE_NOT_ADMIN_MESSAGE =
   "Apple 로그인에서 '나의 이메일 가리기'를 고르면 기존 관리자 계정과 연결되지 않아요. '이메일 공유'로 다시 시도해 주세요. 처음이라면 '초대 코드로 처음 등록하기'를 눌러 주세요.";
 
-/** 로그인 `?error=` 서버 문구 → 앱 문구. 모르는 문구는 원문을 그대로 돌려준다. */
-export function toAdminLoginErrorMessage(serverMessage: string, provider?: OAuthProvider): string {
-  const key = toKey(serverMessage);
-  if (provider === 'apple' && key === NOT_ADMIN_KEY) return APPLE_NOT_ADMIN_MESSAGE;
-  return ADMIN_LOGIN_ERROR_MESSAGES.get(key) ?? serverMessage;
+/** 로그인 실패 리다이렉트의 쿼리. 서버가 #153 이전 버전이면 `errorCode` 가 없다. */
+export interface LoginErrorParams {
+  error?: string;
+  errorCode?: string;
 }
+
+/**
+ * 로그인 실패 쿼리 → 앱 문구. 아는 안내 문구 → 아는 `errorCode` → 서버 `error` 문구 → 기본 문구 순으로 고른다.
+ * `errorCode` 가 있으면(SERVER#153 이후) 서버가 `error` 에 사용자용 문구만 넣으므로 그대로 보여 줘도 된다.
+ * `errorCode` 가 없으면(예전 서버) `error` 가 내부 예외 원문일 수 있어 보여 주지 않는다.
+ */
+export function toAdminLoginErrorMessage(
+  { error = '', errorCode = '' }: LoginErrorParams,
+  provider?: OAuthProvider,
+): string {
+  const key = toKey(error);
+  const code = errorCode.trim().toLowerCase();
+  if (provider === 'apple' && (code === 'not_admin' || key === NOT_ADMIN_KEY)) {
+    return APPLE_NOT_ADMIN_MESSAGE;
+  }
+  const known = ADMIN_LOGIN_ERROR_MESSAGES.get(key) ?? ADMIN_LOGIN_ERROR_CODES.get(code);
+  if (known) return known;
+  return code && !DEV_ONLY_ERROR_CODES.has(code) && error.trim()
+    ? error.trim()
+    : DEFAULT_ADMIN_LOGIN_ERROR_MESSAGE;
+}
+
+/** 로그인 시작 주소가 잘못됐을 때(앱 버그)의 코드. 서버 문구가 `/auth/admin/login` 같은 개발용 안내라 기본 문구로 보여 준다. */
+const DEV_ONLY_ERROR_CODES = new Set(['role_required', 'login_type_required']);

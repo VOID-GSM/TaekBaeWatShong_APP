@@ -1,52 +1,70 @@
-import { type ApiError, useCreateDriverQrMutation } from '@taekbae/api';
-import type { DriverQr } from '@taekbae/types';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback } from 'react';
+import { type ApiError, parcelQueries } from '@taekbae/api';
+import type { ParcelClaimQr } from '@taekbae/types';
+import { useQuery } from '@tanstack/react-query';
+import { useCallback, useEffect, useRef } from 'react';
 
-import { pickupQrQuery, savePickupQr } from '../api/pickup-qr-storage';
+import { useNow } from '@/shared/hooks';
 
-export interface PickupQrOwner {
+import { removeLegacyPickupQr } from '../api/legacy-pickup-qr';
+
+export interface UsePickupQrOptions {
   userId: number;
-  /** QR 주인 이름. 발급 요청의 `driverName` 으로 보낸다. */
-  name: string;
-  /** 역할 라벨(학생·선생님). 발급 요청의 `deliveryCompany` 로 보낸다. */
-  roleLabel: string;
+  /** 화면이 보이는 동안만 발급·재발급한다. 다른 탭에 있거나 앱이 백그라운드면 멈춘다. */
+  enabled: boolean;
+  /**
+   * 바뀌면 QR 을 새로 받는다. 키오스크가 찍은 QR 은 바로 폐기되므로, 회수가 생겼을 때 다른 값을 넘긴다.
+   * undefined 에서 처음 값이 들어올 때는 새로 받지 않는다(첫 로딩).
+   */
+  refreshKey?: string;
 }
 
 export interface UsePickupQrResult {
-  /** 이 계정의 수령 QR. 아직 발급하지 않았으면 undefined. */
-  qr: DriverQr | undefined;
-  /** 기기에 저장된 QR 을 읽는 중 */
-  isLoading: boolean;
-  /** QR 을 발급해 저장한다. 이미 있으면 아무것도 하지 않는다(계정당 하나). */
-  issue: () => Promise<void>;
-  isIssuing: boolean;
+  /** 지금 키오스크에 보여 줄 수 있는 QR. 받는 중이거나 만료됐으면 undefined. */
+  qr: ParcelClaimQr | undefined;
+  /** 발급 요청 중(첫 발급·재발급 모두) */
+  isFetching: boolean;
+  /** 마지막 발급이 실패했으면 그 에러. 이전 QR 이 아직 유효하면 qr 도 함께 있다. */
   error: ApiError | null;
+  /** 지금 바로 새 QR 을 받는다(이전 QR 은 서버에서 바로 무효가 된다). */
+  refresh: () => void;
 }
 
 /**
- * 택배함 스캐너에 보여 줄 내 수령 QR.
- * 택배기사 QR 발급 API(`POST /qr`)를 학생도 쓰도록 바뀌는 것을 전제로 한다.
- * 서버는 부를 때마다 새 QR 을 만들어, 한 번만 발급하고 이 기기에 저장해 계속 쓴다.
+ * 택배함 키오스크에 보여 줄 내 수령 QR(`POST /parcel/claim-qr`).
+ * 서버 QR 은 5분 뒤 만료되고 한 번 찍히면 폐기되므로 저장하지 않고 계속 새로 받는다.
+ * - 화면이 보이면 발급받고, 만료 30초 전마다 다시 받는다(`parcelQueries.claimQr`).
+ * - 앱이 백그라운드였다가 돌아왔을 때 만료가 가까우면 바로 다시 받는다.
+ * - 회수가 생기면(`refreshKey`) 찍혀서 폐기된 QR 대신 새 QR 을 받는다.
+ * - 다시 받지 못한 채 만료되면 QR 을 내린다 — 쓸 수 없는 QR 을 보여 주지 않는다.
  */
-export function usePickupQr({ userId, name, roleLabel }: PickupQrOwner): UsePickupQrResult {
-  const queryClient = useQueryClient();
-  const stored = useQuery(pickupQrQuery(userId));
-  const { mutateAsync, isPending, error } = useCreateDriverQrMutation();
-  const qr = stored.data ?? undefined;
+export function usePickupQr({
+  userId,
+  enabled,
+  refreshKey,
+}: UsePickupQrOptions): UsePickupQrResult {
+  const { data, dataUpdatedAt, error, isFetching, refetch } = useQuery({
+    ...parcelQueries.claimQr(),
+    enabled,
+  });
 
-  const issue = useCallback(async () => {
-    if (qr || isPending) return;
-    // 서버는 기사 이름·택배사를 필수로 받는다 — 학생 이름과 역할을 채워 보낸다(백엔드 반영 시 확정).
-    // 실패 메시지는 error 로 보여 준다.
-    const issued = await mutateAsync({ driverName: name, deliveryCompany: roleLabel }).catch(
-      () => undefined,
-    );
-    if (!issued) return;
-    queryClient.setQueryData(pickupQrQuery(userId).queryKey, issued);
-    // 저장에 실패해도 지금 화면에는 보여 준다 — 앱을 다시 켜면 새로 발급받아야 한다.
-    await savePickupQr(userId, issued).catch(() => undefined);
-  }, [isPending, mutateAsync, name, qr, queryClient, roleLabel, userId]);
+  useEffect(() => {
+    void removeLegacyPickupQr(userId).catch(() => undefined);
+  }, [userId]);
 
-  return { qr, isLoading: stored.isPending, issue, isIssuing: isPending, error };
+  const previousKey = useRef(refreshKey);
+  useEffect(() => {
+    const previous = previousKey.current;
+    previousKey.current = refreshKey;
+    if (previous === undefined || previous === refreshKey || !enabled) return;
+    void refetch();
+  }, [enabled, refetch, refreshKey]);
+
+  // 만료 여부는 받은 시각 + 서버가 준 남은 시간으로만 판단한다(기기 시계가 틀려도 상관없다).
+  const now = useNow(1000, enabled && data !== undefined);
+  const expiresAt = data ? dataUpdatedAt + data.expiresInSeconds * 1000 : 0;
+  const qr = data && now.getTime() < expiresAt ? data : undefined;
+
+  const refresh = useCallback(() => void refetch(), [refetch]);
+
+  return { qr, isFetching, error, refresh };
 }

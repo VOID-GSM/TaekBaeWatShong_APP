@@ -4,7 +4,6 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 
 import { type ClaimedParcel, ClaimedParcelRow, useRecentlyClaimedParcels } from '@/entities/parcel';
-import { USER_ROLE_LABEL } from '@/entities/user';
 import { useAuthStore } from '@/features/auth';
 import { PickupQrPanel } from '@/features/issue-pickup-qr';
 import { useBottomScrollInset } from '@/shared/hooks';
@@ -20,8 +19,8 @@ import {
 } from '@/shared/ui';
 
 /**
- * 택배 회수. 학생이 직접 바코드를 찍지 않고, 내 수령 QR 을 택배함 스캐너에 보여 준다.
- * 스캐너가 QR 과 운송장 바코드를 찍어 회수하면 아래 '방금 회수한 택배'에 올라온다.
+ * 택배 회수. 학생·선생님이 직접 바코드를 찍지 않고, 내 수령 QR 을 택배함 키오스크에 보여 준다.
+ * 키오스크가 QR 을 찍고 택배를 회수하면 아래 '방금 회수한 택배'에 올라온다.
  */
 export function ParcelPickupPage() {
   const styles = useStyles();
@@ -41,16 +40,21 @@ export function ParcelPickupPage() {
   const recent = useRecentlyClaimedParcels({
     pollInterval: isScreenFocused ? RECENT_POLL_INTERVAL_MS : false,
   });
+  // 키오스크가 찍은 QR 은 바로 폐기된다. 회수 목록이 바뀌면(= 방금 찍혀 회수됨) 새 QR 을 받게 한다.
+  const claimedKey = recent.isPending
+    ? undefined
+    : recent.parcels.map(({ parcel }) => parcel.id).join(',');
 
   const header = (
     <View style={styles.header}>
-      {/* 서버가 QR 발급(`POST /qr`)을 학생에게만 열어 선생님은 403 이다 — 발급 버튼 대신 안내한다. */}
-      {user?.role === 'STUDENT' ? (
-        <PickupQrPanel userId={user.id} name={user.name} roleLabel={USER_ROLE_LABEL[user.role]} />
-      ) : (
-        <Typography color="textSecondary" align="center" style={styles.notice}>
-          {TEACHER_QR_NOTICE}
-        </Typography>
+      {/* 수령 QR(`POST /parcel/claim-qr`)은 학생·선생님 모두 받을 수 있다. */}
+      {user && (
+        <PickupQrPanel
+          userId={user.id}
+          name={user.name}
+          enabled={isScreenFocused}
+          refreshKey={claimedKey}
+        />
       )}
       <View style={styles.sectionHeader}>
         <Typography variant="sectionTitle" accessibilityRole="header" style={styles.flex}>
@@ -103,9 +107,6 @@ export function ParcelPickupPage() {
   );
 }
 
-/** 선생님 계정 안내. QR 은 학생 계정만 발급할 수 있다. */
-export const TEACHER_QR_NOTICE = '택배 수령 QR은 학생 계정만 발급할 수 있어요.';
-
 /** 스캐너에서 회수하면 목록에 올라오기까지 걸리는 최대 시간 */
 const RECENT_POLL_INTERVAL_MS = 5000;
 
@@ -127,6 +128,5 @@ const useStyles = makeStyles(({ colors, spacing }) => ({
   header: { gap: spacing['2xl'], paddingBottom: spacing.xs },
   sectionHeader: { flexDirection: 'row', alignItems: 'center' },
   status: { paddingVertical: spacing['2xl'], gap: spacing.sm },
-  notice: { paddingVertical: spacing.lg },
   flex: { flex: 1 },
 }));

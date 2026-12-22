@@ -177,7 +177,7 @@ describe('admin sign-up and login', () => {
       '초대 코드 형식이 올바르지 않습니다',
       '초대 코드 형식이 맞지 않아요. 8자리 코드를 다시 확인해 주세요.',
     ],
-    ['알 수 없는 서버 오류입니다.', '알 수 없는 서버 오류입니다.'],
+    ['알 수 없는 서버 오류입니다.', '로그인하지 못했어요. 잠시 후 다시 시도해 주세요.'],
   ])('maps the login error %j into the store error', async (serverMessage, appMessage) => {
     mockCallback(`error=${encodeURIComponent(serverMessage)}`);
 
@@ -187,6 +187,12 @@ describe('admin sign-up and login', () => {
       status: 'unauthenticated',
       error: appMessage,
     });
+  });
+
+  it('maps the errorCode on the callback when the server message is unknown', async () => {
+    mockCallback(`error=${encodeURIComponent('바뀐 서버 문구')}&errorCode=not_admin`);
+
+    await expect(loginAdmin('google')).rejects.toThrow('관리자로 등록되지 않은 계정이에요');
   });
 
   it('sends the normalized invite code with the admin login', async () => {

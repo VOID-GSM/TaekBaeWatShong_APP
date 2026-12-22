@@ -19,6 +19,8 @@ import {
 export interface NotificationItemProps {
   notification: ParcelNotification;
   onPress?: (notification: ParcelNotification) => void;
+  /** 길게 눌렀을 때(삭제). 스크린 리더에는 '삭제' 동작으로 노출한다. */
+  onLongPress?: (notification: ParcelNotification) => void;
   /** 상대 시각(`5분 전`)의 기준 시각. 없으면 그릴 때의 현재 시각. */
   now?: Date;
 }
@@ -47,7 +49,12 @@ const toneIconColors: Record<KindTone, ColorToken> = {
 };
 
 /** 알림 목록의 한 줄. 안 읽은 알림은 연한 브랜드 배경과 점으로 구분한다. */
-export function NotificationItem({ notification, onPress, now }: NotificationItemProps) {
+export function NotificationItem({
+  notification,
+  onPress,
+  onLongPress,
+  now,
+}: NotificationItemProps) {
   const styles = useStyles();
   const { size } = useTheme();
   const { title, message, isRead, unclaimedDays } = notification;
@@ -89,7 +96,7 @@ export function NotificationItem({ notification, onPress, now }: NotificationIte
     </View>
   );
 
-  if (!onPress) {
+  if (!onPress && !onLongPress) {
     return (
       <View accessible accessibilityLabel={accessibilityLabel}>
         {content}
@@ -99,9 +106,14 @@ export function NotificationItem({ notification, onPress, now }: NotificationIte
 
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={accessibilityLabel}
-      onPress={() => onPress(notification)}
+      accessibilityActions={onLongPress ? [{ name: 'delete', label: '삭제' }] : undefined}
+      onAccessibilityAction={(event) => {
+        if (event.nativeEvent.actionName === 'delete') onLongPress?.(notification);
+      }}
+      onPress={onPress && (() => onPress(notification))}
+      onLongPress={onLongPress && (() => onLongPress(notification))}
       style={({ pressed }) => pressed && styles.pressed}
     >
       {content}

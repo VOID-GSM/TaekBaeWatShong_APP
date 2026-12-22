@@ -9,17 +9,24 @@ export interface ParcelCardProps {
   parcel: Parcel;
   onRetrieve?: () => void;
   onReportLost?: () => void;
+  /** 알림을 눌러 들어온 택배. 테두리로 눈에 띄게 한다. */
+  highlighted?: boolean;
 }
 
 /** 내 택배 한 건. 왼쪽 구역 타일 · 이름/운송장 · 상태 배지, 보관 중이면 경과 시간과 회수·분실 신고 버튼. */
-export function ParcelCard({ parcel, onRetrieve, onReportLost }: ParcelCardProps) {
+export function ParcelCard({
+  parcel,
+  onRetrieve,
+  onReportLost,
+  highlighted = false,
+}: ParcelCardProps) {
   const styles = useStyles();
   const { size } = useTheme();
   const isOverdue = parcel.status === 'overdue';
   const isStored = parcel.status === 'arrived' || isOverdue;
 
   return (
-    <Card style={styles.card}>
+    <Card style={[styles.card, highlighted && styles.highlighted]}>
       <View style={styles.header}>
         <View
           style={[
@@ -103,8 +110,9 @@ export function ParcelCard({ parcel, onRetrieve, onReportLost }: ParcelCardProps
   );
 }
 
-const useStyles = makeStyles(({ colors, radius, size, spacing, typography }) => ({
+const useStyles = makeStyles(({ borderWidth, colors, radius, size, spacing, typography }) => ({
   card: { gap: spacing.lg },
+  highlighted: { borderWidth: borderWidth.thick, borderColor: colors.borderFocus },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   tile: {
     width: size.parcelTile,

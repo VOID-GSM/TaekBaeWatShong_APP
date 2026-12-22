@@ -7,6 +7,7 @@ export {
   fetchParcelsByZone,
   fetchUnclaimedRanking,
   fetchZoneSummary,
+  issueParcelClaimQr,
   registerParcel,
 } from './parcel.api';
 export * from './parcel.keys';

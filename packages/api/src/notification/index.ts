@@ -1,6 +1,9 @@
 export {
+  deleteAllNotifications,
+  deleteNotification,
   fetchNotifications,
   fetchNotificationSetting,
+  markAllNotificationsRead,
   markNotificationRead,
   updateNotificationSetting,
 } from './notification.api';

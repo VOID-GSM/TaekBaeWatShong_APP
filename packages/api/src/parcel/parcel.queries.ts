@@ -2,6 +2,7 @@ import type {
   AdminParcelListParams,
   MyParcelListParams,
   Parcel,
+  ParcelClaimQr,
   ParcelClaimRequest,
   ParcelClaimResponse,
   ParcelCompleteRequest,
@@ -26,9 +27,24 @@ import {
   fetchParcelsByZone,
   fetchUnclaimedRanking,
   fetchZoneSummary,
+  issueParcelClaimQr,
   registerParcel,
 } from './parcel.api';
 import { parcelKeys } from './parcel.keys';
+
+/** 수령 QR 을 만료 몇 초 전에 새로 받을지. 키오스크 앞에서 보여 주는 도중 만료되지 않게 여유를 둔다. */
+export const CLAIM_QR_REFRESH_MARGIN_SECONDS = 30;
+/** 만료가 아주 짧게 와도 발급 요청이 쉴 새 없이 반복되지 않게 하는 최소 간격(초). */
+const CLAIM_QR_MIN_REFRESH_SECONDS = 10;
+
+/** 수령 QR 을 받은 뒤 새로 받을 때까지의 시간(ms). 서버가 준 `expiresInSeconds` 로만 정한다(기기 시계와 무관). */
+export function claimQrRefreshDelay({ expiresInSeconds }: Pick<ParcelClaimQr, 'expiresInSeconds'>) {
+  const seconds = Math.max(
+    expiresInSeconds - CLAIM_QR_REFRESH_MARGIN_SECONDS,
+    Math.min(CLAIM_QR_MIN_REFRESH_SECONDS, expiresInSeconds),
+  );
+  return seconds * 1000;
+}
 
 export const parcelQueries = {
   mine: (params: MyParcelListParams = {}) =>
@@ -46,6 +62,22 @@ export const parcelQueries = {
   /** 관리자 — 보관 중인 택배의 구역별 묶음 */
   adminZones: () =>
     queryOptions({ queryKey: parcelKeys.adminZones(), queryFn: fetchParcelsByZone }),
+  /**
+   * 내 수령 QR. 발급(POST)이지만 "지금 쓸 수 있는 QR" 을 조회하듯 다룬다.
+   * - 만료 30초 전에 stale 이 되고 같은 간격으로 다시 발급한다. 앱이 백그라운드면 멈추고, 돌아왔을 때 stale 이면 바로 새로 받는다.
+   * - 보는 화면이 없어지면 캐시를 바로 버린다 — 다음에 열 때 만료됐을 수 있는 QR 을 보여 주지 않는다.
+   * - 실패해도 다시 시도하지 않는다. 화면이 실패를 알리고 사용자가 다시 받게 한다.
+   */
+  claimQr: () =>
+    queryOptions({
+      queryKey: parcelKeys.claimQr(),
+      queryFn: issueParcelClaimQr,
+      staleTime: (query) => (query.state.data ? claimQrRefreshDelay(query.state.data) : 0),
+      refetchInterval: (query) =>
+        query.state.data ? claimQrRefreshDelay(query.state.data) : false,
+      gcTime: 0,
+      retry: false,
+    }),
 };
 
 export function useRegisterParcelMutation(): UseMutationResult<

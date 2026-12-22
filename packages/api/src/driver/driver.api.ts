@@ -10,9 +10,8 @@ import {
 import { api, parseResponse } from '../client';
 
 /**
- * `POST /qr` — 식별 QR 을 발급한다. 호출할 때마다 새 QR 이 만들어진다.
- * 학생이 계정마다 하나씩 발급받아 택배함 스캐너에 보여 주는 수령 QR 로 쓴다(client 회수 탭).
- * 관리자와 학생이 부를 수 있다. 선생님·키오스크 계정은 403.
+ * `POST /qr` — 택배기사를 등록하고 그 기사의 QR 을 발급한다. 호출할 때마다 새 기사·새 QR 이 만들어진다.
+ * 학생 수령 QR 이 아니다 — 수령 QR 은 `issueParcelClaimQr`(`POST /parcel/claim-qr`).
  */
 export async function createDriverQr(request: DriverQrCreateRequest): Promise<DriverQr> {
   const { data } = await api().post('/qr', request);

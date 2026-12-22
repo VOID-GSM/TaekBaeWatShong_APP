@@ -9,6 +9,7 @@ import {
   useAdminParcelOverview,
   useListedParcels,
 } from '@/entities/parcel';
+import { useIsVoidTeamAdmin } from '@/features/auth';
 import { useBottomScrollInset } from '@/shared/hooks';
 import {
   Badge,
@@ -24,6 +25,7 @@ import {
 import { ArrivedParcelRow } from '@/widgets/arrived-parcel-row';
 
 import { HomeHeader } from './home-header';
+import { VoidTeamHome } from './void-team-home';
 
 type HomeTab = 'arrived' | 'pending' | 'claimed';
 
@@ -48,8 +50,14 @@ const EMPTY_MESSAGE: Record<HomeTab, string> = {
 type HomeRow =
   { kind: 'arrived'; parcel: StoredParcel } | { kind: 'pending' | 'claimed'; parcel: ListedParcel };
 
-/** 관리자(학생생활안전부) 홈 (시안 A3 도착 · A4 미도착 · A5 가져감). */
+/** 관리자 홈. VOID 팀 계정은 학생생활안전부 전용 택배 현황 대신 안내를 보여 준다. */
 export function HomePage() {
+  const isVoidTeam = useIsVoidTeamAdmin();
+  return isVoidTeam ? <VoidTeamHome /> : <StaffHome />;
+}
+
+/** 학생생활안전부 홈 (시안 A3 도착 · A4 미도착 · A5 가져감). */
+function StaffHome() {
   const styles = useStyles();
   const glass = useGlassHeader();
   const bottomInset = useBottomScrollInset();

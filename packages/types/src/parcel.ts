@@ -99,6 +99,19 @@ export const parcelClaimResponseSchema = z.object({
 
 export type ParcelClaimResponse = z.infer<typeof parcelClaimResponseSchema>;
 
+/**
+ * `POST /parcel/claim-qr` 응답 — 택배함 키오스크에 보여 줄 내 수령 QR.
+ * 발급 후 `expiresInSeconds`(5분) 뒤 만료되고, 사용자당 하나라 다시 발급하면 이전 QR 은 바로 무효가 된다.
+ * 키오스크가 찍으면 한 번에 폐기된다. `qrImageUrl` 은 300×300 PNG data URL 이다.
+ */
+export const parcelClaimQrSchema = z.object({
+  qrToken: z.string(),
+  qrImageUrl: z.string().startsWith('data:image/'),
+  expiresInSeconds: z.number().int().positive(),
+});
+
+export type ParcelClaimQr = z.infer<typeof parcelClaimQrSchema>;
+
 /** 보관 구역. A~C 는 1번 선반 상·중·하단, D~F 는 2번 선반 상·중·하단 (서버 `Zone`). */
 export const zoneSchema = z.enum(['A', 'B', 'C', 'D', 'E', 'F']);
 export type Zone = z.infer<typeof zoneSchema>;
