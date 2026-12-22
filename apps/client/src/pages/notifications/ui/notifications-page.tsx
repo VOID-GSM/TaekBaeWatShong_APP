@@ -13,6 +13,7 @@ import {
   type ParcelNotification,
   useNotificationList,
 } from '@/entities/notification';
+import { useManageNotifications } from '@/features/manage-notifications';
 import { useReadNotification } from '@/features/read-notification';
 import { useBottomScrollInset, useGoBack } from '@/shared/hooks';
 import {
@@ -30,6 +31,7 @@ import {
 /**
  * 택배 상태 알림 목록. 시안이 없어 기존 토큰·컴포넌트로 구성했다 — 디자인 미대조.
  * 알림을 누르면 읽음 처리하고, 사용자용 택배 상세 화면이 없어 홈 목록에서 그 택배를 찾아 보여 준다.
+ * 길게 누르면 그 알림을 지운다. 목록 위에 모두 읽음·전체 삭제 버튼을 둔다.
  */
 export function NotificationsPage() {
   const styles = useStyles();
@@ -53,6 +55,8 @@ export function NotificationsPage() {
     pullRefresh,
   } = useNotificationList();
   const readNotification = useReadNotification();
+  const manage = useManageNotifications();
+  const { deleteOne } = manage;
   const now = useMinuteClock();
 
   useFocusEffect(refetchOnFocus);
@@ -66,8 +70,15 @@ export function NotificationsPage() {
   );
 
   const renderItem = useCallback<ListRenderItem<ParcelNotification>>(
-    ({ item }) => <NotificationItem notification={item} now={now} onPress={onPressItem} />,
-    [now, onPressItem],
+    ({ item }) => (
+      <NotificationItem
+        notification={item}
+        now={now}
+        onPress={onPressItem}
+        onLongPress={(notification) => void deleteOne(notification)}
+      />
+    ),
+    [now, onPressItem, deleteOne],
   );
 
   const renderBody = () => {
@@ -124,7 +135,7 @@ export function NotificationsPage() {
           />
         }
         ListHeaderComponent={
-          refreshError !== null || unreadCount > 0 ? (
+          refreshError !== null || manage.error !== null || notifications.length > 0 ? (
             <View style={styles.header}>
               {refreshError !== null && (
                 <View style={styles.refreshError} accessibilityRole="alert">
@@ -136,9 +147,35 @@ export function NotificationsPage() {
                   </Typography>
                 </View>
               )}
-              {unreadCount > 0 && (
+              {manage.error !== null && (
+                <View style={styles.refreshError} accessibilityRole="alert">
+                  <Typography variant="caption" color="textDanger">
+                    {manage.error}
+                  </Typography>
+                </View>
+              )}
+              {notifications.length > 0 && (
                 <View style={styles.summary}>
-                  <Badge size="s" label={`안 읽은 알림 ${unreadCount}개`} />
+                  {unreadCount > 0 && <Badge size="s" label={`안 읽은 알림 ${unreadCount}개`} />}
+                  <View style={styles.actions}>
+                    {unreadCount > 0 && (
+                      <Button
+                        variant="neutral"
+                        size="m"
+                        label="모두 읽음"
+                        disabled={manage.isPending}
+                        onPress={() => void manage.markAllRead()}
+                      />
+                    )}
+                    <Button
+                      variant="neutral"
+                      size="m"
+                      label="전체 삭제"
+                      accessibilityLabel="알림 전체 삭제"
+                      disabled={manage.isPending}
+                      onPress={() => void manage.deleteAll()}
+                    />
+                  </View>
                 </View>
               )}
             </View>
@@ -223,7 +260,14 @@ const useStyles = makeStyles(({ colors, radius, spacing }) => ({
     borderRadius: radius.md,
     backgroundColor: colors.bgDangerSoft,
   },
-  summary: { flexDirection: 'row', paddingHorizontal: spacing.md, paddingBottom: spacing.sm },
+  summary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.sm,
+  },
+  actions: { flexDirection: 'row', gap: spacing.xs, marginLeft: 'auto' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   retry: { alignSelf: 'stretch' },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center' },
