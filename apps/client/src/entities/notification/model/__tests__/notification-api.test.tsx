@@ -1,6 +1,7 @@
 // packages/api 에는 테스트 러너가 없어, 알림 요청 함수와 읽음 mutation 을 이 앱에서 검증한다.
 import {
   api,
+  ApiError,
   configureApi,
   deleteAllNotifications,
   deleteNotification,
@@ -288,6 +289,22 @@ describe('알림 일괄 처리 mutation', () => {
     const data = queryClient.getQueryData<ListData>(notificationKeys.list());
     expect(data?.pages.map((p) => p.unreadCount)).toEqual([2, 2]);
     expect(data?.pages.flatMap((p) => p.notifications.map((n) => n.id))).toEqual([3, 1]);
+  });
+
+  it('이미 지워진 알림(404)은 성공으로 보고 목록에서 뺀다', async () => {
+    const { queryClient, wrapper } = setup(twoPages());
+    jest
+      .spyOn(api(), 'delete')
+      .mockRejectedValue(new ApiError('해당 알림을 찾을 수 없습니다.', 404));
+
+    const { result } = await renderHook(() => useDeleteNotificationMutation(), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync(1);
+    });
+
+    const data = queryClient.getQueryData<ListData>(notificationKeys.list());
+    expect(data?.pages.map((p) => p.unreadCount)).toEqual([1, 1]);
+    expect(data?.pages.flatMap((p) => p.notifications.map((n) => n.id))).toEqual([3, 2]);
   });
 
   it('한 건 삭제가 실패하면 캐시를 건드리지 않는다', async () => {

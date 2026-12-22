@@ -14,7 +14,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 
-import type { ApiError } from '../client';
+import { ApiError } from '../client';
 import {
   deleteAllNotifications,
   deleteNotification,
@@ -122,7 +122,14 @@ export function useMarkAllNotificationsReadMutation(): UseMutationResult<
 export function useDeleteNotificationMutation(): UseMutationResult<void, ApiError, number> {
   const queryClient = useQueryClient();
   return useMutation<void, ApiError, number>({
-    mutationFn: deleteNotification,
+    // 이미 지운 알림(다른 기기에서 지운 경우 등)은 서버가 404 로 답한다 — 원하는 결과는 이미 이뤄졌으니 성공으로 보고 목록에서 뺀다.
+    mutationFn: async (notificationId) => {
+      try {
+        await deleteNotification(notificationId);
+      } catch (error) {
+        if (!(error instanceof ApiError && error.status === 404)) throw error;
+      }
+    },
     onMutate: async () => {
       await queryClient.cancelQueries({ queryKey: notificationKeys.list() });
     },
