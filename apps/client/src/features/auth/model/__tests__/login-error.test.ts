@@ -25,7 +25,14 @@ describe('toLoginErrorMessage', () => {
   });
 
   it.each([
-    [{ error: '로그인에 실패했습니다. 잠시 후 다시 시도해주세요', errorCode: 'oauth_failed' }],
+    ['로그인에 실패했습니다. 잠시 후 다시 시도해주세요', 'oauth_failed'],
+    ['Apple 계정 이메일이 인증되지 않았습니다', 'unverified_email'],
+    ['서버가 나중에 추가한 안내', 'new_future_code'],
+  ])('앱 문구가 없는 errorCode 는 서버 error 문구 %j 를 그대로 보여 준다', (error, errorCode) => {
+    expect(toLoginErrorMessage({ error, errorCode })).toBe(error);
+  });
+
+  it.each([
     [
       {
         error:
@@ -33,10 +40,12 @@ describe('toLoginErrorMessage', () => {
         errorCode: 'role_required',
       },
     ],
+    [{ error: '/auth/login 으로 로그인해주세요', errorCode: 'LOGIN_TYPE_REQUIRED' }],
     [{ error: '[invalid_token_response] I/O error on POST request for "https://internal"' }],
     [{ errorCode: 'oauth_failed' }],
+    [{ error: '   ', errorCode: 'oauth_failed' }],
     [{}],
-  ])('따로 안내하지 않는 실패 %j 는 서버 원문 대신 기본 문구를 보여 준다', (params) => {
+  ])('개발용 안내·errorCode 없는 원문·빈 문구 %j 는 기본 문구로 보여 준다', (params) => {
     expect(toLoginErrorMessage(params)).toBe(DEFAULT_LOGIN_ERROR_MESSAGE);
   });
 });

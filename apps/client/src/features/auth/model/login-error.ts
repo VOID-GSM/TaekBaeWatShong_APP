@@ -3,7 +3,7 @@ function toKey(message: string): string {
   return message.trim().replace(/[.\s]+$/, '');
 }
 
-/** 원인을 모르거나 앱이 따로 안내하지 않는 실패. 서버 `error` 원문에는 개발용 안내가 섞일 수 있어 그대로 보여 주지 않는다. */
+/** 서버 `error` 를 보여 줄 수 없을 때 쓰는 문구. */
 export const DEFAULT_LOGIN_ERROR_MESSAGE = '로그인하지 못했어요. 잠시 후 다시 시도해 주세요.';
 
 // 앱에는 이메일 로그인이 없어, 서버 문구의 "이메일 로그인으로 로그인해주세요" 대신 다른 계정을 쓰라고 안내한다.
@@ -13,7 +13,7 @@ const LOCAL_ACCOUNT_MESSAGE =
 const INACTIVE_ACCOUNT_MESSAGE =
   '로그인할 수 없는 상태의 DataGSM 계정이에요. DataGSM에서 계정 상태를 확인해 주세요.';
 
-/** 서버 `?errorCode=` → 앱 문구. 목록에 없는 코드(`oauth_failed` 등)는 기본 문구로 보여 준다. */
+/** 서버 `?errorCode=` → 앱 문구. 목록에 없는 코드는 서버 `error` 문구를 그대로 보여 준다. */
 const LOGIN_ERROR_CODES = new Map<string, string>([
   ['local_account', LOCAL_ACCOUNT_MESSAGE],
   ['inactive_account', INACTIVE_ACCOUNT_MESSAGE],
@@ -39,14 +39,20 @@ export interface LoginErrorParams {
   errorCode?: string;
 }
 
+/** 로그인 시작 주소가 잘못됐을 때(앱 버그)의 코드. 서버 문구가 `/auth/login?role=…` 같은 개발용 안내라 기본 문구로 보여 준다. */
+const DEV_ONLY_ERROR_CODES = new Set(['role_required', 'login_type_required']);
+
 /**
- * 로그인 실패 쿼리 → 앱 문구. 아는 `errorCode` → 예전 서버의 아는 문구 → 기본 문구 순으로 고른다.
- * 서버 `error` 원문은 보여 주지 않는다(예전 서버는 내부 예외 문구를, 지금 서버도 개발용 안내를 넣는 경우가 있다).
+ * 로그인 실패 쿼리 → 앱 문구.
+ * - `errorCode` 가 있으면(SERVER#153 이후): 아는 코드 → 서버 `error` 문구 → 기본 문구. 서버가 `error` 에 사용자용 문구만 넣으므로 그대로 보여 줘도 된다.
+ * - `errorCode` 가 없으면(예전 서버): 아는 문구 → 기본 문구. `error` 가 내부 예외 원문일 수 있어 보여 주지 않는다.
  */
 export function toLoginErrorMessage({ error = '', errorCode = '' }: LoginErrorParams): string {
-  return (
-    LOGIN_ERROR_CODES.get(errorCode.trim().toLowerCase()) ??
-    fromLegacyMessage(toKey(error)) ??
-    DEFAULT_LOGIN_ERROR_MESSAGE
-  );
+  const code = errorCode.trim().toLowerCase();
+  if (!code) return fromLegacyMessage(toKey(error)) ?? DEFAULT_LOGIN_ERROR_MESSAGE;
+  const known = LOGIN_ERROR_CODES.get(code);
+  if (known) return known;
+  return !DEV_ONLY_ERROR_CODES.has(code) && error.trim()
+    ? error.trim()
+    : DEFAULT_LOGIN_ERROR_MESSAGE;
 }

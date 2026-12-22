@@ -5,7 +5,7 @@ function toKey(message: string): string {
   return message.trim().replace(/[.\s]+$/, '');
 }
 
-/** 원인을 모르거나 앱이 따로 안내하지 않는 실패. 서버 `error` 원문에는 개발용 안내가 섞일 수 있어 그대로 보여 주지 않는다. */
+/** 서버 `error` 를 보여 줄 수 없을 때 쓰는 문구. */
 export const DEFAULT_ADMIN_LOGIN_ERROR_MESSAGE = '로그인하지 못했어요. 잠시 후 다시 시도해 주세요.';
 
 const NOT_ADMIN_MESSAGE =
@@ -14,7 +14,7 @@ const NOT_ADMIN_MESSAGE =
 const LOCAL_ACCOUNT_MESSAGE =
   '이메일로 가입한 계정은 소셜 로그인으로 관리자 등록을 할 수 없어요. 다른 계정으로 시도해 주세요.';
 
-/** 서버 `?errorCode=` → 앱 문구. 목록에 없는 코드(`oauth_failed` 등)는 기본 문구로 보여 준다. */
+/** 서버 `?errorCode=` → 앱 문구. 목록에 없는 코드는 서버 `error` 문구를 그대로 보여 준다. */
 const ADMIN_LOGIN_ERROR_CODES = new Map<string, string>([
   ['not_admin', NOT_ADMIN_MESSAGE],
   [
@@ -71,8 +71,9 @@ export interface LoginErrorParams {
 }
 
 /**
- * 로그인 실패 쿼리 → 앱 문구. 아는 안내 문구 → 아는 `errorCode` → 기본 문구 순으로 고른다.
- * 서버 `error` 원문은 보여 주지 않는다(예전 서버는 내부 예외 문구를, 지금 서버도 개발용 안내를 넣는 경우가 있다).
+ * 로그인 실패 쿼리 → 앱 문구. 아는 안내 문구 → 아는 `errorCode` → 서버 `error` 문구 → 기본 문구 순으로 고른다.
+ * `errorCode` 가 있으면(SERVER#153 이후) 서버가 `error` 에 사용자용 문구만 넣으므로 그대로 보여 줘도 된다.
+ * `errorCode` 가 없으면(예전 서버) `error` 가 내부 예외 원문일 수 있어 보여 주지 않는다.
  */
 export function toAdminLoginErrorMessage(
   { error = '', errorCode = '' }: LoginErrorParams,
@@ -83,9 +84,12 @@ export function toAdminLoginErrorMessage(
   if (provider === 'apple' && (code === 'not_admin' || key === NOT_ADMIN_KEY)) {
     return APPLE_NOT_ADMIN_MESSAGE;
   }
-  return (
-    ADMIN_LOGIN_ERROR_MESSAGES.get(key) ??
-    ADMIN_LOGIN_ERROR_CODES.get(code) ??
-    DEFAULT_ADMIN_LOGIN_ERROR_MESSAGE
-  );
+  const known = ADMIN_LOGIN_ERROR_MESSAGES.get(key) ?? ADMIN_LOGIN_ERROR_CODES.get(code);
+  if (known) return known;
+  return code && !DEV_ONLY_ERROR_CODES.has(code) && error.trim()
+    ? error.trim()
+    : DEFAULT_ADMIN_LOGIN_ERROR_MESSAGE;
 }
+
+/** 로그인 시작 주소가 잘못됐을 때(앱 버그)의 코드. 서버 문구가 `/auth/admin/login` 같은 개발용 안내라 기본 문구로 보여 준다. */
+const DEV_ONLY_ERROR_CODES = new Set(['role_required', 'login_type_required']);

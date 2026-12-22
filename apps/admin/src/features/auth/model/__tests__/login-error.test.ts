@@ -52,12 +52,20 @@ describe('toAdminLoginErrorMessage', () => {
   });
 
   it.each([
-    [{ error: '로그인에 실패했습니다. 잠시 후 다시 시도해주세요', errorCode: 'oauth_failed' }],
+    ['로그인에 실패했습니다. 잠시 후 다시 시도해주세요', 'oauth_failed'],
+    ['Apple 인증 정보를 확인하지 못했습니다', 'invalid_id_token'],
+    ['서버가 나중에 추가한 안내', 'new_future_code'],
+  ])('앱 문구가 없는 errorCode 는 서버 error 문구 %j 를 그대로 보여 준다', (error, errorCode) => {
+    expect(toAdminLoginErrorMessage({ error, errorCode })).toBe(error);
+  });
+
+  it.each([
     [{ error: '/auth/admin/login 으로 로그인해주세요', errorCode: 'login_type_required' }],
+    [{ error: '/auth/login?role=STUDENT 로 로그인해주세요', errorCode: 'ROLE_REQUIRED' }],
     [{ error: '[invalid_token_response] An error occurred: {"error":"invalid_client"}' }],
     [{ errorCode: 'oauth_failed' }],
     [{}],
-  ])('따로 안내하지 않는 실패 %j 는 서버 원문 대신 기본 문구를 보여 준다', (params) => {
+  ])('개발용 안내·errorCode 없는 원문·빈 문구 %j 는 기본 문구로 보여 준다', (params) => {
     expect(toAdminLoginErrorMessage(params)).toBe(DEFAULT_ADMIN_LOGIN_ERROR_MESSAGE);
   });
 
