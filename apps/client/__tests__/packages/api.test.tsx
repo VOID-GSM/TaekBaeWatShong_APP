@@ -3,6 +3,7 @@ import {
   ApiError,
   assignParcelZone,
   buildOAuthLoginUrl,
+  claimQrRefreshDelay,
   configureApi,
   createSessionExpiredError,
   fetchAllParcels,
@@ -10,6 +11,7 @@ import {
   fetchMyParcels,
   fetchParcelsByZone,
   issueAdminInviteCode,
+  issueParcelClaimQr,
   parcelKeys,
   parcelQueries,
   useAssignParcelZoneMutation,
@@ -69,6 +71,42 @@ beforeEach(() => {
     baseURL: 'https://api.example.test',
     getAccessToken: async () => 'token-1',
     onUnauthorized,
+  });
+});
+
+describe('issueParcelClaimQr', () => {
+  const claimQr = {
+    qrToken: '8d3c2f4e-1b6a-4c7d-9e0f-2a3b4c5d6e7f',
+    qrImageUrl: 'data:image/png;base64,AAAA',
+    expiresInSeconds: 300,
+  };
+
+  it('POST /parcel/claim-qr 를 본문 없이 보내고 응답을 파싱한다', async () => {
+    respond(201, claimQr);
+
+    await expect(issueParcelClaimQr()).resolves.toEqual(claimQr);
+
+    const config = adapter.mock.calls[0]?.[0];
+    expect(config?.method).toBe('post');
+    expect(config?.url).toBe('/parcel/claim-qr');
+    expect(config?.data).toBeUndefined();
+  });
+
+  it('QR 이미지가 data URL 이 아니면 ApiError 로 실패한다', async () => {
+    respond(201, { ...claimQr, qrImageUrl: 'https://example.test/qr.png' });
+
+    await expect(issueParcelClaimQr()).rejects.toBeInstanceOf(ApiError);
+  });
+
+  it('만료 30초 전에 다시 받고, 만료가 아주 짧아도 너무 자주 받지 않는다', () => {
+    expect(claimQrRefreshDelay({ expiresInSeconds: 300 })).toBe(270_000);
+    expect(claimQrRefreshDelay({ expiresInSeconds: 35 })).toBe(10_000);
+    expect(claimQrRefreshDelay({ expiresInSeconds: 5 })).toBe(5_000);
+  });
+
+  it('수령 QR 캐시는 택배 목록 무효화(parcelKeys.all)에 휩쓸리지 않는다', () => {
+    const key = parcelQueries.claimQr().queryKey;
+    expect(key.slice(0, parcelKeys.all.length)).not.toEqual([...parcelKeys.all]);
   });
 });
 

@@ -2,6 +2,8 @@ import {
   type AdminParcelListParams,
   type MyParcelListParams,
   type Parcel,
+  type ParcelClaimQr,
+  parcelClaimQrSchema,
   type ParcelClaimRequest,
   type ParcelClaimResponse,
   parcelClaimResponseSchema,
@@ -53,6 +55,15 @@ export async function fetchUnclaimedRanking(): Promise<UnclaimedRank[]> {
 export async function claimParcel(request: ParcelClaimRequest): Promise<ParcelClaimResponse> {
   const { data } = await api().patch('/parcel/claim', request);
   return parseResponse(parcelClaimResponseSchema, data);
+}
+
+/**
+ * `POST /parcel/claim-qr` — 택배함 키오스크에 보여 줄 내 수령 QR 을 발급한다(학생·선생님·관리자, 키오스크 계정은 403).
+ * 부를 때마다 새 QR 이 나오고 이전 QR 은 바로 무효가 된다. 5분 뒤 만료되고 키오스크가 한 번 찍으면 폐기된다.
+ */
+export async function issueParcelClaimQr(): Promise<ParcelClaimQr> {
+  const { data } = await api().post('/parcel/claim-qr');
+  return parseResponse(parcelClaimQrSchema, data);
 }
 
 /** `GET /parcel` — 모든 사용자의 택배 (관리자). `status` 를 생략하면 PENDING·ARRIVED 전체 + 3일 이내 CLAIMED. */
