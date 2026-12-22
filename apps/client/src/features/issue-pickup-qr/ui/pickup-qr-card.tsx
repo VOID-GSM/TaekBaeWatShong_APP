@@ -26,7 +26,12 @@ export function PickupQrCard({ name, qrImageUrl }: PickupQrCardProps) {
         accessibilityLabel={`${name}님의 택배 수령 QR 코드`}
         accessibilityHint="QR 크게 보기 — 화면 가득 크게 보여 줘요"
       >
-        <Image source={{ uri: qrImageUrl }} style={styles.qr} resizeMode="contain" />
+        <Image
+          testID="pickup-qr-image"
+          source={{ uri: qrImageUrl }}
+          style={styles.qr}
+          resizeMode="contain"
+        />
         <View style={styles.texts}>
           <Typography variant="headingH1" align="center">
             {name}
