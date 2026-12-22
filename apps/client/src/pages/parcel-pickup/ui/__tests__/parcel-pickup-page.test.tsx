@@ -3,7 +3,7 @@ import type * as TaekbaeApi from '@taekbae/api';
 import { ApiError, parcelKeys } from '@taekbae/api';
 import type { MyParcelListParams, Parcel, ParcelClaimQr } from '@taekbae/types';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { useEffect as ReactUseEffect } from 'react';
 
 import { useAuthStore } from '@/features/auth';
@@ -126,9 +126,9 @@ describe('ParcelPickupPage', () => {
 
       await fireEvent.press(screen.getByRole('button', REFRESH));
 
-      await screen.findByRole('button', REFRESH);
+      // 버튼은 받는 중에도(비활성으로) 남아 있어, 버튼이 아니라 QR 이미지가 바뀌기를 기다린다.
+      await waitFor(() => expect(shownQrUri()).toBe(qrB.qrImageUrl));
       expect(mockIssueQr).toHaveBeenCalledTimes(2);
-      expect(shownQrUri()).toBe(qrB.qrImageUrl);
     });
 
     it('회수한 택배가 생기면 찍혀서 폐기된 QR 대신 새 QR 을 받는다', async () => {
