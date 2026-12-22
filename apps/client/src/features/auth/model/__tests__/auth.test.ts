@@ -14,6 +14,7 @@ import {
   withdraw,
 } from '../auth';
 import { useAuthStore } from '../auth-store';
+import { DEFAULT_LOGIN_ERROR_MESSAGE } from '../login-error';
 
 jest.mock('@taekbae/api', () => ({
   ...jest.requireActual<object>('@taekbae/api'),
@@ -159,14 +160,25 @@ describe('client DataGSM login', () => {
     expect(useAuthStore.getState().status).toBe('unauthenticated');
   });
 
-  it('surfaces the error the backend puts on the callback', async () => {
-    const message = '이 DataGSM 계정으로는 로그인할 수 없습니다';
-    mockCallback(`error=${encodeURIComponent(message)}`);
+  it('maps the errorCode the backend puts on the callback into an app message', async () => {
+    const message = 'DataGSM 계정 상태(INACTIVE)로는 로그인할 수 없습니다';
+    mockCallback(`error=${encodeURIComponent(message)}&errorCode=inactive_account`);
 
-    await expect(loginWithDataGsm()).rejects.toThrow(message);
+    await expect(loginWithDataGsm()).rejects.toThrow('로그인할 수 없는 상태의 DataGSM 계정이에요');
 
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(useAuthStore.getState()).toMatchObject({ status: 'unauthenticated', error: message });
+    expect(useAuthStore.getState()).toMatchObject({
+      status: 'unauthenticated',
+      error: expect.stringContaining('로그인할 수 없는 상태의 DataGSM 계정이에요'),
+    });
+  });
+
+  it('never shows a raw backend message from the callback', async () => {
+    const internal = '[invalid_token_response] I/O error on POST request for "https://internal"';
+    mockCallback(`error=${encodeURIComponent(internal)}`);
+
+    await expect(loginWithDataGsm()).rejects.toThrow(DEFAULT_LOGIN_ERROR_MESSAGE);
+    expect(useAuthStore.getState().error).toBe(DEFAULT_LOGIN_ERROR_MESSAGE);
   });
 
   it('rejects an ADMIN account and never stores its session', async () => {
