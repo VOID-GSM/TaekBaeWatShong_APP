@@ -5,7 +5,6 @@ import { SvgXml } from 'react-native-svg';
 import { alertXml } from '@/shared/assets/alert';
 import { bellXml } from '@/shared/assets/bell';
 import { checkXml } from '@/shared/assets/check';
-import { mapXml } from '@/shared/assets/map';
 import { Badge, type ColorToken, makeStyles, Typography, useTheme } from '@/shared/ui';
 
 import {
@@ -29,7 +28,6 @@ type KindTone = 'brand' | 'success' | 'danger' | 'neutral';
 const kindVisuals: Record<NotificationKind, { icon: string; tone: KindTone }> = {
   registered: { icon: bellXml, tone: 'brand' },
   arrived: { icon: bellXml, tone: 'brand' },
-  zoneAssigned: { icon: mapXml, tone: 'brand' },
   claimed: { icon: checkXml, tone: 'success' },
   unclaimedReminder: { icon: alertXml, tone: 'danger' },
   unknown: { icon: bellXml, tone: 'neutral' },

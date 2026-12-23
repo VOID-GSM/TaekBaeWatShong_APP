@@ -1,13 +1,13 @@
 import { View } from 'react-native';
 
 import { ArrivedElapsed, ParcelRow, type StoredParcel } from '@/entities/parcel';
-import { Badge, makeStyles } from '@/shared/ui';
+import { makeStyles } from '@/shared/ui';
 
 export interface ArrivedParcelRowProps {
   parcel: StoredParcel;
 }
 
-/** 도착한 택배 한 줄 (Figma `ParcelRow` · Arrived). 보관 구역이 있으면 구역 칩을 보여 준다. */
+/** 도착한 택배 한 줄 (Figma `ParcelRow` · Arrived). 오른쪽에 도착 후 지난 시간을 보여 준다. */
 export function ArrivedParcelRow({ parcel }: ArrivedParcelRowProps) {
   const styles = useStyles();
 
@@ -20,7 +20,6 @@ export function ArrivedParcelRow({ parcel }: ArrivedParcelRowProps) {
           {parcel.deviceArrivedAt !== null && (
             <ArrivedElapsed since={parcel.deviceArrivedAt} isOverdue={parcel.isOverdue} />
           )}
-          {parcel.zone !== null && <Badge size="s" label={`${parcel.zone}구역`} />}
         </View>
       }
     />

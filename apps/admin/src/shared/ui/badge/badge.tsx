@@ -8,7 +8,7 @@ type BadgeTone = 'brand' | 'success' | 'warning' | 'danger' | 'neutral';
 export interface BadgeProps extends Omit<ViewProps, 'children' | 'style'> {
   label: string;
   tone?: BadgeTone;
-  /** s: 구역 칩처럼 작은 배지 (Figma `Zone chip`) */
+  /** s: 작은 배지 (Figma `Zone chip`) */
   size?: 's' | 'm';
   style?: StyleProp<ViewStyle>;
 }

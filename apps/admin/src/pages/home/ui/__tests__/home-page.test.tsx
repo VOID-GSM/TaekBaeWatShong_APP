@@ -1,10 +1,5 @@
 import { ApiError } from '@taekbae/api';
-import type {
-  AdminParcelListParams,
-  NotificationListResponse,
-  Parcel,
-  ParcelZoneGroup,
-} from '@taekbae/types';
+import type { AdminParcelListParams, NotificationListResponse, Parcel } from '@taekbae/types';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
@@ -13,7 +8,8 @@ import { useAdminAuthStore } from '@/features/auth';
 import { HomePage } from '../home-page';
 import { VOID_TEAM_HOME_NOTICE } from '../void-team-home';
 
-const mockFetchParcelsByZone = jest.fn<Promise<ParcelZoneGroup[]>, []>();
+/** 도착(ARRIVED) 목록 — 다른 상태 조회와 따로 실패시키려고 나눠 둔다. */
+const mockFetchArrived = jest.fn<Promise<Parcel[]>, []>();
 const mockFetchAllParcels = jest.fn<Promise<Parcel[]>, [AdminParcelListParams]>();
 const mockFetchNotifications = jest.fn<Promise<NotificationListResponse>, []>();
 
@@ -24,13 +20,10 @@ jest.mock('@taekbae/api', () => {
     ...actual,
     parcelQueries: {
       ...actual.parcelQueries,
-      adminZones: () => ({
-        queryKey: ['parcel', 'admin-zones'],
-        queryFn: () => mockFetchParcelsByZone(),
-      }),
       adminList: (params: AdminParcelListParams = {}) => ({
         queryKey: ['parcel', 'admin-list', params],
-        queryFn: () => mockFetchAllParcels(params),
+        queryFn: () =>
+          params.status === 'ARRIVED' ? mockFetchArrived() : mockFetchAllParcels(params),
       }),
     },
     notificationQueries: {
@@ -70,48 +63,41 @@ function hoursAgo(hours: number): string {
   )}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 }
 
-const zoneGroups = (
-  unassigned: ParcelZoneGroup['parcels'] = [unassignedParcel],
-): ParcelZoneGroup[] => [
-  {
-    zone: 'A',
-    count: 2,
-    parcels: [
-      {
-        id: 11,
-        invoiceNumber: '604122378890',
-        alias: '겨울 패딩',
-        ownerName: '김민준',
-        // 28시간 전 → 방치
-        arrivedAt: hoursAgo(28),
-        unclaimedDays: 1,
-      },
-      {
-        id: 12,
-        invoiceNumber: '338811025567',
-        alias: '무선 이어폰',
-        ownerName: '이서연',
-        arrivedAt: hoursAgo(12),
-        unclaimedDays: 0,
-      },
-    ],
-  },
-  { zone: 'B', count: 0, parcels: [] },
-  { zone: 'C', count: 0, parcels: [] },
-  { zone: 'D', count: 0, parcels: [] },
-  { zone: 'E', count: 0, parcels: [] },
-  { zone: 'F', count: 0, parcels: [] },
-  { zone: null, count: unassigned.length, parcels: unassigned },
-];
+const arrived = (overrides: Partial<Parcel> & Pick<Parcel, 'id' | 'invoiceNumber'>): Parcel => ({
+  deliveryCompany: 'CJ대한통운',
+  alias: '택배',
+  status: 'ARRIVED',
+  unclaimedDays: 0,
+  ...overrides,
+});
 
-const unassignedParcel: ParcelZoneGroup['parcels'][number] = {
+const latestParcel = arrived({
   id: 21,
   invoiceNumber: '772099450031',
   alias: '교재 세트',
   ownerName: '박지훈',
   arrivedAt: hoursAgo(2),
-  unclaimedDays: 0,
-};
+});
+
+const arrivedParcels = (latest: Parcel[] = [latestParcel]): Parcel[] => [
+  arrived({
+    id: 11,
+    invoiceNumber: '604122378890',
+    alias: '겨울 패딩',
+    ownerName: '김민준',
+    // 28시간 전 → 방치
+    arrivedAt: hoursAgo(28),
+    unclaimedDays: 1,
+  }),
+  arrived({
+    id: 12,
+    invoiceNumber: '338811025567',
+    alias: '무선 이어폰',
+    ownerName: '이서연',
+    arrivedAt: hoursAgo(12),
+  }),
+  ...latest,
+];
 
 const pendingParcel: Parcel = {
   id: 31,
@@ -165,7 +151,7 @@ function refreshControl() {
 
 describe('관리자 HomePage', () => {
   beforeEach(() => {
-    mockFetchParcelsByZone.mockReset().mockResolvedValue(zoneGroups());
+    mockFetchArrived.mockReset().mockResolvedValue(arrivedParcels());
     mockFetchAllParcels
       .mockReset()
       .mockImplementation(async ({ status }) =>
@@ -192,8 +178,7 @@ describe('관리자 HomePage', () => {
 
     const invoices = screen.getAllByText(/^\d{4} \d{4} \d{4}$/).map((node) => node.props.children);
     expect(invoices).toEqual(['7720 9945 0031', '3388 1102 5567', '6041 2237 8890']);
-    expect(screen.getAllByText('A구역')).toHaveLength(2);
-    expect(screen.queryByRole('button', { name: /구역 배정$/ })).toBeNull();
+    expect(screen.queryByText(/구역/)).toBeNull();
     expect(screen.getByText(/^1일 04:0\d$/)).toBeOnTheScreen();
     expect(screen.getByText(/^12:00:\d\d$/)).toBeOnTheScreen();
   });
@@ -271,9 +256,9 @@ describe('관리자 HomePage', () => {
   });
 
   it('도착 목록을 불러오지 못하면 그 자리에 에러를 보여주고, 다시 시도하면 목록을 보여준다', async () => {
-    mockFetchParcelsByZone.mockReset();
-    mockFetchParcelsByZone.mockRejectedValueOnce(new ApiError('네트워크 오류가 발생했습니다.'));
-    mockFetchParcelsByZone.mockResolvedValueOnce(zoneGroups());
+    mockFetchArrived.mockReset();
+    mockFetchArrived.mockRejectedValueOnce(new ApiError('네트워크 오류가 발생했습니다.'));
+    mockFetchArrived.mockResolvedValueOnce(arrivedParcels());
     await renderPage();
 
     expect(await screen.findByText('도착한 택배 정보를 불러오지 못했어요.')).toBeOnTheScreen();
@@ -301,7 +286,7 @@ describe('관리자 HomePage', () => {
     await renderPage();
     await screen.findByLabelText('도착 3개');
 
-    mockFetchParcelsByZone.mockRejectedValueOnce(new ApiError('네트워크 오류가 발생했습니다.'));
+    mockFetchArrived.mockRejectedValueOnce(new ApiError('네트워크 오류가 발생했습니다.'));
     await act(async () => {
       refreshControl().onRefresh();
     });
@@ -311,35 +296,37 @@ describe('관리자 HomePage', () => {
   });
 
   it('당겨서 새로고침할 때만 스피너를 보여 주고, 백그라운드 재조회에는 보여 주지 않는다', async () => {
-    let resolveFetch: (groups: ParcelZoneGroup[]) => void = () => {};
+    let resolveFetch: (parcels: Parcel[]) => void = () => {};
     const deferred = () =>
-      new Promise<ParcelZoneGroup[]>((resolve) => {
+      new Promise<Parcel[]>((resolve) => {
         resolveFetch = resolve;
       });
     const client = queryClient();
     await renderPage(client);
     await screen.findByLabelText('도착 3개');
 
-    mockFetchParcelsByZone.mockImplementationOnce(deferred);
+    mockFetchArrived.mockImplementationOnce(deferred);
     await act(async () => {
-      void client.invalidateQueries({ queryKey: ['parcel', 'admin-zones'] });
+      void client.invalidateQueries({
+        queryKey: ['parcel', 'admin-list', { status: 'ARRIVED' }],
+      });
     });
     expect(refreshControl().refreshing).toBe(false);
-    await act(async () => resolveFetch(zoneGroups()));
+    await act(async () => resolveFetch(arrivedParcels()));
 
-    mockFetchParcelsByZone.mockImplementationOnce(deferred);
+    mockFetchArrived.mockImplementationOnce(deferred);
     await act(async () => {
       refreshControl().onRefresh();
     });
     expect(refreshControl().refreshing).toBe(true);
-    await act(async () => resolveFetch(zoneGroups([])));
+    await act(async () => resolveFetch(arrivedParcels([])));
 
     expect(await screen.findByLabelText('도착 2개')).toBeOnTheScreen();
     expect(refreshControl().refreshing).toBe(false);
   });
 
   it('보관 중인 택배가 없으면 빈 안내를 보여준다', async () => {
-    mockFetchParcelsByZone.mockResolvedValue([]);
+    mockFetchArrived.mockResolvedValue([]);
     await renderPage();
 
     expect(await screen.findByText('보관 중인 택배가 없어요.')).toBeOnTheScreen();
@@ -363,7 +350,7 @@ describe('관리자 HomePage', () => {
     expect(screen.getByText('VOID 팀')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: '설정' })).toBeOnTheScreen();
     expect(screen.queryByTestId('admin-home-list')).toBeNull();
-    expect(mockFetchParcelsByZone).not.toHaveBeenCalled();
+    expect(mockFetchArrived).not.toHaveBeenCalled();
     expect(mockFetchAllParcels).not.toHaveBeenCalled();
   });
 });

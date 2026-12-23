@@ -58,7 +58,7 @@ export const lightColors = {
   bgWarningSoft: palette.amber100,
   /** 카드 안 보조 정보 상자 */
   bgSubtle: palette.gray25,
-  /** 중립 배지·빈 구역 타일 등 연한 회색 면 */
+  /** 중립 배지 등 연한 회색 면 */
   bgNeutralSoft: palette.gray100,
   /**
    * 세그먼트 컨트롤 트랙. 화면 배경(bgApp)과 거의 같은 색이면 바로 보이지 않아 한 단계 진하게 둔다.
@@ -81,7 +81,7 @@ export const lightColors = {
   borderBrand: palette.orange300,
   /** 강조 선 (스캔 줄) */
   borderFocus: palette.orange600,
-  /** 빈 구역 타일의 문자 상자 채움으로도 쓴다 (Figma color/border/strong). */
+  /** Figma color/border/strong */
   borderStrong: palette.gray300,
   textPrimary: palette.ink900,
   textSecondary: palette.gray600,

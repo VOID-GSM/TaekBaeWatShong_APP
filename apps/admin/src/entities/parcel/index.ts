@@ -4,7 +4,6 @@ export {
   type AdminParcelOverview,
   type StoredParcel,
   toAdminParcelOverview,
-  type ZoneStock,
 } from './model/parcel-overview';
 export {
   useAdminParcelOverview,

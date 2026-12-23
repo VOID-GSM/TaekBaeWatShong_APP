@@ -3,10 +3,7 @@ import {
   chatPartnerSchema,
   notificationSettingSchema,
   parcelListResponseSchema,
-  parcelZoneAssignResponseSchema,
-  parcelZoneGroupResponseSchema,
   reportSchema,
-  zoneSchema,
 } from '@taekbae/types';
 
 const parcel = {
@@ -15,7 +12,6 @@ const parcel = {
   invoiceNumber: '604122378890',
   alias: '겨울 패딩',
   ownerName: '홍길동',
-  zone: 'A',
   status: 'ARRIVED',
   arrivedAt: '2026-07-06T15:30:00.123456',
   claimedAt: null,
@@ -29,12 +25,19 @@ describe('parcelListResponseSchema', () => {
   });
 
   it('선택 필드가 빠져 있어도 파싱한다', () => {
-    const { ownerName: _o, zone: _z, arrivedAt: _a, claimedAt: _c, ...required } = parcel;
+    const { ownerName: _o, arrivedAt: _a, claimedAt: _c, ...required } = parcel;
     expect(parcelListResponseSchema.safeParse({ parcels: [required] }).success).toBe(true);
   });
 
+  it('서버가 아직 보내는 보관 구역(zone)은 쓰지 않아 버린다', () => {
+    const [parsed] = parcelListResponseSchema.parse({
+      parcels: [{ ...parcel, zone: 'A' }],
+    }).parcels;
+    expect(parsed).toEqual(parcel);
+  });
+
   it('화면이 쓰지 않는 필드는 새 값·null 이어도 파싱한다', () => {
-    const value = { ...parcel, status: 'LOST', zone: 'Z', unclaimedDays: null, createdAt: null };
+    const value = { ...parcel, status: 'LOST', unclaimedDays: null, createdAt: null };
     expect(parcelListResponseSchema.safeParse({ parcels: [value] }).success).toBe(true);
   });
 
@@ -87,56 +90,6 @@ describe('adminReportListResponseSchema', () => {
     };
 
     expect(adminReportListResponseSchema.parse({ reports: [report, odd] }).reports).toHaveLength(2);
-  });
-});
-
-describe('zoneSchema', () => {
-  it('A~F 만 통과시킨다', () => {
-    expect(zoneSchema.safeParse('A').success).toBe(true);
-    expect(zoneSchema.safeParse('F').success).toBe(true);
-    expect(zoneSchema.safeParse('G').success).toBe(false);
-  });
-});
-
-describe('parcelZoneGroupResponseSchema', () => {
-  const zoneParcel = {
-    id: 1,
-    invoiceNumber: '604122378890',
-    alias: '겨울 패딩',
-    ownerName: '홍길동',
-    arrivedAt: '2026-07-07T09:48:00.123',
-    unclaimedDays: 2,
-  };
-
-  it('구역 묶음과 미배정(null) 묶음을 파싱한다', () => {
-    const value = {
-      zones: [
-        { zone: 'A', count: 1, parcels: [zoneParcel] },
-        { zone: null, count: 1, parcels: [{ ...zoneParcel, id: 2, arrivedAt: null }] },
-      ],
-    };
-    expect(parcelZoneGroupResponseSchema.parse(value)).toEqual(value);
-  });
-
-  it.each([
-    ['zone 누락', { count: 0, parcels: [] }],
-    ['count 문자열', { zone: 'A', count: '1', parcels: [] }],
-    ['ownerName null', { zone: 'A', count: 1, parcels: [{ ...zoneParcel, ownerName: null }] }],
-  ])('%s 이면 실패한다', (_case, group) => {
-    expect(parcelZoneGroupResponseSchema.safeParse({ zones: [group] }).success).toBe(false);
-  });
-});
-
-describe('parcelZoneAssignResponseSchema', () => {
-  it('구역 배정 결과를 파싱한다 (도착 전이면 arrivedAt null)', () => {
-    const value = {
-      id: 7,
-      invoiceNumber: '604122378890',
-      zone: 'B',
-      status: 'PENDING',
-      arrivedAt: null,
-    };
-    expect(parcelZoneAssignResponseSchema.parse(value)).toEqual(value);
   });
 });
 

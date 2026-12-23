@@ -93,7 +93,6 @@ export function ParcelPickupPage() {
               invoiceNumber={formatInvoiceNumber(item.parcel.invoiceNumber)}
               meta={formatMeta(item)}
               claimedAt={item.claimedAt}
-              zone={item.parcel.zone}
             />
           )}
           ListHeaderComponent={header}

@@ -1,7 +1,6 @@
 import {
   API_TIMEOUT_CODE,
   ApiError,
-  assignParcelZone,
   buildOAuthLoginUrl,
   claimQrRefreshDelay,
   configureApi,
@@ -9,12 +8,10 @@ import {
   fetchAllParcels,
   fetchAllReports,
   fetchMyParcels,
-  fetchParcelsByZone,
   issueAdminInviteCode,
   issueParcelClaimQr,
   parcelKeys,
   parcelQueries,
-  useAssignParcelZoneMutation,
   useCreateReportMutation,
   useIssueAdminInviteCodeMutation,
   useRegisterParcelMutation,
@@ -390,116 +387,6 @@ describe('fetchAllParcels', () => {
       { status: 'PENDING' },
     ]);
     expect(parcelQueries.adminList().queryKey).toEqual(['parcel', 'admin-list', {}]);
-  });
-});
-
-describe('fetchParcelsByZone', () => {
-  const zoneParcel = {
-    id: 1,
-    invoiceNumber: '604122378890',
-    alias: '겨울 패딩',
-    ownerName: '홍길동',
-    arrivedAt: '2026-07-07T09:48:00',
-    unclaimedDays: 0,
-  };
-
-  it('GET /parcel/zone 응답의 구역 묶음을 돌려준다 (미배정 그룹은 zone: null)', async () => {
-    const zones = [
-      { zone: 'A', count: 1, parcels: [zoneParcel] },
-      { zone: 'B', count: 0, parcels: [] },
-      { zone: null, count: 1, parcels: [{ ...zoneParcel, id: 2, arrivedAt: null }] },
-    ];
-    respond(200, { zones });
-
-    await expect(fetchParcelsByZone()).resolves.toEqual(zones);
-    expect(adapter.mock.calls[0]?.[0].url).toBe('/parcel/zone');
-    expect(parcelQueries.adminZones().queryKey).toEqual(['parcel', 'admin-zones']);
-  });
-
-  it('모르는 구역 값이 와도 파싱한다', async () => {
-    respond(200, { zones: [{ zone: 'G', count: 0, parcels: [] }] });
-
-    await expect(fetchParcelsByZone()).resolves.toHaveLength(1);
-  });
-
-  it('응답 형식이 다르면 ApiError 로 실패한다', async () => {
-    respond(200, {
-      zones: [{ zone: 'A', count: 1, parcels: [{ ...zoneParcel, ownerName: null }] }],
-    });
-
-    await expect(fetchParcelsByZone()).rejects.toBeInstanceOf(ApiError);
-  });
-});
-
-describe('assignParcelZone', () => {
-  const assigned = {
-    id: 7,
-    invoiceNumber: '604122378890',
-    zone: 'B',
-    status: 'ARRIVED',
-    arrivedAt: '2026-07-07T09:48:00',
-  };
-
-  it('PATCH /parcel/{id}/zone 에 구역만 바디로 보낸다', async () => {
-    respond(200, assigned);
-
-    await expect(assignParcelZone({ parcelId: 7, zone: 'B' })).resolves.toEqual(assigned);
-
-    const config = adapter.mock.calls[0]?.[0];
-    expect(config?.method).toBe('patch');
-    expect(config?.url).toBe('/parcel/7/zone');
-    expect(JSON.parse(String(config?.data))).toEqual({ zone: 'B' });
-  });
-
-  it('응답 형식이 다르면 ApiError 로 실패한다', async () => {
-    respond(200, { ...assigned, id: '7' });
-
-    await expect(assignParcelZone({ parcelId: 7, zone: 'B' })).rejects.toBeInstanceOf(ApiError);
-  });
-
-  describe('useAssignParcelZoneMutation', () => {
-    function setup() {
-      const queryClient = new QueryClient({
-        defaultOptions: {
-          queries: { gcTime: Infinity },
-          mutations: { retry: false, gcTime: Infinity },
-        },
-      });
-      const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
-      const wrapper = ({ children }: PropsWithChildren) => (
-        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-      );
-      return { invalidate, wrapper };
-    }
-
-    it('성공하면 parcel 쿼리를 invalidate 한다', async () => {
-      respond(200, assigned);
-      const { invalidate, wrapper } = setup();
-      const { result } = await renderHook(() => useAssignParcelZoneMutation(), { wrapper });
-
-      await act(async () => {
-        await expect(result.current.mutateAsync({ parcelId: 7, zone: 'B' })).resolves.toEqual(
-          assigned,
-        );
-      });
-
-      expect(invalidate).toHaveBeenCalledWith({ queryKey: parcelKeys.all });
-    });
-
-    it('실패하면 서버 문구를 ApiError 로 넘기고, 서버에는 배정됐을 수 있어 parcel 쿼리를 invalidate 한다', async () => {
-      respond(404, { message: '택배를 찾을 수 없습니다.' });
-      const { invalidate, wrapper } = setup();
-      const { result } = await renderHook(() => useAssignParcelZoneMutation(), { wrapper });
-
-      await act(async () => {
-        await expect(result.current.mutateAsync({ parcelId: 7, zone: 'B' })).rejects.toMatchObject({
-          status: 404,
-          message: '택배를 찾을 수 없습니다.',
-        });
-      });
-
-      expect(invalidate).toHaveBeenCalledWith({ queryKey: parcelKeys.all });
-    });
   });
 });
 

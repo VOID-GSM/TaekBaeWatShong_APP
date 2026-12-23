@@ -34,7 +34,6 @@ export function toOverdueRanks(
     return {
       rank: item.rank,
       ownerName: item.ownerName,
-      zone: item.zone ?? null,
       overdueFor: formatOverdueFor(elapsed),
     };
   });

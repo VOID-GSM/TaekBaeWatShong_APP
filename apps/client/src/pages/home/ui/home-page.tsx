@@ -144,16 +144,16 @@ export function HomePage() {
           <ParcelSummaryCard
             summary={myParcels.summary}
             footer={
-              // 약도·방치자 화면은 탭이 없어 요약 카드 아래 링크로 들어간다.
+              // 방치 택배 순위 화면은 탭이 없어 요약 카드 아래 링크로 들어간다.
               <Pressable
                 accessibilityRole="link"
-                accessibilityLabel="택배 약도 확인하기"
-                onPress={() => router.push('/zone')}
+                accessibilityLabel="방치 택배 순위 보기"
+                onPress={() => router.push('/overdue-ranking')}
                 hitSlop={8}
-                style={({ pressed }) => [styles.zoneLink, pressed && styles.pressed]}
+                style={({ pressed }) => [styles.rankingLink, pressed && styles.pressed]}
               >
-                <Icon name="map" color="iconDefault" size={size.iconS} />
-                <Typography color="textSecondary">보관 구역 약도 보기</Typography>
+                <Icon name="alert" color="iconDefault" size={size.iconS} />
+                <Typography color="textSecondary">방치 택배 순위 보기</Typography>
                 <Icon name="chevronRight" color="iconDefault" size={size.iconS} />
               </Pressable>
             }
@@ -259,7 +259,7 @@ const useStyles = makeStyles(({ colors, opacity, size, spacing }) => ({
   },
   nameRow: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
   name: { flexShrink: 1 },
-  zoneLink: {
+  rankingLink: {
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',

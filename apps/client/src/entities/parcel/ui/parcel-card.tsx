@@ -13,7 +13,7 @@ export interface ParcelCardProps {
   highlighted?: boolean;
 }
 
-/** 내 택배 한 건. 왼쪽 구역 타일 · 이름/운송장 · 상태 배지, 보관 중이면 경과 시간과 회수·분실 신고 버튼. */
+/** 내 택배 한 건. 왼쪽 상태 타일 · 이름/운송장 · 상태 배지, 보관 중이면 경과 시간과 회수·분실 신고 버튼. */
 export function ParcelCard({
   parcel,
   onRetrieve,
@@ -33,29 +33,12 @@ export function ParcelCard({
             styles.tile,
             isStored ? (isOverdue ? styles.tileDanger : styles.tileBrand) : styles.tileMuted,
           ]}
-          accessible={isStored}
-          accessibilityLabel={isStored ? `보관 구역 ${parcel.zone ?? '-'}구역` : undefined}
         >
-          {isStored ? (
-            <>
-              <Typography
-                variant="headingH1"
-                color={isOverdue ? 'textDanger' : 'textBrand'}
-                numberOfLines={1}
-              >
-                {parcel.zone ?? '-'}
-              </Typography>
-              <Typography variant="caption" color={isOverdue ? 'textDanger' : 'textBrand'}>
-                구역
-              </Typography>
-            </>
-          ) : (
-            <Icon
-              name={parcel.status === 'claimed' ? 'check' : 'truck'}
-              color="iconDefault"
-              size={size.iconM}
-            />
-          )}
+          <Icon
+            name={isStored ? 'package' : parcel.status === 'claimed' ? 'check' : 'truck'}
+            color={isStored ? (isOverdue ? 'statusDanger' : 'iconBrand') : 'iconDefault'}
+            size={size.iconM}
+          />
         </View>
 
         <View style={styles.titleCol}>

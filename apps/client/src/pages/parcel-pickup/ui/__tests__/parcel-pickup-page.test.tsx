@@ -68,7 +68,6 @@ function claimedToday(id: number): Parcel {
     invoiceNumber: `55673388110${id}`,
     alias: '운동화',
     ownerName: '김학생',
-    zone: 'F',
     status: 'CLAIMED',
     claimedAt: toLocal(new Date(Date.now() - 12_000)),
   };
@@ -191,7 +190,6 @@ describe('ParcelPickupPage', () => {
         invoiceNumber: '556733881102',
         alias: '운동화',
         ownerName: '최서준',
-        zone: 'F',
         status: 'CLAIMED',
         arrivedAt: '2026-07-07T10:10:00',
         claimedAt: toLocal(new Date(now.getTime() - 12_000)),
@@ -202,7 +200,6 @@ describe('ParcelPickupPage', () => {
         invoiceNumber: '772099450031',
         alias: '책',
         ownerName: '정하윤',
-        zone: 'E',
         status: 'CLAIMED',
         claimedAt: toLocal(yesterday),
       },
@@ -210,7 +207,7 @@ describe('ParcelPickupPage', () => {
 
     expect(await screen.findByText('5567 3388 1102')).toBeOnTheScreen();
     expect(screen.getByText('최서준 · 도착 07.07 10:10')).toBeOnTheScreen();
-    expect(screen.getByLabelText('F구역')).toBeOnTheScreen();
+    expect(screen.queryByText(/구역/)).toBeNull();
     expect(screen.getByText('1건')).toBeOnTheScreen();
     expect(screen.queryByText('7720 9945 0031')).not.toBeOnTheScreen();
   });

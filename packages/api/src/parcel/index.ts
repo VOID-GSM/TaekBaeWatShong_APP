@@ -1,12 +1,9 @@
 export {
-  assignParcelZone,
   claimParcel,
   completeParcel,
   fetchAllParcels,
   fetchMyParcels,
-  fetchParcelsByZone,
   fetchUnclaimedRanking,
-  fetchZoneSummary,
   issueParcelClaimQr,
   registerParcel,
 } from './parcel.api';

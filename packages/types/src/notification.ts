@@ -4,7 +4,6 @@ import { z } from 'zod';
 export const notificationTypeSchema = z.enum([
   'REGISTERED',
   'ARRIVED',
-  'ZONE_ASSIGNED',
   'CLAIMED',
   'UNCLAIMED_REMINDER',
 ]);

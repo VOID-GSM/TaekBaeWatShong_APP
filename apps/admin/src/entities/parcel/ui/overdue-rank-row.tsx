@@ -9,7 +9,7 @@ export interface OverdueRankRowProps {
   parcel: StoredParcel;
 }
 
-/** 방치 순위 한 줄 — 순위 숫자 · 이름/별칭·구역 · 방치 시간. 1위만 강조한다. 카드 안에 쌓아 쓴다. */
+/** 방치 순위 한 줄 — 순위 숫자 · 이름/별칭 · 방치 시간. 1위만 강조한다. 카드 안에 쌓아 쓴다. */
 export function OverdueRankRow({ rank, parcel }: OverdueRankRowProps) {
   const styles = useStyles();
   const isTop = rank === 1;
@@ -26,7 +26,7 @@ export function OverdueRankRow({ rank, parcel }: OverdueRankRowProps) {
           {parcel.ownerName}
         </Typography>
         <Typography variant="caption" color="textSecondary" numberOfLines={1}>
-          {parcel.alias} · {parcel.zone === null ? '구역 미배정' : `${parcel.zone}구역`}
+          {parcel.alias}
         </Typography>
       </View>
       <View style={styles.timeCol}>

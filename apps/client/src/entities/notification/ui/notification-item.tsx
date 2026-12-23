@@ -34,7 +34,6 @@ type KindTone = 'brand' | 'success' | 'warning' | 'neutral';
 const kindVisuals: Record<NotificationKind, { icon: IconName; tone: KindTone }> = {
   registered: { icon: 'bell', tone: 'brand' },
   arrived: { icon: 'bell', tone: 'brand' },
-  zoneAssigned: { icon: 'map', tone: 'brand' },
   claimed: { icon: 'check', tone: 'success' },
   unclaimedReminder: { icon: 'info', tone: 'warning' },
   unknown: { icon: 'bell', tone: 'neutral' },
