@@ -11,15 +11,8 @@ import {
   parcelListResponseSchema,
   type ParcelRegisterRequest,
   parcelSchema,
-  type ParcelZoneAssignRequest,
-  type ParcelZoneAssignResponse,
-  parcelZoneAssignResponseSchema,
-  type ParcelZoneGroup,
-  parcelZoneGroupResponseSchema,
   type UnclaimedRank,
   unclaimedRankingResponseSchema,
-  type ZoneSummaryResponse,
-  zoneSummaryResponseSchema,
 } from '@taekbae/types';
 
 import { api, parseResponse } from '../client';
@@ -34,12 +27,6 @@ export async function fetchMyParcels(params: MyParcelListParams = {}): Promise<P
 export async function registerParcel(request: ParcelRegisterRequest): Promise<Parcel> {
   const { data } = await api().post('/parcel', request);
   return parseResponse(parcelSchema, data);
-}
-
-/** `GET /parcel/zone/summary` — 구역별 보관 중인 택배 수. */
-export async function fetchZoneSummary(): Promise<ZoneSummaryResponse['zones']> {
-  const { data } = await api().get('/parcel/zone/summary');
-  return parseResponse(zoneSummaryResponseSchema, data).zones;
 }
 
 /** `GET /parcel/unclaimed/ranking` — 도착 후 24시간 넘게 찾아가지 않은 택배 TOP3. */
@@ -70,21 +57,6 @@ export async function issueParcelClaimQr(): Promise<ParcelClaimQr> {
 export async function fetchAllParcels(params: AdminParcelListParams = {}): Promise<Parcel[]> {
   const { data } = await api().get('/parcel', { params });
   return parseResponse(parcelListResponseSchema, data).parcels;
-}
-
-/** `GET /parcel/zone` — 보관 중인 택배를 구역별로 (관리자). A~F 다음에 미배정(`zone: null`) 그룹이 온다. */
-export async function fetchParcelsByZone(): Promise<ParcelZoneGroup[]> {
-  const { data } = await api().get('/parcel/zone');
-  return parseResponse(parcelZoneGroupResponseSchema, data).zones;
-}
-
-/** `PATCH /parcel/{parcelId}/zone` — 택배의 보관 구역을 배정하거나 옮긴다 (관리자). */
-export async function assignParcelZone({
-  parcelId,
-  zone,
-}: ParcelZoneAssignRequest): Promise<ParcelZoneAssignResponse> {
-  const { data } = await api().patch(`/parcel/${parcelId}/zone`, { zone });
-  return parseResponse(parcelZoneAssignResponseSchema, data);
 }
 
 /**
