@@ -9,6 +9,8 @@ const appSessionSchema = z.object({
   accessToken: z.string().min(1),
   expiresAt: z.number(),
   user: appUserSchema,
+  /** 액세스 토큰 재발급용. refresh token 을 도입하기 전에 저장한 세션에는 없다 — 그 세션은 만료되면 로그아웃된다. */
+  refreshToken: z.string().min(1).optional(),
 });
 
 export type AppSession = z.infer<typeof appSessionSchema>;

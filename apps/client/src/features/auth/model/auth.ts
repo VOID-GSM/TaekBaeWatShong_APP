@@ -3,12 +3,17 @@ import {
   AuthError,
   createExpiryTimer,
   createSessionExpiredError,
-  exchangeAuthCode,
+  exchangeAuthCodeForTokens,
   fetchCurrentUser,
+  loginWithEmailPassword,
   readTokenExpiresAt,
+  refreshAuthTokens,
   resolveApiBaseUrl,
+  revokeRefreshToken,
+  signUpWithEmail as requestEmailSignUp,
   withdrawCurrentUser,
 } from '@taekbae/api';
+import type { EmailSignUpRequest, TokenResponse } from '@taekbae/types';
 
 import { appUserSchema } from '@/entities/user';
 
@@ -38,12 +43,23 @@ export function setLogoutCleanup(cleanup: LogoutCleanup | null): void {
   logoutCleanup = cleanup;
 }
 
-/** 정리 작업을 기다리지 않고 시작만 한다. 실패해도 로그아웃에는 영향이 없다. */
+/**
+ * 정리 작업을 기다리지 않고 시작만 한다. 실패해도 로그아웃에는 영향이 없다.
+ * 서버의 refresh token 도 함께 폐기한다 — 기기에서 지운 토큰이 서버에 30일 동안 살아 있지 않게.
+ */
 function startLogoutCleanup(session: AppSession | null): void {
-  if (!session || !logoutCleanup) return;
-  logoutCleanup(session.accessToken).catch(() => {
+  if (!session) return;
+  logoutCleanup?.(session.accessToken).catch(() => {
     // 실패해도 로그아웃은 이미 끝났다.
   });
+  if (session.refreshToken) {
+    try {
+      const baseUrl = resolveApiBaseUrl(process.env.EXPO_PUBLIC_API_URL);
+      revokeRefreshToken(baseUrl, session.refreshToken).catch(() => {});
+    } catch {
+      // API 주소가 없으면 폐기할 수 없다. 토큰은 서버에서 만료된다.
+    }
+  }
 }
 
 function getErrorMessage(error: unknown): string {
@@ -54,13 +70,96 @@ function getErrorMessage(error: unknown): string {
 
 const LOGOUT_ERROR_MESSAGE = '로그아웃 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.';
 
-// 백엔드에 토큰 갱신 API 가 없어, 만료 시각에 로그아웃해 가드가 로그인 화면으로 보내게 한다.
-// 저장소를 다시 읽지 않고 메모리의 만료 시각만 보므로 로그아웃과 경합하지 않는다.
-const sessionExpiry = createExpiryTimer(() => void logout().catch(() => {}));
+/** 액세스 토큰이 이만큼 남으면 미리 재발급한다. 요청 도중 만료되지 않게. */
+export const REFRESH_MARGIN_MS = 60_000;
+/** 네트워크 오류로 재발급하지 못했을 때 다시 시도하기까지의 시간 */
+const REFRESH_RETRY_MS = 30_000;
 
-async function createSession(code: string): Promise<AppSession> {
-  const baseUrl = resolveApiBaseUrl(process.env.EXPO_PUBLIC_API_URL);
-  const accessToken = await exchangeAuthCode(baseUrl, code);
+// refresh token 이 있으면 만료 직전에 재발급하고, 없으면(예전 세션) 만료 시각에 로그아웃해 가드가 로그인 화면으로 보내게 한다.
+// 저장소를 다시 읽지 않고 메모리의 세션만 보므로 로그아웃과 경합하지 않는다.
+const sessionExpiry = createExpiryTimer(() => void handleSessionExpiry());
+
+function scheduleExpiry(session: AppSession): void {
+  sessionExpiry.schedule(
+    session.refreshToken ? session.expiresAt - REFRESH_MARGIN_MS : session.expiresAt,
+  );
+}
+
+function needsRefresh(session: AppSession): boolean {
+  return session.expiresAt - REFRESH_MARGIN_MS <= Date.now();
+}
+
+/** 서버가 refresh token 을 거절했다(만료·폐기·재사용 감지) — 다시 로그인해야 한다. 네트워크 오류와 구분한다. */
+function isRefreshRejected(error: unknown): boolean {
+  return (
+    (error instanceof AuthError || error instanceof ApiError) &&
+    (error.status === 400 || error.status === 401)
+  );
+}
+
+/** 진행 중인 재발급. 동시에 여러 요청이 만료를 만나도 한 번만 보낸다 — refresh token 은 한 번 쓰면 폐기된다. */
+let pendingRefresh: Promise<AppSession> | null = null;
+
+function refreshSession(session: AppSession): Promise<AppSession> {
+  pendingRefresh ??= (async () => {
+    const refreshToken = session.refreshToken;
+    if (!refreshToken) throw createSessionExpiredError();
+
+    const baseUrl = resolveApiBaseUrl(process.env.EXPO_PUBLIC_API_URL);
+    const tokens = await refreshAuthTokens(baseUrl, refreshToken);
+    const expiresAt = readTokenExpiresAt(tokens.token);
+    if (expiresAt === null) throw createSessionExpiredError();
+    // 기다리는 사이 로그아웃했으면 세션을 되살리지 않는다.
+    if (currentSession !== session) throw createSessionExpiredError();
+
+    const next: AppSession = {
+      accessToken: tokens.token,
+      expiresAt,
+      user: session.user,
+      refreshToken: tokens.refreshToken ?? refreshToken,
+    };
+    currentSession = next;
+    scheduleExpiry(next);
+    try {
+      await storeAppSession(next);
+    } catch {
+      // 저장하지 못해도 이번 실행에서는 메모리의 새 토큰으로 계속 쓴다.
+      // 다음 실행 때는 이미 폐기된 refresh token 이 읽혀 다시 로그인하게 된다.
+    }
+    return next;
+  })().finally(() => {
+    pendingRefresh = null;
+  });
+  return pendingRefresh;
+}
+
+async function handleSessionExpiry(): Promise<void> {
+  const session = currentSession;
+  if (!session) return;
+
+  if (!session.refreshToken) {
+    await logout().catch(() => {});
+    return;
+  }
+
+  try {
+    await refreshSession(session);
+  } catch (error) {
+    if (isRefreshRejected(error)) {
+      await logout().catch(() => {});
+    } else if (currentSession === session) {
+      // 오프라인 등 일시적인 실패. 세션은 두고 잠시 뒤 다시 시도한다. 그사이 요청은 readAppAccessToken 이 재발급을 시도한다.
+      sessionExpiry.schedule(Date.now() + REFRESH_RETRY_MS);
+    }
+  }
+}
+
+/** 로그인 응답(토큰)으로 세션을 만든다. 학생·선생님 계정만 받는다. */
+async function createSessionFromTokens(
+  baseUrl: string,
+  tokens: TokenResponse,
+): Promise<AppSession> {
+  const accessToken = tokens.token;
   const expiresAt = readTokenExpiresAt(accessToken);
 
   if (expiresAt === null) {
@@ -73,15 +172,34 @@ async function createSession(code: string): Promise<AppSession> {
     throw new AuthError('학생·선생님 계정으로만 로그인할 수 있습니다.');
   }
 
-  const session: AppSession = { accessToken, expiresAt, user: user.data };
+  const session: AppSession = {
+    accessToken,
+    expiresAt,
+    user: user.data,
+    refreshToken: tokens.refreshToken,
+  };
   await storeAppSession(session);
   currentSession = session;
   return session;
 }
 
+async function createSession(code: string): Promise<AppSession> {
+  const baseUrl = resolveApiBaseUrl(process.env.EXPO_PUBLIC_API_URL);
+  return createSessionFromTokens(baseUrl, await exchangeAuthCodeForTokens(baseUrl, code));
+}
+
+function startSession(session: AppSession): void {
+  useAuthStore.getState().setUser(session.user);
+  scheduleExpiry(session);
+}
+
 async function restoreSession(): Promise<AppSession | null> {
   try {
     const session = await readStoredAppSession();
+
+    if (session?.refreshToken && session.expiresAt <= Date.now()) {
+      return await restoreExpiredSession(session);
+    }
 
     if (!session || session.expiresAt <= Date.now()) {
       currentSession = null;
@@ -96,14 +214,42 @@ async function restoreSession(): Promise<AppSession | null> {
     }
 
     currentSession = session;
-    useAuthStore.getState().setUser(session.user);
-    sessionExpiry.schedule(session.expiresAt);
+    startSession(session);
     return session;
   } catch {
     // 저장소 읽기 실패(예: 기기가 잠겨 Keychain 에 접근할 수 없음)는 일시적일 수 있어 저장값은 남기고 로그아웃 상태로만 둔다.
     // 손상된 저장값은 readStoredAppSession 이 지우고 null 을 돌려준다.
     currentSession = null;
     sessionExpiry.cancel();
+    useAuthStore.getState().clear();
+    return null;
+  }
+}
+
+/**
+ * 앱을 꺼 둔 사이 액세스 토큰이 만료된 세션. refresh token 으로 재발급해 로그인을 이어 간다.
+ * 서버가 거절하면 로그아웃하고, 오프라인이면 저장된 사용자로 일단 들어가 요청 때 다시 재발급한다.
+ */
+async function restoreExpiredSession(session: AppSession): Promise<AppSession | null> {
+  currentSession = session;
+  try {
+    const next = await refreshSession(session);
+    useAuthStore.getState().setUser(next.user);
+    return next;
+  } catch (error) {
+    if (!isRefreshRejected(error)) {
+      useAuthStore.getState().setUser(session.user);
+      sessionExpiry.schedule(Date.now() + REFRESH_RETRY_MS);
+      return session;
+    }
+    currentSession = null;
+    sessionExpiry.cancel();
+    try {
+      await clearStoredAppSession();
+    } catch {
+      // 다음 실행 때 다시 거절되어 지워진다.
+    }
+    startLogoutCleanup({ ...session, refreshToken: undefined });
     useAuthStore.getState().clear();
     return null;
   }
@@ -122,14 +268,29 @@ export async function loginWithDataGsm(): Promise<boolean> {
       return false;
     }
 
-    const session = await createSession(code);
-    useAuthStore.getState().setUser(session.user);
-    sessionExpiry.schedule(session.expiresAt);
+    startSession(await createSession(code));
     return true;
   } catch (error) {
     useAuthStore.setState({ status, user, error: getErrorMessage(error) });
     throw error;
   }
+}
+
+/**
+ * 이메일·비밀번호 로그인. 실패하면 `AuthError` 를 던지고, 문구는 호출한 화면이 보여 준다
+ * (로그인 첫 화면의 DataGSM 오류 문구와 섞이지 않게 스토어의 error 는 쓰지 않는다).
+ */
+export async function loginWithEmail(email: string, password: string): Promise<void> {
+  const baseUrl = resolveApiBaseUrl(process.env.EXPO_PUBLIC_API_URL);
+  const tokens = await loginWithEmailPassword(baseUrl, { email, password });
+  startSession(await createSessionFromTokens(baseUrl, tokens));
+}
+
+/** 이메일 회원가입. 이메일 인증을 마친 뒤에 부른다. 가입되면 바로 로그인 상태가 된다. */
+export async function signUpWithEmail(request: EmailSignUpRequest): Promise<void> {
+  const baseUrl = resolveApiBaseUrl(process.env.EXPO_PUBLIC_API_URL);
+  const tokens = await requestEmailSignUp(baseUrl, request);
+  startSession(await createSessionFromTokens(baseUrl, tokens));
 }
 
 export async function initializeAuthSession(): Promise<void> {
@@ -144,12 +305,28 @@ export async function getAppAccessToken(): Promise<string | null> {
 
 /**
  * API 요청마다 불린다 — 메모리의 세션만 읽는다.
- * 만료됐으면 토큰 없이 요청을 보내지 않도록 로그인 만료 에러를 던진다(API 클라이언트가 onUnauthorized 를 부른다).
+ * 만료가 가까우면 refresh token 으로 재발급한 토큰을 준다.
+ * 재발급을 서버가 거절했거나 refresh token 이 없는 세션이 만료됐으면 로그인 만료 에러를 던진다(API 클라이언트가 onUnauthorized 를 부른다).
+ * 네트워크 오류로 재발급하지 못하면 로그아웃시키지 않고 그 요청만 실패시킨다.
  */
 export async function readAppAccessToken(): Promise<string | null> {
-  if (currentSession === null) return null;
-  if (currentSession.expiresAt <= Date.now()) throw createSessionExpiredError();
-  return currentSession.accessToken;
+  const session = currentSession;
+  if (session === null) return null;
+  if (!needsRefresh(session)) return session.accessToken;
+
+  if (!session.refreshToken) {
+    if (session.expiresAt <= Date.now()) throw createSessionExpiredError();
+    return session.accessToken;
+  }
+
+  try {
+    return (await refreshSession(session)).accessToken;
+  } catch (error) {
+    if (isRefreshRejected(error)) throw createSessionExpiredError();
+    // 아직 만료 전이면 기존 토큰으로 보낸다.
+    if (session.expiresAt > Date.now()) return session.accessToken;
+    throw new ApiError('네트워크 오류가 발생했습니다.');
+  }
 }
 
 export async function logout(): Promise<void> {
@@ -164,7 +341,7 @@ export async function logout(): Promise<void> {
     // 이미 만료된 세션은 되돌리면 로그아웃이 되풀이되고 다음 실행 때 어차피 버려지므로 그대로 로그아웃시킨다.
     if (session && session.expiresAt > Date.now()) {
       currentSession = session;
-      sessionExpiry.schedule(session.expiresAt);
+      scheduleExpiry(session);
       useAuthStore.getState().setError(LOGOUT_ERROR_MESSAGE);
       throw error;
     }
