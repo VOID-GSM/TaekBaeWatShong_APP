@@ -14,6 +14,7 @@ import {
   initializeAuthSession,
   logout,
   readAppAccessToken,
+  refreshAppAccessToken,
   setLogoutCleanup,
   useAuthStore,
 } from '@/features/auth';
@@ -44,6 +45,8 @@ function setupApi() {
     baseURL,
     getAccessToken: readAppAccessToken,
     onUnauthorized: () => void logout().catch(() => {}),
+    // 401 이면 refresh token 으로 재발급해 한 번 다시 보낸다. 재발급할 수 없으면 onUnauthorized 로 로그아웃한다.
+    refreshAccessToken: refreshAppAccessToken,
   });
   // 로그아웃(401 로 인한 자동 로그아웃·앱 시작 시 만료 포함)하면 세션을 지우기 전에 이 기기의 푸시 토큰을 지운다.
   // 지우지 않으면 로그아웃한 기기로 이전 계정의 택배 알림이 계속 간다.

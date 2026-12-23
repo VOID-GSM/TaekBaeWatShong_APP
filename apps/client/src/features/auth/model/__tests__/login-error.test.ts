@@ -2,7 +2,7 @@ import { DEFAULT_LOGIN_ERROR_MESSAGE, toLoginErrorMessage } from '../login-error
 
 describe('toLoginErrorMessage', () => {
   it.each([
-    ['local_account', '이메일로 가입한 계정은 DataGSM 로그인과 연결할 수 없어요'],
+    ['local_account', '이메일로 가입한 계정이에요. 이메일로 로그인해 주세요.'],
     ['inactive_account', '로그인할 수 없는 상태의 DataGSM 계정이에요'],
     ['unsupported_object_type', '학생·선생님 DataGSM 계정으로만'],
     [' INACTIVE_ACCOUNT ', '로그인할 수 없는 상태의 DataGSM 계정이에요'],
@@ -11,11 +11,8 @@ describe('toLoginErrorMessage', () => {
   });
 
   it.each([
-    ['이메일로 가입한 계정입니다. 이메일 로그인으로 로그인해주세요', '다른 계정으로 시도해 주세요'],
-    [
-      '이메일로 가입한 계정입니다. 이메일 로그인으로 로그인해주세요.',
-      '다른 계정으로 시도해 주세요',
-    ],
+    ['이메일로 가입한 계정입니다. 이메일 로그인으로 로그인해주세요', '이메일로 로그인해 주세요'],
+    ['이메일로 가입한 계정입니다. 이메일 로그인으로 로그인해주세요.', '이메일로 로그인해 주세요'],
     [
       'DataGSM 계정 상태(INACTIVE)로는 로그인할 수 없습니다',
       'DataGSM에서 계정 상태를 확인해 주세요',

@@ -16,7 +16,7 @@ describe('toAdminLoginErrorMessage', () => {
     ],
     [
       '이메일로 가입한 계정은 소셜 로그인으로 관리자 등록을 할 수 없습니다. 이메일 관리자 가입에서 초대 코드를 입력해주세요',
-      '이메일로 가입한 계정은 소셜 로그인으로 관리자 등록을 할 수 없어요. 다른 계정으로 시도해 주세요.',
+      "이메일로 가입한 계정이에요. '이메일로 로그인'으로 로그인해 주세요.",
     ],
   ])('서버 문구 %j 를 앱 문구로 바꾼다', (error, app) => {
     expect(toAdminLoginErrorMessage({ error })).toBe(app);
@@ -34,7 +34,7 @@ describe('toAdminLoginErrorMessage', () => {
   it.each([
     ['not_admin', '관리자로 등록되지 않은 계정이에요'],
     ['invalid_invite_code', '사용할 수 없는 초대 코드예요'],
-    ['local_account', '이메일로 가입한 계정은 소셜 로그인으로'],
+    ['local_account', '이메일로 가입한 계정이에요'],
     ['inactive_account', '로그인할 수 없는 상태의 DataGSM 계정이에요'],
     ['unverified_email', 'Apple 계정 이메일이 인증되지 않았어요'],
     [' NOT_ADMIN ', '관리자로 등록되지 않은 계정이에요'],

@@ -9,6 +9,7 @@ import {
   initializeAdminAuthSession,
   logoutAdmin,
   readAdminAccessToken,
+  refreshAdminAccessToken,
   useAdminAuthStore,
 } from '@/features/auth';
 
@@ -33,6 +34,8 @@ function setupApi() {
     baseURL,
     getAccessToken: readAdminAccessToken,
     onUnauthorized: () => void logoutAdmin().catch(() => {}),
+    // 401 이면 refresh token 으로 재발급해 한 번 다시 보낸다. 재발급할 수 없으면 onUnauthorized 로 로그아웃한다.
+    refreshAccessToken: refreshAdminAccessToken,
   });
   isApiConfigured = true;
 }

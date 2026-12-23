@@ -3,6 +3,7 @@ import axios, {
   AxiosHeaders,
   type AxiosInstance,
   type AxiosResponse,
+  type InternalAxiosRequestConfig,
 } from 'axios';
 
 export interface ApiConfig {
@@ -11,6 +12,19 @@ export interface ApiConfig {
   getAccessToken: () => Promise<string | null>;
   /** 401 이 났을 때 앱이 할 일 (토큰 삭제, 로그인 화면 이동 등) */
   onUnauthorized?: () => void;
+  /**
+   * 401 이 나면 부르는 토큰 재발급. 새 액세스 토큰을 돌려주면 원래 요청을 그 토큰으로 한 번만 다시 보낸다.
+   * - null: 다시 로그인해야 한다 → `onUnauthorized` 후 로그인 만료 에러.
+   * - throw: 재발급을 확인하지 못했다(네트워크 등) → 로그아웃하지 않고 이 요청만 실패시킨다.
+   * 동시에 여러 요청이 401 을 받아도 재발급은 한 번만 보내도록 앱이 묶어야 한다(single-flight).
+   * 없으면 401 에 바로 `onUnauthorized` 를 부른다.
+   */
+  refreshAccessToken?: () => Promise<string | null>;
+}
+
+/** 재발급 후 다시 보낸 요청 표시. 다시 보낸 요청이 또 401 이면 더 재발급하지 않는다. */
+interface RetriableRequestConfig extends InternalAxiosRequestConfig {
+  _authRetried?: boolean;
 }
 
 /** 서버 응답을 기다리다 시간이 초과된 `ApiError` 의 `code`. 문구 대신 이 값으로 구분한다. */
@@ -36,28 +50,66 @@ export function createSessionExpiredError(): ApiError {
 
 let instance: AxiosInstance | null = null;
 
-export function configureApi(config: ApiConfig) {
-  instance = axios.create({ baseURL: config.baseURL, timeout: 10_000 });
+/** 앱이 던진 에러(재발급 실패 등)를 화면이 그대로 보여 줄 수 있는 `ApiError` 로 맞춘다. */
+function toApiError(error: unknown): ApiError {
+  if (error instanceof ApiError) return error;
+  const message = error instanceof Error && error.message ? error.message : '';
+  return new ApiError(message || '네트워크 오류가 발생했습니다.');
+}
 
-  instance.interceptors.request.use(async (req) => {
+export function configureApi(config: ApiConfig) {
+  const client = axios.create({ baseURL: config.baseURL, timeout: 10_000 });
+  instance = client;
+
+  /**
+   * 인증 실패한 요청을 재발급한 토큰으로 한 번 다시 보낸다. 재발급할 수 없으면 기존처럼 로그아웃시키고 만료 에러로 끝낸다.
+   * `fallback` 은 재발급을 쓰지 않을 때 돌려줄 에러다.
+   */
+  const retryWithNewToken = async (
+    request: RetriableRequestConfig | undefined,
+    fallback: ApiError,
+  ): Promise<AxiosResponse> => {
+    if (!config.refreshAccessToken || !request || request._authRetried) {
+      config.onUnauthorized?.();
+      throw fallback;
+    }
+
+    let token: string | null;
+    try {
+      token = await config.refreshAccessToken();
+    } catch (error) {
+      // 재발급 결과를 모른다 — 로그아웃하지 않고 이 요청만 실패시킨다.
+      throw toApiError(error);
+    }
+
+    if (!token) {
+      config.onUnauthorized?.();
+      throw createSessionExpiredError();
+    }
+
+    request._authRetried = true;
+    request.headers.Authorization = `Bearer ${token}`;
+    return client.request(request);
+  };
+
+  client.interceptors.request.use(async (req) => {
     let token: string | null;
     try {
       token = await config.getAccessToken();
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) config.onUnauthorized?.();
-      throw error;
+      throw toApiError(error);
     }
     if (token) req.headers.Authorization = `Bearer ${token}`;
     return req;
   });
 
-  instance.interceptors.response.use(
+  client.interceptors.response.use(
     (res) => {
-      // 서버는 인증 실패 시 401 대신 302 로 로그인 페이지(HTML)를 돌려준다.
+      // 예전 서버는 인증 실패 시 401 대신 302 로 로그인 페이지(HTML)를 돌려준다.
       // 캡티브 포털·프록시 오류 페이지 같은 다른 HTML 은 로그아웃 사유가 아니므로, 최종 주소가 /login 일 때만 인증 실패로 본다.
       if (isLoginRedirect(res)) {
-        config.onUnauthorized?.();
-        return Promise.reject(createSessionExpiredError());
+        return retryWithNewToken(res.config, createSessionExpiredError());
       }
       return res;
     },
@@ -65,16 +117,15 @@ export function configureApi(config: ApiConfig) {
       // 요청 인터셉터가 던진 에러(세션 만료)도 이 핸들러를 거친다 — 이미 정규화된 에러는 그대로 넘긴다.
       if (error instanceof ApiError) return Promise.reject(error);
       const status = error.response?.status;
-      if (status === 401) config.onUnauthorized?.();
       const body = readErrorBody(error.response?.data);
-      return Promise.reject(
-        new ApiError(
-          getErrorMessage(error, body),
-          status,
-          isTimeout(error) ? API_TIMEOUT_CODE : body.code,
-          body.message,
-        ),
+      const apiError = new ApiError(
+        getErrorMessage(error, body),
+        status,
+        isTimeout(error) ? API_TIMEOUT_CODE : body.code,
+        body.message,
       );
+      if (status === 401) return retryWithNewToken(error.config, apiError);
+      return Promise.reject(apiError);
     },
   );
 }

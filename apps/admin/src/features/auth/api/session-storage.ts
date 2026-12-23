@@ -9,6 +9,8 @@ const adminSessionSchema = z.object({
   accessToken: z.string().min(1),
   expiresAt: z.number(),
   user: adminUserSchema,
+  /** 액세스 토큰 재발급용. refresh token 이 생기기 전에 저장된 세션·구버전 서버 응답에는 없다. */
+  refreshToken: z.string().min(1).nullish(),
 });
 
 export type AdminSession = z.infer<typeof adminSessionSchema>;

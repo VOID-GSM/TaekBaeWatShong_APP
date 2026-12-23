@@ -6,9 +6,8 @@ function toKey(message: string): string {
 /** 서버 `error` 를 보여 줄 수 없을 때 쓰는 문구. */
 export const DEFAULT_LOGIN_ERROR_MESSAGE = '로그인하지 못했어요. 잠시 후 다시 시도해 주세요.';
 
-// 앱에는 이메일 로그인이 없어, 서버 문구의 "이메일 로그인으로 로그인해주세요" 대신 다른 계정을 쓰라고 안내한다.
-const LOCAL_ACCOUNT_MESSAGE =
-  '이메일로 가입한 계정은 DataGSM 로그인과 연결할 수 없어요. 다른 계정으로 시도해 주세요.';
+// 이메일로 가입한 계정으로 DataGSM 로그인을 시도한 경우. 앱의 이메일 로그인으로 안내한다.
+const LOCAL_ACCOUNT_MESSAGE = '이메일로 가입한 계정이에요. 이메일로 로그인해 주세요.';
 
 const INACTIVE_ACCOUNT_MESSAGE =
   '로그인할 수 없는 상태의 DataGSM 계정이에요. DataGSM에서 계정 상태를 확인해 주세요.';

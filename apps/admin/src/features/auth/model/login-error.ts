@@ -11,8 +11,7 @@ export const DEFAULT_ADMIN_LOGIN_ERROR_MESSAGE = '로그인하지 못했어요. 
 const NOT_ADMIN_MESSAGE =
   "관리자로 등록되지 않은 계정이에요. 처음이라면 '초대 코드로 처음 등록하기'를 눌러 주세요.";
 
-const LOCAL_ACCOUNT_MESSAGE =
-  '이메일로 가입한 계정은 소셜 로그인으로 관리자 등록을 할 수 없어요. 다른 계정으로 시도해 주세요.';
+const LOCAL_ACCOUNT_MESSAGE = "이메일로 가입한 계정이에요. '이메일로 로그인'으로 로그인해 주세요.";
 
 /** 서버 `?errorCode=` → 앱 문구. 목록에 없는 코드는 서버 `error` 문구를 그대로 보여 준다. */
 const ADMIN_LOGIN_ERROR_CODES = new Map<string, string>([
