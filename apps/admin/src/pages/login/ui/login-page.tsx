@@ -4,7 +4,7 @@ import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { OAuthLoginButtons, useAdminLogin } from '@/features/auth';
-import { BrandSurface, makeStyles, Mascot, motion, size, Typography } from '@/shared/ui';
+import { BrandSurface, Button, makeStyles, Mascot, motion, size, Typography } from '@/shared/ui';
 
 export function LoginPage() {
   const styles = useStyles();
@@ -35,22 +35,50 @@ export function LoginPage() {
             pendingProvider={pendingProvider}
             error={error}
             footer={
-              // 관리자로 처음 등록하는 사람은 초대 코드가 있어야 한다.
-              <Pressable
-                accessibilityRole="link"
-                accessibilityState={{ disabled: isLoading }}
-                disabled={isLoading}
-                onPress={() => router.push('/invite-code-login')}
-                style={({ pressed }) => [
-                  styles.inviteLink,
-                  pressed && styles.pressed,
-                  isLoading && styles.disabled,
-                ]}
-              >
-                <Typography variant="bodyMStrong" color="textBrand">
-                  초대 코드로 처음 등록하기
-                </Typography>
-              </Pressable>
+              <>
+                {/* 이메일 로그인·가입 진입 — 시안 없음, 디자인 미대조. */}
+                <Button
+                  label="이메일로 로그인"
+                  variant="outline"
+                  labelVariant="buttonL"
+                  disabled={isLoading}
+                  onPress={() => router.push('/email-login')}
+                  style={styles.button}
+                />
+                <View style={styles.links}>
+                  {/* 관리자로 처음 등록하는 사람은 초대 코드가 있어야 한다. */}
+                  <Pressable
+                    accessibilityRole="link"
+                    accessibilityState={{ disabled: isLoading }}
+                    disabled={isLoading}
+                    onPress={() => router.push('/invite-code-login')}
+                    style={({ pressed }) => [
+                      styles.link,
+                      pressed && styles.pressed,
+                      isLoading && styles.disabled,
+                    ]}
+                  >
+                    <Typography variant="bodyMStrong" color="textBrand">
+                      초대 코드로 처음 등록하기
+                    </Typography>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="link"
+                    accessibilityState={{ disabled: isLoading }}
+                    disabled={isLoading}
+                    onPress={() => router.push('/signup')}
+                    style={({ pressed }) => [
+                      styles.link,
+                      pressed && styles.pressed,
+                      isLoading && styles.disabled,
+                    ]}
+                  >
+                    <Typography variant="bodyMStrong" color="textBrand">
+                      이메일로 관리자 가입
+                    </Typography>
+                  </Pressable>
+                </View>
+              </>
             }
           />
         </Animated.View>
@@ -70,8 +98,9 @@ const useStyles = makeStyles(({ opacity, size, spacing }) => ({
   },
   titles: { alignItems: 'center', gap: spacing.sm },
   mascot: { alignItems: 'center', gap: spacing.sm },
-  inviteLink: {
-    alignSelf: 'center',
+  button: { height: size.buttonL },
+  links: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
+  link: {
     justifyContent: 'center',
     minHeight: size.touchTarget,
     paddingHorizontal: spacing.md,
