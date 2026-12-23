@@ -13,10 +13,9 @@ describe('formatOverdueFor', () => {
 });
 
 describe('toOverdueRanks', () => {
-  const rank = (rank: number, ownerName: string, arrivedAt: string, zone: string | null = 'C') => ({
+  const rank = (rank: number, ownerName: string, arrivedAt: string) => ({
     rank,
     ownerName,
-    zone,
     arrivedAt,
   });
 
@@ -24,15 +23,15 @@ describe('toOverdueRanks', () => {
     const ranks = toOverdueRanks(
       [
         rank(1, '박서연', '2026-11-15T04:48:00'), // 3일 7시간 12분
-        rank(2, '이도윤', '2026-11-17T11:00:00', null), // 25시간 · 구역 미배정
+        rank(2, '이도윤', '2026-11-17T11:00:00'), // 25시간
       ],
       NOW,
       NOW.getTime(),
     );
 
     expect(ranks).toEqual([
-      { rank: 1, ownerName: '박서연', zone: 'C', overdueFor: '3일 07:12' },
-      { rank: 2, ownerName: '이도윤', zone: null, overdueFor: '1일 01:00' },
+      { rank: 1, ownerName: '박서연', overdueFor: '3일 07:12' },
+      { rank: 2, ownerName: '이도윤', overdueFor: '1일 01:00' },
     ]);
   });
 

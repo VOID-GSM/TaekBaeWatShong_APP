@@ -16,8 +16,6 @@ export interface Parcel {
   status: ParcelStatus;
   /** 등록 시각. 최신순 정렬 기준. 서버가 주지 않으면 null. */
   createdAt: Date | null;
-  /** 보관 구역 문자 (A~F). 도착 전이거나 미배정이면 없다. */
-  zone?: string;
   /** 예: '07.06 16:40' */
   arrivedAt?: string;
   /** 도착 후 지난 시간. 예: '1일 03:24' */
@@ -75,8 +73,6 @@ export interface ParcelSummary {
 export interface OverdueRank {
   rank: number;
   ownerName: string;
-  /** 보관 구역 문자. 구역 미배정이면 null. */
-  zone: string | null;
   /** 예: '3일 07:12' */
   overdueFor: string;
 }

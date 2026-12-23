@@ -2,7 +2,7 @@ import { formatElapsed } from '@taekbae/utils';
 import { View } from 'react-native';
 
 import { useNow } from '@/shared/hooks';
-import { Card, makeStyles, Typography } from '@/shared/ui';
+import { Card, Icon, makeStyles, Typography, useTheme } from '@/shared/ui';
 
 export interface ClaimedParcelRowProps {
   /** 4자리씩 띄운 운송장 번호 */
@@ -11,24 +11,17 @@ export interface ClaimedParcelRowProps {
   meta: string;
   /** 회수 시각. 지난 시간(예: '00:00:12')을 행 안에서 1초마다 갱신한다. */
   claimedAt: Date;
-  /** 보관 구역 문자. 미배정이면 없다. */
-  zone?: string | null;
 }
 
 /** 방금 회수한 택배 한 줄 (Figma `ParcelRow` · Arrived). */
-export function ClaimedParcelRow({ invoiceNumber, meta, claimedAt, zone }: ClaimedParcelRowProps) {
+export function ClaimedParcelRow({ invoiceNumber, meta, claimedAt }: ClaimedParcelRowProps) {
   const styles = useStyles();
+  const { size } = useTheme();
 
   return (
     <Card rounded="lg" style={styles.row}>
-      <View
-        style={styles.tile}
-        accessible
-        accessibilityLabel={zone ? `${zone}구역` : '구역 미배정'}
-      >
-        <Typography variant="bodyMStrong" color={zone ? 'textBrand' : 'textTertiary'}>
-          {zone ?? '-'}
-        </Typography>
+      <View style={styles.tile}>
+        <Icon name="check" color="iconBrand" size={size.iconM} />
       </View>
       <View style={styles.info}>
         <Typography variant="bodyMStrong" numberOfLines={1} style={styles.tabular}>

@@ -92,7 +92,7 @@ export const size = {
   touchTarget: 44,
   /** 방치 순위 숫자 원 */
   rankBadge: 36,
-  /** 택배 카드 왼쪽 구역 타일 */
+  /** 택배 카드 왼쪽 상태 타일 */
   parcelTile: 52,
   /** 체크박스 네모. 시안에 없는 요소 — 디자이너 확인 필요. */
   checkbox: 22,
