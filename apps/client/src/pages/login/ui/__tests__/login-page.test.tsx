@@ -4,6 +4,9 @@ import { loginWithDataGsm, useAuthStore } from '@/features/auth';
 
 import { LoginPage } from '../login-page';
 
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
+
 jest.mock('@/features/auth', () => ({
   loginWithDataGsm: jest.fn(),
   useAuthStore: jest.requireActual('@/features/auth/model/auth-store').useAuthStore,
@@ -60,5 +63,14 @@ describe('LoginPage', () => {
 
     await fireEvent.press(button);
     expect(loginWithDataGsm).not.toHaveBeenCalled();
+  });
+
+  it('이메일 로그인과 회원가입 화면으로 이동할 수 있다', async () => {
+    await render(<LoginPage />);
+
+    await fireEvent.press(screen.getByRole('button', { name: '이메일로 로그인' }));
+    await fireEvent.press(screen.getByRole('button', { name: '이메일로 회원가입' }));
+
+    expect(mockPush.mock.calls).toEqual([['/email-login'], ['/email-signup']]);
   });
 });
