@@ -15,25 +15,24 @@ const parcel: StoredParcel = {
   alias: '교재 세트',
   ownerName: '박지훈',
   invoiceNumber: '772099450031',
-  zone: null,
   arrivedAt: '07.07 09:05',
   deviceArrivedAt: null,
   isOverdue: false,
 };
 
 describe('ArrivedParcelRow', () => {
-  it('구역이 있으면 구역 칩을 보여준다', async () => {
-    await render(<ArrivedParcelRow parcel={{ ...parcel, zone: 'C' }} />);
+  it('운송장 번호와 이름·도착 시각을 보여 주고 구역은 표시하지 않는다', async () => {
+    await render(<ArrivedParcelRow parcel={parcel} />);
 
     expect(screen.getByText('7720 9945 0031')).toBeOnTheScreen();
     expect(screen.getByText('박지훈 · 도착 07.07 09:05')).toBeOnTheScreen();
-    expect(screen.getByText('C구역')).toBeOnTheScreen();
-  });
-
-  it('구역이 없으면 구역 칩도, 구역 배정 버튼도 없다', async () => {
-    await render(<ArrivedParcelRow parcel={parcel} />);
-
     expect(screen.queryByText(/구역/)).toBeNull();
     expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('도착 시각이 없으면 그렇게 알린다', async () => {
+    await render(<ArrivedParcelRow parcel={{ ...parcel, arrivedAt: undefined }} />);
+
+    expect(screen.getByText('박지훈 · 도착 시각 없음')).toBeOnTheScreen();
   });
 });

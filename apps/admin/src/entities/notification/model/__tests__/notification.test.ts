@@ -4,7 +4,6 @@ describe('getNotificationKind', () => {
   it.each([
     ['REGISTERED', 'registered'],
     ['ARRIVED', 'arrived'],
-    ['ZONE_ASSIGNED', 'zoneAssigned'],
     ['CLAIMED', 'claimed'],
     ['UNCLAIMED_REMINDER', 'unclaimedReminder'],
   ])('%s → %s', (type, kind) => {

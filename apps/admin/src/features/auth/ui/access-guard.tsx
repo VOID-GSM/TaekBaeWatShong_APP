@@ -4,7 +4,7 @@ import type { ComponentType } from 'react';
 import { useCanIssueAdminInviteCode, useIsVoidTeamAdmin } from '../model/auth-store';
 
 /**
- * 학생생활안전부 전용 화면(보관 구역·분실 신고·택배 스캔·QR). VOID 팀 계정은 탭이 숨겨져 있지만
+ * 학생생활안전부 전용 화면(보관 현황·분실 신고·택배 스캔·QR). VOID 팀 계정은 탭이 숨겨져 있지만
  * 알림·딥링크로 들어올 수 있어 홈으로 돌려보낸다. 라우트 파일에서 `export default withStaffOnly(Page)` 로 쓴다.
  */
 export function withStaffOnly<P extends object>(Screen: ComponentType<P>): ComponentType<P> {
