@@ -20,11 +20,8 @@ const bundleId = IS_DEV
  */
 const scheme = IS_DEV || IS_PREVIEW ? 'taekbaewatshong-admin-dev' : 'taekbaewatshong-admin';
 
-const appName = IS_DEV
-  ? '택배왔숑 관리자 (dev)'
-  : IS_PREVIEW
-    ? '택배왔숑 관리자 (preview)'
-    : '택배왔숑 관리자';
+/** development 는 Expo Go·로컬 실행에서도 쓰여 정식 이름으로 보이게 둔다. 설치는 번들 ID 로 따로 된다. */
+const appName = IS_PREVIEW ? '택배왔숑 관리자 (preview)' : '택배왔숑 관리자';
 
 const config: ExpoConfig = {
   name: appName,
