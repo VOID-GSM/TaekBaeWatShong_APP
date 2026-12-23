@@ -1,5 +1,6 @@
+import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import Animated, {
   Easing,
   FadeInDown,
@@ -30,9 +31,11 @@ const FLOAT_DURATION = 1600;
 
 export function LoginPage() {
   const styles = useStyles();
+  const router = useRouter();
   const status = useAuthStore((state) => state.status);
   const error = useAuthStore((state) => state.error);
   const reduceMotion = useReducedMotion();
+  const isLoading = status === 'loading';
 
   const float = useSharedValue(0);
   useEffect(() => {
@@ -87,16 +90,38 @@ export function LoginPage() {
             label="DataGSM으로 시작하기"
             variant="dark"
             leftIcon={<DataGsmIcon />}
-            loading={status === 'loading'}
+            loading={isLoading}
             onPress={handleLogin}
           />
+          {/* 이메일 로그인·회원가입 진입 — 시안 없음, 디자인 미대조. DataGSM 로그인 중에는 막는다. */}
+          <Button
+            label="이메일로 로그인"
+            variant="outline"
+            disabled={isLoading}
+            onPress={() => router.push('/email-login')}
+          />
+          <Pressable
+            accessibilityRole="link"
+            accessibilityState={{ disabled: isLoading }}
+            disabled={isLoading}
+            onPress={() => router.push('/email-sign-up')}
+            style={({ pressed }) => [
+              styles.link,
+              pressed && styles.pressed,
+              isLoading && styles.disabled,
+            ]}
+          >
+            <Typography variant="bodyMStrong" color="textBrand">
+              이메일로 회원가입
+            </Typography>
+          </Pressable>
         </Animated.View>
       </SafeAreaView>
     </BrandSurface>
   );
 }
 
-const useStyles = makeStyles(({ spacing }) => ({
+const useStyles = makeStyles(({ opacity, size, spacing }) => ({
   screen: { flex: 1 },
   content: {
     flex: 1,
@@ -106,6 +131,14 @@ const useStyles = makeStyles(({ spacing }) => ({
   },
   mascot: { alignItems: 'center', gap: spacing.sm },
   copy: { alignItems: 'center', gap: spacing.sm, marginTop: spacing['3xl'] },
+  link: {
+    alignSelf: 'center',
+    justifyContent: 'center',
+    minHeight: size.touchTarget,
+    paddingHorizontal: spacing.md,
+  },
+  pressed: { opacity: opacity.pressed },
+  disabled: { opacity: opacity.disabled },
   actions: {
     gap: spacing.md,
     paddingTop: spacing.lg,

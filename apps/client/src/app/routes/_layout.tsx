@@ -67,6 +67,9 @@ function RootNavigator() {
       </Stack.Protected>
       <Stack.Protected guard={!isSignedIn}>
         <Stack.Screen name="login" options={{ headerShown: false }} />
+        {/* 이메일 로그인·가입. 성공하면 가드가 약관(미동의)·홈으로 보낸다. */}
+        <Stack.Screen name="email-login" options={{ headerShown: false }} />
+        <Stack.Screen name="email-sign-up" options={{ headerShown: false }} />
       </Stack.Protected>
     </Stack>
   );

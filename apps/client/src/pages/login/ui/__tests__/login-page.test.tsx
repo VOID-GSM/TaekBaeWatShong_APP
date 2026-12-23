@@ -9,6 +9,13 @@ jest.mock('@/features/auth', () => ({
   useAuthStore: jest.requireActual('@/features/auth/model/auth-store').useAuthStore,
 }));
 
+jest.mock('expo-router', () => {
+  const router = { push: jest.fn() };
+  return { useRouter: () => router, router };
+});
+
+const { router } = jest.requireMock<{ router: { push: jest.Mock } }>('expo-router');
+
 const BUTTON_LABEL = 'DataGSM으로 시작하기';
 
 // 캐시가 없는 첫 실행에서는 첫 렌더가 RN 모듈을 지연 로드하느라 기본 5초를 넘길 수 있다.
@@ -17,6 +24,7 @@ jest.setTimeout(10_000);
 describe('LoginPage', () => {
   beforeEach(() => {
     jest.mocked(loginWithDataGsm).mockReset();
+    router.push.mockClear();
     useAuthStore.setState({ status: 'unauthenticated', user: null, error: null });
   });
 
@@ -60,5 +68,30 @@ describe('LoginPage', () => {
 
     await fireEvent.press(button);
     expect(loginWithDataGsm).not.toHaveBeenCalled();
+  });
+
+  it('"이메일로 로그인"을 누르면 이메일 로그인 화면으로 이동한다', async () => {
+    await render(<LoginPage />);
+
+    await fireEvent.press(screen.getByRole('button', { name: '이메일로 로그인' }));
+
+    expect(router.push).toHaveBeenCalledWith('/email-login');
+  });
+
+  it('"이메일로 회원가입"을 누르면 이메일 회원가입 화면으로 이동한다', async () => {
+    await render(<LoginPage />);
+
+    await fireEvent.press(screen.getByRole('link', { name: '이메일로 회원가입' }));
+
+    expect(router.push).toHaveBeenCalledWith('/email-sign-up');
+  });
+
+  it('DataGSM 로그인 중에는 이메일 진입도 막는다', async () => {
+    useAuthStore.setState({ status: 'loading' });
+    await render(<LoginPage />);
+
+    expect(screen.getByRole('button', { name: '이메일로 로그인' })).toBeDisabled();
+    await fireEvent.press(screen.getByRole('link', { name: '이메일로 회원가입' }));
+    expect(router.push).not.toHaveBeenCalled();
   });
 });
