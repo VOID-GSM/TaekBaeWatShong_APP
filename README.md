@@ -236,7 +236,8 @@ provider 와 관계없이 백엔드 `ADMIN_EMAILS` 에 등록된 이메일만 �
 
 development build 는 JS 를 로컬 Metro 에서 받아 `version` 으로 막히지 않습니다. 이 변경을 받은 뒤에는 development build 도 새로 설치하세요.
 
-커스텀 scheme 딥링크는 Expo Go 에서 받을 수 없으므로 로그인은 development build 에서 확인하세요.
+커스텀 scheme 딥링크는 Expo Go 에서 받을 수 없으므로 DataGSM 로그인은 development build 에서 확인하세요.
+Expo Go 에서는 로그인 화면의 **이메일로 로그인 / 이메일로 회원가입**을 쓰면 됩니다(딥링크를 쓰지 않음). 회원가입은 메일 인증번호 확인이 필요하므로, 바라보는 서버에 메일 환경 변수(`MAIL_USERNAME`·`MAIL_PASSWORD`)가 설정돼 있어야 합니다.
 
 EAS projectId 는 환경 변수가 **아닙니다.** `eas.json` 의 base 프로필에
 `EXPO_NO_DOTENV=1` 이 있어 EAS 빌드 중에는 `.env` 를 읽지 않기 때문에,
