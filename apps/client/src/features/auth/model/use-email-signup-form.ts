@@ -15,11 +15,12 @@ import { confirmSignUpCode, requestSignUpCode } from './email-verification';
 /**
  * 인증번호를 받은 이메일과 그 상태. 이메일을 바꾸면 처음(`idle`)으로 돌아간다.
  * `signUpToken` 은 인증번호를 맞힌 사람만 받는 일회용 토큰으로, 가입할 때 서버에 낸다.
+ * 이 토큰도 `expiresAt`(인증 후 30분)이 지나면 서버가 받지 않으므로 다시 인증해야 한다.
  */
 export type EmailVerificationState =
   | { step: 'idle' }
   | { step: 'sent'; email: string; expiresAt: number; resendAvailableAt: number }
-  | { step: 'verified'; email: string; signUpToken: string };
+  | { step: 'verified'; email: string; signUpToken: string; expiresAt: number };
 
 const DEFAULT_VALUES: DefaultValues<EmailSignUpInput> = {
   email: '',
@@ -102,6 +103,7 @@ export function useEmailSignUpForm({ onSignedUpWithoutLogin }: UseEmailSignUpFor
           step: 'verified',
           email: verification.email,
           signUpToken: confirmed.signUpToken,
+          expiresAt: Date.now() + confirmed.expiresInSeconds * 1000,
         });
       } catch (error) {
         setVerificationError(toAuthErrorMessage(error));
@@ -109,6 +111,14 @@ export function useEmailSignUpForm({ onSignedUpWithoutLogin }: UseEmailSignUpFor
         setIsConfirmingCode(false);
       }
     });
+
+  /** 인증을 처음부터 다시 한다. 가입 토큰이 만료됐거나 다른 이메일로 가입하고 싶을 때. */
+  const restartVerification = () => {
+    setVerification({ step: 'idle' });
+    setCode('');
+    setVerificationError(null);
+    setSubmitError(null);
+  };
 
   /** 이메일 입력이 바뀌면 받은 인증번호·인증 결과는 더 이상 이 이메일 것이 아니다. */
   const onEmailChange = (email: string) => {
@@ -126,6 +136,12 @@ export function useEmailSignUpForm({ onSignedUpWithoutLogin }: UseEmailSignUpFor
       await form.handleSubmit(async (values) => {
         if (verification.step !== 'verified' || verification.email !== values.email) {
           setSubmitError('이메일 인증을 먼저 완료해 주세요.');
+          return;
+        }
+        if (verification.expiresAt <= Date.now()) {
+          // 만료된 가입 토큰으로 보내면 서버가 거절할 뿐이니, 바로 다시 인증하게 처음으로 돌린다.
+          restartVerification();
+          setVerificationError('이메일 인증 후 시간이 오래 지났어요. 인증번호를 다시 받아 주세요.');
           return;
         }
         try {
@@ -158,6 +174,7 @@ export function useEmailSignUpForm({ onSignedUpWithoutLogin }: UseEmailSignUpFor
     sendCode,
     confirmCode,
     onEmailChange,
+    restartVerification,
     isSendingCode,
     isConfirmingCode,
     verificationError,

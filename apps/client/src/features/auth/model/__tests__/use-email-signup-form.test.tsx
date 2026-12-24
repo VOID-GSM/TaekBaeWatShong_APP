@@ -60,6 +60,10 @@ const TEACHER_VALUES: Partial<EmailSignUpInput> = {
 };
 
 describe('useEmailSignUpForm', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   beforeEach(() => {
     jest.resetAllMocks();
     jest.mocked(requestSignUpCode).mockResolvedValue({
@@ -84,6 +88,7 @@ describe('useEmailSignUpForm', () => {
       step: 'verified',
       email: EMAIL,
       signUpToken: SIGN_UP_TOKEN,
+      expiresAt: expect.any(Number),
     });
   });
 
@@ -157,6 +162,32 @@ describe('useEmailSignUpForm', () => {
     await waitFor(() =>
       expect(rendered.result.current.studentNumberError).toBe('학번 4자리를 입력해 주세요.'),
     );
+  });
+
+  it('asks to verify again when the sign-up token has expired', async () => {
+    const rendered = await setup();
+    await verifyEmail(rendered);
+    await fill(rendered, TEACHER_VALUES);
+    const verifiedAt = Date.now();
+    jest.spyOn(Date, 'now').mockReturnValue(verifiedAt + 1800 * 1000);
+
+    await act(() => rendered.result.current.form.submit());
+
+    expect(signUpWithEmail).not.toHaveBeenCalled();
+    expect(rendered.result.current.form.verification).toEqual({ step: 'idle' });
+    expect(rendered.result.current.form.verificationError).toBe(
+      '이메일 인증 후 시간이 오래 지났어요. 인증번호를 다시 받아 주세요.',
+    );
+  });
+
+  it('lets the user start the verification over', async () => {
+    const rendered = await setup();
+    await verifyEmail(rendered);
+
+    await act(async () => rendered.result.current.form.restartVerification());
+
+    expect(rendered.result.current.form.verification).toEqual({ step: 'idle' });
+    expect(rendered.result.current.form.code).toBe('');
   });
 
   it('hands over to login when the account was created but the session was not', async () => {
