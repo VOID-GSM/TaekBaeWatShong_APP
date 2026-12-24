@@ -5,13 +5,16 @@ import {
   createSessionExpiredError,
   exchangeAuthCodeForTokens,
   fetchCurrentUser,
+  loginAdminWithEmailPassword,
   type OAuthProvider,
   readTokenLocalExpiresAt,
   refreshAuthTokens,
   resolveApiBaseUrl,
   revokeRefreshToken,
+  signUpAdminWithEmail,
   withdrawCurrentUser,
 } from '@taekbae/api';
+import type { TokenResponse } from '@taekbae/types';
 
 import { adminUserSchema, isStaffAdmin } from '@/entities/user';
 
@@ -164,9 +167,11 @@ function startRevokeRefreshToken(refreshToken: string | undefined): void {
   }
 }
 
-async function createSession(code: string): Promise<AdminSession> {
-  const baseUrl = resolveApiBaseUrl(process.env.EXPO_PUBLIC_API_URL);
-  const tokens = await exchangeAuthCodeForTokens(baseUrl, code);
+/** 로그인 응답(토큰)으로 세션을 만든다. 소셜·이메일 로그인이 같이 쓴다. 학생생활안전부 관리자만 받는다. */
+async function createSessionFromTokens(
+  baseUrl: string,
+  tokens: TokenResponse,
+): Promise<AdminSession> {
   const accessToken = tokens.token;
   const expiresAt = readExpiresAt(accessToken);
   // 로그인하지 못하고 끝나면 받은 refresh token 을 서버에서 폐기한다 — 30일 동안 쓰이지 않은 채 살아 있지 않게.
@@ -203,6 +208,18 @@ async function createSession(code: string): Promise<AdminSession> {
   }
   currentSession = session;
   return session;
+}
+
+async function createSession(code: string): Promise<AdminSession> {
+  const baseUrl = resolveApiBaseUrl(process.env.EXPO_PUBLIC_API_URL);
+  return createSessionFromTokens(baseUrl, await exchangeAuthCodeForTokens(baseUrl, code));
+}
+
+/** 새로 로그인한 세션으로 앱을 연다. 스토어에 사용자가 들어가면 라우트 가드가 홈으로 보낸다. */
+function startSession(session: AdminSession): void {
+  useAdminAuthStore.getState().setUser(session.user);
+  refreshFailures = 0;
+  scheduleExpiry(session);
 }
 
 /**
@@ -320,15 +337,50 @@ export async function loginAdmin(
       return false;
     }
 
-    const session = await createSession(code);
-    useAdminAuthStore.getState().setUser(session.user);
-    refreshFailures = 0;
-    scheduleExpiry(session);
+    startSession(await createSession(code));
     return true;
   } catch (error) {
     useAdminAuthStore.setState({ status, user, error: getErrorMessage(error) });
     throw error;
   }
+}
+
+/**
+ * 이메일·비밀번호로 로그인한다. 이미 관리자로 등록된 이메일 가입 계정만 된다.
+ * 실패하면 `AuthError` 를 던진다 — 화면이 입력값을 두고 문구를 보여 준다(스토어 error 는 소셜 로그인 버튼 몫이라 건드리지 않는다).
+ */
+export async function loginAdminWithEmail(email: string, password: string): Promise<void> {
+  const baseUrl = resolveApiBaseUrl(process.env.EXPO_PUBLIC_API_URL);
+  const tokens = await loginAdminWithEmailPassword(baseUrl, { email, password });
+  startSession(await createSessionFromTokens(baseUrl, tokens));
+}
+
+export interface AdminEmailRegistration {
+  inviteCode: string;
+  name: string;
+  email: string;
+  password: string;
+}
+
+/**
+ * 초대 코드로 이메일 관리자 계정을 만들거나, 이미 이메일로 가입한 계정을 관리자로 올리고 바로 로그인한다.
+ * 등록은 됐는데 로그인 상태를 만들지 못했어도 같은 입력으로 다시 시도하면 된다 — 이미 관리자인 계정은 비밀번호만 맞으면
+ * 서버가 초대 코드를 쓰지 않고 토큰을 준다.
+ */
+export async function registerAdminWithEmail({
+  inviteCode,
+  name,
+  email,
+  password,
+}: AdminEmailRegistration): Promise<void> {
+  const baseUrl = resolveApiBaseUrl(process.env.EXPO_PUBLIC_API_URL);
+  const tokens = await signUpAdminWithEmail(baseUrl, {
+    email,
+    password,
+    name,
+    inviteCode: normalizeInviteCode(inviteCode),
+  });
+  startSession(await createSessionFromTokens(baseUrl, tokens));
 }
 
 export async function initializeAdminAuthSession(): Promise<void> {
