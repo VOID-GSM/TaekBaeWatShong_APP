@@ -52,6 +52,7 @@ export function getAccountDeletionGuide(): AccountDeletionGuide {
         heading: '삭제 후에도 남는 정보',
         lines: [
           '채팅 메시지: 상대방의 대화 기록이라 상대방이 탈퇴할 때까지 남습니다. 보낸 사람은 "탈퇴한 사용자"로 표시됩니다.',
+          '키오스크 미스캔 의심 사진: 계정과 연결하지 않아 탈퇴와 관계없이 촬영 후 7일이 지나면 자동으로 삭제됩니다.',
           ...RETAINED_RECORD_LINES,
         ],
       },
