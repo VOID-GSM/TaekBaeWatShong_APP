@@ -3,6 +3,9 @@ import type {
   ChatMessageReportReason,
   ChatPartnerListParams,
   ChatReadResult,
+  ChatReport,
+  ChatReportListParams,
+  ChatReportProcessRequest,
   ChatRoom,
 } from '@taekbae/types';
 import {
@@ -18,9 +21,12 @@ import {
   createChatRoom,
   fetchChatMessages,
   fetchChatPartners,
+  fetchChatReport,
+  fetchChatReports,
   fetchChatRoom,
   fetchChatRooms,
   markChatRoomRead,
+  processChatReport,
   reportChatMessage,
   sendChatMessage,
   unblockChatUser,
@@ -49,6 +55,15 @@ export const chatQueries = {
     queryOptions({
       queryKey: chatKeys.partners(params),
       queryFn: () => fetchChatPartners(params),
+    }),
+  /** 관리자 — 채팅 신고 목록 */
+  reports: (params: ChatReportListParams = {}) =>
+    queryOptions({ queryKey: chatKeys.reports(params), queryFn: () => fetchChatReports(params) }),
+  /** 관리자 — 채팅 신고 상세 */
+  report: (reportId: number) =>
+    queryOptions({
+      queryKey: chatKeys.report(reportId),
+      queryFn: () => fetchChatReport(reportId),
     }),
 };
 
@@ -106,6 +121,29 @@ export function useReportChatMessageMutation(): UseMutationResult<
 > {
   return useMutation<void, ApiError, ReportChatMessageVariables>({
     mutationFn: ({ messageId, reason }) => reportChatMessage(messageId, reason),
+  });
+}
+
+export interface ProcessChatReportVariables extends ChatReportProcessRequest {
+  reportId: number;
+}
+
+/** 채팅 신고를 처리 완료·기각한다(관리자). */
+export function useProcessChatReportMutation(): UseMutationResult<
+  ChatReport,
+  ApiError,
+  ProcessChatReportVariables
+> {
+  const queryClient = useQueryClient();
+  return useMutation<ChatReport, ApiError, ProcessChatReportVariables>({
+    mutationFn: ({ reportId, ...request }) => processChatReport(reportId, request),
+    // 숨기면 방 목록의 미리보기와 열어 둔 방의 메시지도 바뀐다.
+    onSuccess: (_report, { hideMessage }) => {
+      if (hideMessage) void queryClient.invalidateQueries({ queryKey: chatKeys.rooms() });
+    },
+    // 응답을 못 받아도 서버에서는 처리됐을 수 있어 성공 여부와 관계없이 맞춘다. 처리한 신고의 버튼이
+    // 다시 눌리지 않게 목록 재조회까지 기다린다.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: chatKeys.allReports() }),
   });
 }
 
