@@ -3,6 +3,7 @@ import axios, {
   AxiosHeaders,
   type AxiosInstance,
   type AxiosResponse,
+  type InternalAxiosRequestConfig,
 } from 'axios';
 
 export interface ApiConfig {
@@ -11,6 +12,22 @@ export interface ApiConfig {
   getAccessToken: () => Promise<string | null>;
   /** 401 이 났을 때 앱이 할 일 (토큰 삭제, 로그인 화면 이동 등) */
   onUnauthorized?: () => void;
+  /**
+   * 401·로그인 리다이렉트를 받았을 때 액세스 토큰을 재발급한다. 주면 `onUnauthorized` 전에 한 번 불러,
+   * 재발급되면(true) 원래 요청을 새 토큰으로 한 번 다시 보내고, 재발급할 수 없으면(false) `onUnauthorized` 를 부른다.
+   * 네트워크 오류 등으로 던지면 로그아웃하지 않고 그 에러로 요청을 실패시킨다.
+   *
+   * @param failedToken 401 을 받은 요청에 붙였던 토큰. 그사이 다른 요청이 이미 재발급했는지 가릴 때 쓴다.
+   */
+  refreshAccessToken?: (failedToken: string | null) => Promise<boolean>;
+}
+
+/** 재발급 뒤 다시 보낸 요청 표시. 다시 보낸 요청도 401 이면 또 재발급하지 않고 로그아웃한다. */
+type RetriableRequest = InternalAxiosRequestConfig & { authRetried?: true };
+
+function readBearerToken(req: InternalAxiosRequestConfig | undefined): string | null {
+  const header = req?.headers?.Authorization;
+  return typeof header === 'string' && header.startsWith('Bearer ') ? header.slice(7) : null;
 }
 
 /** 서버 응답을 기다리다 시간이 초과된 `ApiError` 의 `code`. 문구 대신 이 값으로 구분한다. */
@@ -37,9 +54,29 @@ export function createSessionExpiredError(): ApiError {
 let instance: AxiosInstance | null = null;
 
 export function configureApi(config: ApiConfig) {
-  instance = axios.create({ baseURL: config.baseURL, timeout: 10_000 });
+  const client = axios.create({ baseURL: config.baseURL, timeout: 10_000 });
+  instance = client;
 
-  instance.interceptors.request.use(async (req) => {
+  /**
+   * 인증 실패 응답을 처리한다. 재발급할 수 있으면 원래 요청을 한 번 다시 보낸 결과를, 아니면 로그인 만료로 실패시킨다.
+   * 다시 보낼 때 요청 인터셉터가 새 토큰을 붙인다.
+   */
+  async function handleUnauthorized(
+    req: RetriableRequest | undefined,
+    fallback: ApiError,
+  ): Promise<AxiosResponse> {
+    if (config.refreshAccessToken && req && !req.authRetried) {
+      // 재발급 중 네트워크 오류는 그대로 던진다 — 세션은 남기고 이 요청만 실패시킨다.
+      if (await config.refreshAccessToken(readBearerToken(req))) {
+        req.authRetried = true;
+        return client.request(req);
+      }
+    }
+    config.onUnauthorized?.();
+    throw fallback;
+  }
+
+  client.interceptors.request.use(async (req) => {
     let token: string | null;
     try {
       token = await config.getAccessToken();
@@ -51,13 +88,12 @@ export function configureApi(config: ApiConfig) {
     return req;
   });
 
-  instance.interceptors.response.use(
+  client.interceptors.response.use(
     (res) => {
       // 서버는 인증 실패 시 401 대신 302 로 로그인 페이지(HTML)를 돌려준다.
       // 캡티브 포털·프록시 오류 페이지 같은 다른 HTML 은 로그아웃 사유가 아니므로, 최종 주소가 /login 일 때만 인증 실패로 본다.
       if (isLoginRedirect(res)) {
-        config.onUnauthorized?.();
-        return Promise.reject(createSessionExpiredError());
+        return handleUnauthorized(res.config, createSessionExpiredError());
       }
       return res;
     },
@@ -65,16 +101,15 @@ export function configureApi(config: ApiConfig) {
       // 요청 인터셉터가 던진 에러(세션 만료)도 이 핸들러를 거친다 — 이미 정규화된 에러는 그대로 넘긴다.
       if (error instanceof ApiError) return Promise.reject(error);
       const status = error.response?.status;
-      if (status === 401) config.onUnauthorized?.();
       const body = readErrorBody(error.response?.data);
-      return Promise.reject(
-        new ApiError(
-          getErrorMessage(error, body),
-          status,
-          isTimeout(error) ? API_TIMEOUT_CODE : body.code,
-          body.message,
-        ),
+      const apiError = new ApiError(
+        getErrorMessage(error, body),
+        status,
+        isTimeout(error) ? API_TIMEOUT_CODE : body.code,
+        body.message,
       );
+      if (status === 401) return handleUnauthorized(error.config, apiError);
+      return Promise.reject(apiError);
     },
   );
 }
