@@ -7,6 +7,8 @@ import {
   logout,
   readAppAccessToken,
   REFRESH_MARGIN_MS,
+  refreshAppAccessToken,
+  SignUpCompletedError,
   signUpWithEmail,
 } from '../auth';
 import { useAuthStore } from '../auth-store';
@@ -31,10 +33,15 @@ const USER = { id: 1, email: 's25048@gsm.hs.kr', name: '홍길동', role: 'STUDE
 const REFRESH_TOKEN = 'r'.repeat(43);
 const ROTATED_REFRESH_TOKEN = 'n'.repeat(43);
 
-function createJwt(expMs: number): string {
+function createJwt(expMs: number, iatMs?: number): string {
   const encode = (value: object) =>
     btoa(JSON.stringify(value)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  return `${encode({ alg: 'HS256' })}.${encode({ sub: '1', exp: Math.floor(expMs / 1000) })}.sig`;
+  const claims = {
+    sub: '1',
+    exp: Math.floor(expMs / 1000),
+    ...(iatMs === undefined ? {} : { iat: Math.floor(iatMs / 1000) }),
+  };
+  return `${encode({ alg: 'HS256' })}.${encode(claims)}.sig`;
 }
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -44,6 +51,13 @@ function jsonResponse(body: unknown, status = 200): Response {
 const fetchMock = jest.fn((_input: RequestInfo | URL, _init?: RequestInit) =>
   Promise.resolve(new Response(null, { status: 204 })),
 );
+
+async function waitForCall(path: string): Promise<void> {
+  for (let i = 0; i < 10 && !calledPaths().includes(path); i += 1) {
+    await Promise.resolve();
+  }
+  expect(calledPaths()).toContain(path);
+}
 
 function calledPaths(): string[] {
   return fetchMock.mock.calls.map(([input]) => String(input).replace(API, ''));
@@ -152,6 +166,28 @@ describe('email login and refresh token', () => {
     expect(useAuthStore.getState().status).toBe('authenticated');
   });
 
+  it('tells the user to log in when the session cannot be created after signing up', async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse({ token: createJwt(Date.now() + 3_600_000), refreshToken: REFRESH_TOKEN }),
+      )
+      .mockResolvedValueOnce(jsonResponse({ message: '서버 오류' }, 500));
+
+    const error = await signUpWithEmail({
+      email: USER.email,
+      password: 'password1234',
+      name: '선생님',
+      role: 'TEACHER',
+      verificationToken: 'sign-up-token',
+    }).catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(SignUpCompletedError);
+    expect(useAuthStore.getState().status).toBe('unauthenticated');
+    // 쓰지 못한 refresh token 은 서버에서 폐기한다.
+    await waitForCall('/auth/logout');
+    expect(bodyOf('/auth/logout')).toEqual({ refreshToken: REFRESH_TOKEN });
+  });
+
   it('uses the current token while it is not close to expiry', async () => {
     const token = await loginWithFreshToken();
 
@@ -183,6 +219,76 @@ describe('email login and refresh token', () => {
         refreshToken: ROTATED_REFRESH_TOKEN,
       }),
     );
+  });
+
+  it('measures the token lifetime with the device clock when it is ahead of the server', async () => {
+    // 서버 시계로 1시간짜리 토큰인데, 기기 시계가 2시간 빨라 exp 가 이미 지난 것처럼 보인다.
+    const serverNow = Date.now() - 2 * 3_600_000;
+    const token = createJwt(serverNow + 3_600_000, serverNow);
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ token, refreshToken: REFRESH_TOKEN }))
+      .mockResolvedValueOnce(jsonResponse(USER));
+    await loginWithEmail(USER.email, 'password1234');
+    fetchMock.mockClear();
+
+    await expect(readAppAccessToken()).resolves.toBe(token);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('retries a failed background refresh after 5 seconds first, then backs off', async () => {
+    // exp 는 초 단위라, 시각을 초에 맞춰야 타이머가 정확히 계산한 때 울린다.
+    jest.useFakeTimers({ now: Math.ceil(Date.now() / 1000) * 1000 });
+    try {
+      const loggedInAt = Date.now();
+      await loginWithFreshToken(loggedInAt + REFRESH_MARGIN_MS + 10_000);
+      fetchMock.mockRejectedValue(new TypeError('Network request failed'));
+      const refreshCalls = () => calledPaths().filter((path) => path === '/auth/refresh').length;
+
+      await jest.advanceTimersByTimeAsync(10_000);
+      expect(refreshCalls()).toBe(1);
+
+      await jest.advanceTimersByTimeAsync(4_999);
+      expect(refreshCalls()).toBe(1);
+      await jest.advanceTimersByTimeAsync(1);
+      expect(refreshCalls()).toBe(2);
+
+      // 두 번째 실패 뒤에는 15초를 기다린다.
+      await jest.advanceTimersByTimeAsync(14_999);
+      expect(refreshCalls()).toBe(2);
+      await jest.advanceTimersByTimeAsync(1);
+      expect(refreshCalls()).toBe(3);
+      expect(useAuthStore.getState().status).toBe('authenticated');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('refreshes the token when a request comes back 401 and lets it retry', async () => {
+    const token = await loginWithFreshToken();
+    const nextToken = createJwt(Date.now() + 7_200_000);
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({ token: nextToken, refreshToken: ROTATED_REFRESH_TOKEN }),
+    );
+
+    await expect(refreshAppAccessToken(token)).resolves.toBe(true);
+
+    expect(calledPaths()).toEqual(['/auth/refresh']);
+    await expect(readAppAccessToken()).resolves.toBe(nextToken);
+  });
+
+  it('does not refresh again when the 401 came with an already replaced token', async () => {
+    await loginWithFreshToken();
+
+    await expect(refreshAppAccessToken('old-token')).resolves.toBe(true);
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('gives up on a 401 when the server rejects the refresh token', async () => {
+    const token = await loginWithFreshToken();
+    fetchMock.mockResolvedValueOnce(jsonResponse({ message: '만료' }, 401));
+
+    await expect(refreshAppAccessToken(token)).resolves.toBe(false);
   });
 
   it('throws a session expired error when the server rejects the refresh token', async () => {

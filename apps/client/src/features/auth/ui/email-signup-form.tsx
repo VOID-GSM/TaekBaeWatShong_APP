@@ -33,6 +33,7 @@ export function EmailSignUpForm({ form }: EmailSignUpFormProps) {
     sendCode,
     confirmCode,
     onEmailChange,
+    restartVerification,
     isSendingCode,
     isConfirmingCode,
     verificationError,
@@ -80,7 +81,14 @@ export function EmailSignUpForm({ form }: EmailSignUpFormProps) {
             />
           )}
         />
-        {!isVerified && (
+        {isVerified ? (
+          <Button
+            label="이메일 다시 인증하기"
+            variant="outline"
+            size="m"
+            onPress={restartVerification}
+          />
+        ) : (
           <Button
             label={sendLabel}
             variant="outline"

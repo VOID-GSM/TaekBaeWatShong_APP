@@ -6,7 +6,9 @@ export {
   loginWithEmail,
   logout,
   readAppAccessToken,
+  refreshAppAccessToken,
   setLogoutCleanup,
+  SignUpCompletedError,
   signUpWithEmail,
   withdraw,
 } from './model/auth';
