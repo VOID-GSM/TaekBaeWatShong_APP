@@ -1,4 +1,4 @@
-export { PARCEL_CARRIERS, type ParcelCarrier } from './model/carrier';
+export { PARCEL_CARRIER_GROUPS, PARCEL_CARRIERS, type ParcelCarrier } from './model/carrier';
 export {
   DELIVERY_STEPS,
   filterParcels,

@@ -2,7 +2,7 @@ import { formatInvoiceNumberInput } from '@taekbae/utils';
 import { Controller } from 'react-hook-form';
 import { View } from 'react-native';
 
-import { PARCEL_CARRIERS } from '@/entities/parcel';
+import { PARCEL_CARRIER_GROUPS } from '@/entities/parcel';
 import { Button, Chip, makeStyles, Mascot, TextField, Typography, useTheme } from '@/shared/ui';
 
 import { ALIAS_MAX_LENGTH } from '../model/register-parcel-schema';
@@ -66,17 +66,21 @@ export function RegisterParcelForm({ onSuccess }: RegisterParcelFormProps) {
                 accessibilityRole="radiogroup"
                 accessibilityLabel="택배사, 필수"
               >
-                {PARCEL_CARRIERS.map((carrier) => (
-                  <Chip
-                    key={carrier}
-                    label={carrier}
-                    selected={field.value === carrier}
-                    style={styles.carrier}
-                    onPress={() => {
-                      clearFeedback();
-                      field.onChange(carrier);
-                    }}
-                  />
+                {PARCEL_CARRIER_GROUPS.map((group) => (
+                  <View key={group.join()} style={styles.chipRow}>
+                    {group.map((carrier) => (
+                      <Chip
+                        key={carrier}
+                        label={carrier}
+                        selected={field.value === carrier}
+                        style={styles.carrier}
+                        onPress={() => {
+                          clearFeedback();
+                          field.onChange(carrier);
+                        }}
+                      />
+                    ))}
+                  </View>
                 ))}
               </View>
               {fieldState.error?.message !== undefined && (
@@ -157,7 +161,9 @@ const useStyles = makeStyles(({ colors, radius, size, spacing }) => ({
   // 흰 화면 위에 입력칸을 바로 놓는다(카드로 한 번 더 감싸지 않는다).
   card: { gap: spacing['3xl'], paddingTop: spacing.sm },
   field: { gap: spacing.sm },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  chips: { gap: spacing.sm },
+  // 택배사와 편의점 택배는 줄을 나눈다. 묶음마다 다음 줄에서 시작한다.
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   // 한 줄에 세 칸씩, 남는 두 칸은 줄을 반씩 채워 하나만 떨어져 보이지 않게 한다.
   carrier: {
     flexGrow: 1,
