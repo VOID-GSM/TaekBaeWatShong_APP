@@ -350,6 +350,27 @@ export async function readAppAccessToken(): Promise<string | null> {
   }
 }
 
+/**
+ * 요청이 401·로그인 리다이렉트를 받았을 때 `configureApi` 가 부른다. 기기 시계가 느려 앱은 아직 유효하다고 본 토큰을
+ * 서버가 만료로 본 경우 등이다. 재발급되면 true(원래 요청을 다시 보낸다), 다시 로그인해야 하면 false 를 돌려준다.
+ * 네트워크 오류는 그대로 던진다 — 세션은 두고 그 요청만 실패시킨다.
+ *
+ * @param failedToken 401 을 받은 요청의 토큰. 그사이 다른 요청이 이미 재발급했으면 다시 재발급하지 않는다.
+ */
+export async function refreshAppAccessToken(failedToken: string | null): Promise<boolean> {
+  const session = currentSession;
+  if (!session?.refreshToken) return false;
+  if (failedToken !== null && failedToken !== session.accessToken) return true;
+
+  try {
+    await refreshSession(session);
+    return true;
+  } catch (error) {
+    if (isRefreshRejected(error) || currentSession !== session) return false;
+    throw error;
+  }
+}
+
 export async function logout(): Promise<void> {
   const session = currentSession;
   currentSession = null;

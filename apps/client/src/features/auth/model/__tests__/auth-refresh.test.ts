@@ -7,6 +7,7 @@ import {
   logout,
   readAppAccessToken,
   REFRESH_MARGIN_MS,
+  refreshAppAccessToken,
   signUpWithEmail,
 } from '../auth';
 import { useAuthStore } from '../auth-store';
@@ -230,6 +231,34 @@ describe('email login and refresh token', () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  it('refreshes the token when a request comes back 401 and lets it retry', async () => {
+    const token = await loginWithFreshToken();
+    const nextToken = createJwt(Date.now() + 7_200_000);
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({ token: nextToken, refreshToken: ROTATED_REFRESH_TOKEN }),
+    );
+
+    await expect(refreshAppAccessToken(token)).resolves.toBe(true);
+
+    expect(calledPaths()).toEqual(['/auth/refresh']);
+    await expect(readAppAccessToken()).resolves.toBe(nextToken);
+  });
+
+  it('does not refresh again when the 401 came with an already replaced token', async () => {
+    await loginWithFreshToken();
+
+    await expect(refreshAppAccessToken('old-token')).resolves.toBe(true);
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('gives up on a 401 when the server rejects the refresh token', async () => {
+    const token = await loginWithFreshToken();
+    fetchMock.mockResolvedValueOnce(jsonResponse({ message: '만료' }, 401));
+
+    await expect(refreshAppAccessToken(token)).resolves.toBe(false);
   });
 
   it('throws a session expired error when the server rejects the refresh token', async () => {

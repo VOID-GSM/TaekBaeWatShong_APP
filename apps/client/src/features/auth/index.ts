@@ -6,6 +6,7 @@ export {
   loginWithEmail,
   logout,
   readAppAccessToken,
+  refreshAppAccessToken,
   setLogoutCleanup,
   signUpWithEmail,
   withdraw,
