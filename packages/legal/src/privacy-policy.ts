@@ -4,6 +4,12 @@ import { getTermsDocument, TERMS_VERSION, type TermsDocumentId, type TermsSectio
 /** 개인정보 문의·권리 행사 창구. 두 앱의 SUPPORT_EMAIL 도 이 값을 쓴다. */
 export const PRIVACY_CONTACT_EMAIL = 'teamvoid0107@gmail.com';
 
+/**
+ * 개인정보 처리방침 웹 페이지. `scripts/build-legal-site.mjs` 가 만들고 GitHub Pages 로 배포한다.
+ * 두 앱의 설정과 스토어 제출 정보가 같은 주소를 쓴다.
+ */
+export const PRIVACY_POLICY_URL = 'https://void-gsm.github.io/TaekBaeWatShong_APP/privacy/';
+
 export interface PrivacyPolicy {
   title: string;
   /** 시행일(YYYY-MM-DD). 약관과 같이 바뀌므로 TERMS_VERSION 을 따른다. */
