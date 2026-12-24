@@ -51,38 +51,44 @@ function mergeMessage(messages: readonly ChatMessage[], message: ChatMessage): C
   return [message, ...messages.filter(({ id }) => id !== message.id)].sort((a, b) => b.id - a.id);
 }
 
+/** 이벤트 하나가 메시지 목록을 어떻게 바꾸는지. 바꿀 것이 없으면 그대로 돌려준다. */
+function reduceMessages(prev: ChatMessageList, event: ChatRealtimeEvent): ChatMessageList {
+  if (event.type === 'MESSAGE') {
+    return event.message ? { ...prev, messages: mergeMessage(prev.messages, event.message) } : prev;
+  }
+  // READ: 상대가 읽었으면 그 방에서 내가 보낸 메시지를 모두 읽음으로 표시한다. 내가 읽은 이벤트면 바꿀 것이 없다.
+  const readerId = event.readerId;
+  if (readerId === null || readerId === undefined) return prev;
+  const readByMe = prev.messages.some((m) => m.isMine && m.senderId === readerId);
+  if (readByMe || !prev.messages.some((m) => m.isMine && !m.isRead)) return prev;
+  return {
+    ...prev,
+    messages: prev.messages.map((m) => (m.isMine && !m.isRead ? { ...m, isRead: true } : m)),
+  };
+}
+
 /**
  * 이벤트를 채팅 쿼리 캐시에 반영한다.
- * - 열어 둔 방의 메시지 목록은 바로 고친다. 방을 보고 있으면 화면이 새 메시지를 보고 읽음 처리한다.
+ * - 열어 둔 방의 메시지 목록은 바로 고치고, 서버 값으로도 다시 받는다. 방을 보고 있으면 화면이 새 메시지를 보고 읽음 처리한다.
+ *   진행 중인 조회는 먼저 취소한다 — 이벤트 전에 읽힌 응답이 늦게 도착해 이벤트로 넣은 메시지를 덮어쓰지 않게.
  * - 방 목록·탭 배지의 안 읽은 수와 미리보기는 이벤트 값이 근사값이라 다시 받아 맞춘다(보고 있는 쿼리만 요청이 나간다).
  * 모르는 이벤트는 무시한다.
  */
-export function applyChatRealtimeEvent(queryClient: QueryClient, event: ChatRealtimeEvent): void {
+export async function applyChatRealtimeEvent(
+  queryClient: QueryClient,
+  event: ChatRealtimeEvent,
+): Promise<void> {
+  if (event.type !== 'MESSAGE' && event.type !== 'READ') return;
+  if (event.type === 'MESSAGE' && !event.message) return;
   const messagesKey = chatKeys.messages(event.roomId);
 
-  if (event.type === 'MESSAGE') {
-    const message = event.message;
-    if (!message) return;
-    queryClient.setQueryData<ChatMessageList>(messagesKey, (prev) =>
-      prev ? { ...prev, messages: mergeMessage(prev.messages, message) } : prev,
-    );
-  } else if (event.type === 'READ') {
-    const readerId = event.readerId;
-    if (readerId === null || readerId === undefined) return;
-    // 상대가 읽었으면 그 방에서 내가 보낸 메시지를 모두 읽음으로 표시한다. 내가 읽은 이벤트면 바꿀 것이 없다.
-    queryClient.setQueryData<ChatMessageList>(messagesKey, (prev) => {
-      if (!prev) return prev;
-      const readByMe = prev.messages.some((m) => m.isMine && m.senderId === readerId);
-      if (readByMe || !prev.messages.some((m) => m.isMine && !m.isRead)) return prev;
-      return {
-        ...prev,
-        messages: prev.messages.map((m) => (m.isMine && !m.isRead ? { ...m, isRead: true } : m)),
-      };
-    });
-  } else {
-    return;
-  }
+  await queryClient.cancelQueries({ queryKey: messagesKey, exact: true });
+  queryClient.setQueryData<ChatMessageList>(messagesKey, (prev) =>
+    prev ? reduceMessages(prev, event) : prev,
+  );
 
+  // 처음 받는 중이라 캐시가 비어 있었으면 위에서 반영하지 못했으므로 다시 받아야 이 메시지가 보인다.
+  void queryClient.invalidateQueries({ queryKey: messagesKey, exact: true });
   void queryClient.invalidateQueries({ queryKey: chatKeys.rooms(), exact: true });
   void queryClient.invalidateQueries({ queryKey: chatKeys.room(event.roomId), exact: true });
 }
@@ -155,7 +161,7 @@ export function createChatRealtimeConnection({
   client.onConnect = () => {
     client.subscribe(CHAT_REALTIME_DESTINATION, (frame) => {
       const event = parseEvent(frame);
-      if (event) applyChatRealtimeEvent(queryClient, event);
+      if (event) void applyChatRealtimeEvent(queryClient, event);
     });
     setConnected(true);
     void queryClient.invalidateQueries({ queryKey: chatKeys.rooms() });
