@@ -7,6 +7,7 @@
  *    - `/privacy/` 개인정보 처리방침 (App Store Connect·Play Console 의 개인정보 처리방침 URL)
  *    - `/terms/`   서비스 이용약관
  *    - `/account-deletion/` 계정 삭제 안내 (Play Console 데이터 보안 양식의 계정 삭제 URL)
+ *    - `/support/` 지원 안내 (App Store Connect 의 지원 URL)
  * 3. main 에 머지되면 `.github/workflows/legal-pages.yml` 이 GitHub Pages 로 배포한다.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -114,6 +115,66 @@ function buildAccountDeletionPage() {
   return page({ title: guide.title, body });
 }
 
+/** 지원 페이지의 자주 묻는 질문. 앱 화면 이름·동작이 바뀌면 함께 고친다. */
+const SUPPORT_FAQ = [
+  {
+    heading: '로그인이 안 돼요',
+    lines: [
+      '택배왔숑 앱은 학교 DataGSM 계정으로 로그인합니다. DataGSM 에 먼저 로그인되는지 확인한 뒤 다시 시도해 주세요.',
+      '택배왔숑 관리자 앱은 초대 코드로 등록한 관리자만 로그인할 수 있습니다.',
+      '계속 안 되면 화면에 나온 오류 문구를 적어 이메일로 보내 주세요.',
+    ],
+  },
+  {
+    heading: '택배는 어떻게 수령하나요?',
+    lines: [
+      '앱의 택배 회수 탭에 나오는 수령 QR 코드를 택배함 키오스크에 보여 주고 택배를 가져가면 됩니다.',
+      '수령 QR 코드는 일정 시간이 지나면 만료되고 앱이 새로 받아 옵니다. 화면 캡처 대신 앱 화면을 보여 주세요.',
+    ],
+  },
+  {
+    heading: '도착한 택배가 보이지 않아요',
+    lines: [
+      '홈의 택배 카드에서 분실 신고를 누르면 학생생활안전부에 접수됩니다.',
+      '채팅 탭에서 학생생활안전부에 바로 문의할 수도 있습니다.',
+    ],
+  },
+  {
+    heading: '알림이 오지 않아요',
+    lines: [
+      '앱 설정의 푸시 알림이 켜져 있는지, 휴대전화 설정에서 택배왔숑 알림이 허용돼 있는지 확인해 주세요.',
+    ],
+  },
+  {
+    heading: '회원 탈퇴는 어떻게 하나요?',
+    lines: [
+      '앱 설정 화면의 회원 탈퇴를 누르면 바로 처리됩니다. 앱을 지웠거나 로그인할 수 없으면 이메일로 요청할 수 있습니다.',
+    ],
+  },
+];
+
+function contactLink() {
+  const email = escapeHtml(legal.PRIVACY_CONTACT_EMAIL);
+  return `<a href="mailto:${email}">${email}</a>`;
+}
+
+function buildSupportPage() {
+  const title = '택배왔숑 지원';
+  const body = [
+    `<h1>${escapeHtml(title)}</h1>`,
+    '<p>택배왔숑은 기숙사 택배의 도착을 알려 주고 방치와 분실을 막아 주는 서비스입니다.</p>',
+    '<h2>문의하기</h2>',
+    `<p>이메일: ${contactLink()}</p>`,
+    '<p>사용 중인 앱(택배왔숑 또는 택배왔숑 관리자)과 기기, 겪은 문제를 적어 주시면 확인이 빠릅니다.</p>',
+    '<h2>자주 묻는 질문</h2>',
+    ...SUPPORT_FAQ.map((section) => renderSection(section, 3)),
+    '<h2>계정 삭제와 개인정보</h2>',
+    '<p><a href="../account-deletion/">계정 삭제 안내</a></p>',
+    '<p><a href="../privacy/">개인정보 처리방침</a></p>',
+  ].join('\n');
+  return page({ title, body });
+}
+
 function buildIndexPage() {
   const body = [
     '<h1>택배왔숑</h1>',
@@ -121,7 +182,8 @@ function buildIndexPage() {
     '<p><a href="./privacy/">개인정보 처리방침</a></p>',
     '<p><a href="./terms/">서비스 이용약관</a></p>',
     '<p><a href="./account-deletion/">계정 삭제 안내</a></p>',
-    `<p>문의: <a href="mailto:${legal.PRIVACY_CONTACT_EMAIL}">${legal.PRIVACY_CONTACT_EMAIL}</a></p>`,
+    '<p><a href="./support/">지원 안내</a></p>',
+    `<p>문의: ${contactLink()}</p>`,
   ].join('\n');
   return page({ title: '택배왔숑', body });
 }
@@ -137,5 +199,6 @@ write('index.html', buildIndexPage());
 write('privacy/index.html', buildPrivacyPage());
 write('terms/index.html', buildTermsPage());
 write('account-deletion/index.html', buildAccountDeletionPage());
+write('support/index.html', buildSupportPage());
 // Jekyll 처리를 끈다(정적 파일 그대로 배포).
 write('.nojekyll', '');
