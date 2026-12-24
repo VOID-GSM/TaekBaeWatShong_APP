@@ -1,6 +1,8 @@
 import {
   type EmailLoginRequest,
   type EmailSignUpRequest,
+  type EmailVerificationConfirmResponse,
+  emailVerificationConfirmResponseSchema,
   type EmailVerificationSendResponse,
   emailVerificationSendResponseSchema,
   type TokenResponse,
@@ -178,12 +180,15 @@ export async function sendEmailVerificationCode(
   return parsed.data;
 }
 
-/** `POST /auth/email/verification/confirm` — 메일로 받은 인증번호를 확인한다. */
+/**
+ * `POST /auth/email/verification/confirm` — 메일로 받은 인증번호를 확인한다.
+ * 맞으면 가입할 때 함께 보내야 하는 일회용 토큰을 받는다.
+ */
 export async function confirmEmailVerificationCode(
   baseUrl: string,
   email: string,
   code: string,
-): Promise<void> {
+): Promise<EmailVerificationConfirmResponse> {
   const response = await postJson(baseUrl, '/auth/email/verification/confirm', { email, code });
 
   if (!response.ok) {
@@ -192,6 +197,12 @@ export async function confirmEmailVerificationCode(
       default: `인증번호를 확인하지 못했습니다. (HTTP ${response.status})`,
     });
   }
+
+  const parsed = emailVerificationConfirmResponseSchema.safeParse(await readJson(response));
+  if (!parsed.success) {
+    throw new AuthError('인증 서버 응답 형식이 올바르지 않습니다.', response.status);
+  }
+  return parsed.data;
 }
 
 /** `POST /auth/email/signup` — 이메일 인증을 마친 뒤 가입하고 토큰을 받는다. */

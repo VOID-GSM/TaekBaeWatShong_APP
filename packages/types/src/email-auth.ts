@@ -14,6 +14,14 @@ export const emailVerificationSendResponseSchema = z.object({
   resendAvailableInSeconds: z.number(),
 });
 
+/** `POST /auth/email/verification/confirm` 응답 */
+export const emailVerificationConfirmResponseSchema = z.object({
+  /** 가입할 때 `verificationToken` 으로 보내는 일회용 토큰 */
+  signUpToken: z.string().min(1),
+  /** 이 토큰으로 가입할 수 있는 남은 시간(초) */
+  expiresInSeconds: z.number(),
+});
+
 /** `POST /auth/email/signup` 요청. 학생은 학번(4자리)이 필수이고, 선생님은 보내지 않는다. */
 export const emailSignUpRequestSchema = z.object({
   email: z.string(),
@@ -21,6 +29,8 @@ export const emailSignUpRequestSchema = z.object({
   name: z.string(),
   role: emailSignUpRoleSchema,
   studentNumber: z.string().optional(),
+  /** 인증번호 확인 때 받은 `signUpToken` */
+  verificationToken: z.string(),
 });
 
 /** `POST /auth/email/login` 요청 */
@@ -31,5 +41,8 @@ export const emailLoginRequestSchema = z.object({
 
 export type EmailSignUpRole = z.infer<typeof emailSignUpRoleSchema>;
 export type EmailVerificationSendResponse = z.infer<typeof emailVerificationSendResponseSchema>;
+export type EmailVerificationConfirmResponse = z.infer<
+  typeof emailVerificationConfirmResponseSchema
+>;
 export type EmailSignUpRequest = z.infer<typeof emailSignUpRequestSchema>;
 export type EmailLoginRequest = z.infer<typeof emailLoginRequestSchema>;
