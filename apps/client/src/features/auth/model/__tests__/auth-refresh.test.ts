@@ -31,10 +31,15 @@ const USER = { id: 1, email: 's25048@gsm.hs.kr', name: '홍길동', role: 'STUDE
 const REFRESH_TOKEN = 'r'.repeat(43);
 const ROTATED_REFRESH_TOKEN = 'n'.repeat(43);
 
-function createJwt(expMs: number): string {
+function createJwt(expMs: number, iatMs?: number): string {
   const encode = (value: object) =>
     btoa(JSON.stringify(value)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  return `${encode({ alg: 'HS256' })}.${encode({ sub: '1', exp: Math.floor(expMs / 1000) })}.sig`;
+  const claims = {
+    sub: '1',
+    exp: Math.floor(expMs / 1000),
+    ...(iatMs === undefined ? {} : { iat: Math.floor(iatMs / 1000) }),
+  };
+  return `${encode({ alg: 'HS256' })}.${encode(claims)}.sig`;
 }
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -183,6 +188,48 @@ describe('email login and refresh token', () => {
         refreshToken: ROTATED_REFRESH_TOKEN,
       }),
     );
+  });
+
+  it('measures the token lifetime with the device clock when it is ahead of the server', async () => {
+    // 서버 시계로 1시간짜리 토큰인데, 기기 시계가 2시간 빨라 exp 가 이미 지난 것처럼 보인다.
+    const serverNow = Date.now() - 2 * 3_600_000;
+    const token = createJwt(serverNow + 3_600_000, serverNow);
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ token, refreshToken: REFRESH_TOKEN }))
+      .mockResolvedValueOnce(jsonResponse(USER));
+    await loginWithEmail(USER.email, 'password1234');
+    fetchMock.mockClear();
+
+    await expect(readAppAccessToken()).resolves.toBe(token);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('retries a failed background refresh after 5 seconds first, then backs off', async () => {
+    // exp 는 초 단위라, 시각을 초에 맞춰야 타이머가 정확히 계산한 때 울린다.
+    jest.useFakeTimers({ now: Math.ceil(Date.now() / 1000) * 1000 });
+    try {
+      const loggedInAt = Date.now();
+      await loginWithFreshToken(loggedInAt + REFRESH_MARGIN_MS + 10_000);
+      fetchMock.mockRejectedValue(new TypeError('Network request failed'));
+      const refreshCalls = () => calledPaths().filter((path) => path === '/auth/refresh').length;
+
+      await jest.advanceTimersByTimeAsync(10_000);
+      expect(refreshCalls()).toBe(1);
+
+      await jest.advanceTimersByTimeAsync(4_999);
+      expect(refreshCalls()).toBe(1);
+      await jest.advanceTimersByTimeAsync(1);
+      expect(refreshCalls()).toBe(2);
+
+      // 두 번째 실패 뒤에는 15초를 기다린다.
+      await jest.advanceTimersByTimeAsync(14_999);
+      expect(refreshCalls()).toBe(2);
+      await jest.advanceTimersByTimeAsync(1);
+      expect(refreshCalls()).toBe(3);
+      expect(useAuthStore.getState().status).toBe('authenticated');
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('throws a session expired error when the server rejects the refresh token', async () => {
