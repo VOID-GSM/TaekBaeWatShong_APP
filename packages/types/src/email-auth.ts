@@ -39,6 +39,17 @@ export const emailLoginRequestSchema = z.object({
   password: z.string(),
 });
 
+/**
+ * `POST /auth/email/admin/signup` 요청. 새 이메일이면 관리자 계정을 만들고, 이미 이메일로 가입한 계정이면
+ * 비밀번호가 맞을 때 관리자로 올린다. 처음 등록할 때는 초대 코드가 있어야 한다(이미 관리자면 없어도 된다).
+ */
+export const adminEmailSignUpRequestSchema = z.object({
+  email: z.string(),
+  password: z.string(),
+  name: z.string(),
+  inviteCode: z.string().optional(),
+});
+
 export type EmailSignUpRole = z.infer<typeof emailSignUpRoleSchema>;
 export type EmailVerificationSendResponse = z.infer<typeof emailVerificationSendResponseSchema>;
 export type EmailVerificationConfirmResponse = z.infer<
@@ -46,3 +57,4 @@ export type EmailVerificationConfirmResponse = z.infer<
 >;
 export type EmailSignUpRequest = z.infer<typeof emailSignUpRequestSchema>;
 export type EmailLoginRequest = z.infer<typeof emailLoginRequestSchema>;
+export type AdminEmailSignUpRequest = z.infer<typeof adminEmailSignUpRequestSchema>;
