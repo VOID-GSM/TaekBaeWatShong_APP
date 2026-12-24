@@ -28,10 +28,11 @@ import {
 import { chatKeys } from './chat.keys';
 
 /**
- * 실시간 연결(`useChatRealtime`)이 끊겨 있는 동안 화면이 열려 있으면 주기적으로 다시 받는다(ms).
- * 연결돼 있으면 이벤트로 받으므로 폴링하지 않는다 — `useChatRealtimeConnected()` 로 끈다.
+ * 화면이 열려 있는 동안 주기적으로 다시 받는 간격(ms). 실시간 연결이 끊겨 있으면 `rooms`·`messages` 로 자주 받는다.
+ * 연결돼 있으면 새 메시지·읽음은 이벤트로 받지만, 이벤트가 없는 변경(관리자가 메시지 숨김 등)과 놓친 이벤트를 위해
+ * `connected` 간격으로 느리게 계속 받는다 — `useChatRealtimeConnected()` 로 고른다.
  */
-export const CHAT_POLL_INTERVAL = { rooms: 10_000, messages: 5_000 } as const;
+export const CHAT_POLL_INTERVAL = { rooms: 10_000, messages: 5_000, connected: 60_000 } as const;
 
 /** 한 번에 받는 메시지 수(서버 최대값). 더 오래된 메시지 불러오기는 아직 없다. */
 const MESSAGE_PAGE_SIZE = 100;

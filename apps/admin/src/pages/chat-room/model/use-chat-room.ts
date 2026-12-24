@@ -71,23 +71,27 @@ export function useChatRoom(
 ): UseChatRoomResult {
   // 잘못된 roomId(라우트가 0 으로 넘김)는 요청하지 않는다.
   const isValidRoom = Number.isInteger(roomId) && roomId > 0;
-  // 실시간 연결이 있으면 이벤트로 받으므로 끊겨 있을 때만 폴링한다.
+  // 실시간 연결이 있으면 이벤트로 받으므로 느리게만 폴링한다 — 이벤트가 없는 변경(메시지 숨김 등)과 놓친 이벤트를 위한 안전망.
   const isRealtimeConnected = useChatRealtimeConnected();
   const roomQuery = useQuery({
     ...chatQueries.room(roomId),
     enabled: isValidRoom,
     refetchInterval: (query) =>
-      !isFocused || isRealtimeConnected || isNotFound(query.state.error)
+      !isFocused || isNotFound(query.state.error)
         ? false
-        : CHAT_POLL_INTERVAL.rooms,
+        : isRealtimeConnected
+          ? CHAT_POLL_INTERVAL.connected
+          : CHAT_POLL_INTERVAL.rooms,
   });
   const messagesQuery = useQuery({
     ...chatQueries.messages(roomId),
     enabled: isValidRoom,
     refetchInterval: (query) =>
-      !isFocused || isRealtimeConnected || isNotFound(query.state.error)
+      !isFocused || isNotFound(query.state.error)
         ? false
-        : CHAT_POLL_INTERVAL.messages,
+        : isRealtimeConnected
+          ? CHAT_POLL_INTERVAL.connected
+          : CHAT_POLL_INTERVAL.messages,
     select: (data) => toChatMessages(data.messages),
   });
   const reportsQuery = useQuery(reportQueries.adminList());
