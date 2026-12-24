@@ -1,4 +1,4 @@
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { Button, Card, Icon, makeStyles, Typography, useTheme } from '@/shared/ui';
 
@@ -9,6 +9,8 @@ export interface ParcelCardProps {
   parcel: Parcel;
   onRetrieve?: () => void;
   onReportLost?: () => void;
+  /** 대리 수령인을 지정·변경하러 간다. 수령한 택배에는 보여 주지 않는다. */
+  onManageDelegate?: () => void;
   /** 알림을 눌러 들어온 택배. 테두리로 눈에 띄게 한다. */
   highlighted?: boolean;
 }
@@ -18,12 +20,15 @@ export function ParcelCard({
   parcel,
   onRetrieve,
   onReportLost,
+  onManageDelegate,
   highlighted = false,
 }: ParcelCardProps) {
   const styles = useStyles();
   const { size } = useTheme();
   const isOverdue = parcel.status === 'overdue';
   const isStored = parcel.status === 'arrived' || isOverdue;
+  const delegateLabel =
+    parcel.delegateName !== undefined ? `대리 수령인 ${parcel.delegateName}` : '대리 수령인 지정';
 
   return (
     <Card style={[styles.card, highlighted && styles.highlighted]}>
@@ -89,27 +94,56 @@ export function ParcelCard({
           </View>
         </>
       )}
+
+      {onManageDelegate && parcel.status !== 'claimed' && (
+        <Pressable
+          accessibilityRole="link"
+          // 카드마다 문구가 같아서, 링크만 골라 탐색해도 어느 택배인지 알 수 있게 한다.
+          accessibilityLabel={`${parcel.name}, ${delegateLabel}`}
+          accessibilityHint={
+            parcel.delegateName !== undefined ? '대리 수령인을 바꾸거나 해제해요' : undefined
+          }
+          onPress={onManageDelegate}
+          hitSlop={10}
+          style={({ pressed }) => [styles.delegate, pressed && styles.pressed]}
+        >
+          <Typography color="textSecondary" numberOfLines={1} style={styles.delegateLabel}>
+            {delegateLabel}
+          </Typography>
+          <Icon name="chevronRight" color="iconDefault" size={size.iconS} />
+        </Pressable>
+      )}
     </Card>
   );
 }
 
-const useStyles = makeStyles(({ borderWidth, colors, radius, size, spacing, typography }) => ({
-  card: { gap: spacing.lg },
-  highlighted: { borderWidth: borderWidth.thick, borderColor: colors.borderFocus },
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  tile: {
-    width: size.parcelTile,
-    height: size.parcelTile,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.md,
-  },
-  tileBrand: { backgroundColor: colors.bgBrandSoft },
-  tileDanger: { backgroundColor: colors.bgDangerSoft },
-  tileMuted: { backgroundColor: colors.bgNeutralSoft },
-  titleCol: { flex: 1, gap: spacing['2xs'] },
-  name: { fontFamily: typography.bodyMStrong.fontFamily },
-  elapsed: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  actions: { flexDirection: 'row', gap: spacing.sm },
-  flex: { flex: 1 },
-}));
+const useStyles = makeStyles(
+  ({ borderWidth, colors, opacity, radius, size, spacing, typography }) => ({
+    card: { gap: spacing.lg },
+    highlighted: { borderWidth: borderWidth.thick, borderColor: colors.borderFocus },
+    header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+    tile: {
+      width: size.parcelTile,
+      height: size.parcelTile,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: radius.md,
+    },
+    tileBrand: { backgroundColor: colors.bgBrandSoft },
+    tileDanger: { backgroundColor: colors.bgDangerSoft },
+    tileMuted: { backgroundColor: colors.bgNeutralSoft },
+    titleCol: { flex: 1, gap: spacing['2xs'] },
+    name: { fontFamily: typography.bodyMStrong.fontFamily },
+    elapsed: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    actions: { flexDirection: 'row', gap: spacing.sm },
+    delegate: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      alignSelf: 'flex-start',
+      gap: spacing.xs,
+    },
+    delegateLabel: { flexShrink: 1 },
+    pressed: { opacity: opacity.pressed },
+    flex: { flex: 1 },
+  }),
+);
