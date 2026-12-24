@@ -8,6 +8,7 @@ import {
   toChatRoomSummary,
   useChatRealtimeConnected,
 } from '@/entities/chat';
+import { useNow } from '@/shared/hooks';
 
 export interface UseChatListResult {
   /** 안 읽은 메시지가 있는 방 — "채팅 요청" 섹션 */
@@ -28,16 +29,17 @@ export function useChatList(): UseChatListResult {
     refetchInterval: isRealtimeConnected ? CHAT_POLL_INTERVAL.connected : CHAT_POLL_INTERVAL.rooms,
   });
 
-  // 상대 시각(`12분 전`)은 데이터를 다시 받을 때(폴링 주기) 함께 갱신된다.
+  // 상대 시각(`12분 전`)은 1분마다, 그리고 데이터를 다시 받을 때 갱신한다. 실시간 연결 중에는 재조회가 드물어
+  // 데이터 시각만 쓰면 표시가 멈춘다.
+  const tick = useNow(60_000, (data?.rooms.length ?? 0) > 0).getTime();
   const sections = useMemo(() => {
-    // 데이터가 없으면(dataUpdatedAt 0) 방도 없어 now 를 쓰지 않는다.
-    const now = new Date(dataUpdatedAt);
+    const now = new Date(Math.max(tick, dataUpdatedAt));
     const { requested, active } = splitChatRooms(data?.rooms ?? []);
     return {
       requested: requested.map((room) => toChatRoomSummary(room, now)),
       active: active.map((room) => toChatRoomSummary(room, now)),
     };
-  }, [data, dataUpdatedAt]);
+  }, [data, dataUpdatedAt, tick]);
 
   return {
     ...sections,

@@ -5,6 +5,7 @@ import { useMemo } from 'react';
 import { type ChatRoomSummary, toChatRoomSummary, useChatRealtimeConnected } from '@/entities/chat';
 import { useAuthStore } from '@/features/auth';
 import { isAvailableStaff, useStartStaffChat } from '@/features/contact-staff';
+import { useNow } from '@/shared/hooks';
 
 export { NO_STAFF_MESSAGE } from '@/features/contact-staff';
 
@@ -32,11 +33,13 @@ export function useChatList(): UseChatListResult {
     refetchInterval: isRealtimeConnected ? CHAT_POLL_INTERVAL.connected : CHAT_POLL_INTERVAL.rooms,
   });
 
-  // 상대 시각(`12분 전`)은 데이터를 다시 받을 때(폴링 주기) 함께 갱신된다.
+  // 상대 시각(`12분 전`)은 1분마다, 그리고 데이터를 다시 받을 때 갱신한다. 실시간 연결 중에는 재조회가 드물어
+  // 데이터 시각만 쓰면 표시가 멈춘다.
+  const tick = useNow(60_000, (data?.rooms.length ?? 0) > 0).getTime();
   const rooms = useMemo(() => {
-    const now = new Date(dataUpdatedAt);
+    const now = new Date(Math.max(tick, dataUpdatedAt));
     return (data?.rooms ?? []).map((room) => toChatRoomSummary(room, now));
-  }, [data, dataUpdatedAt]);
+  }, [data, dataUpdatedAt, tick]);
   // 문의하기와 같은 기준(학생생활안전부, 탈퇴 안 함)으로 찾는다 — 택배기사와의 방을 문의 방으로 보지 않는다(#44).
   const staffRoomId = data?.rooms.find((room) => isAvailableStaff(room.partner))?.id;
 
