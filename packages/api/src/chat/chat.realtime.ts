@@ -167,7 +167,10 @@ export function createChatRealtimeConnection({
     void queryClient.invalidateQueries({ queryKey: chatKeys.rooms() });
   };
 
-  client.onWebSocketClose = () => setConnected(false);
+  // 이미 멈춘 이전 연결의 소켓이 늦게 닫혀도 새 연결의 상태를 내리지 않는다. 멈출 때는 `stop()` 이 상태를 내린다.
+  client.onWebSocketClose = () => {
+    if (!stopped) setConnected(false);
+  };
 
   return {
     start: () => {

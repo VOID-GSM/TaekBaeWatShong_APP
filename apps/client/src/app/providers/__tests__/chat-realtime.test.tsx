@@ -242,6 +242,20 @@ describe('createChatRealtimeConnection', () => {
     await waitFor(() => expect(messagesOf()?.map(({ id }) => id)).toEqual([2, 1]));
   });
 
+  it('멈춘 이전 연결의 소켓이 늦게 닫혀도 새 연결의 상태를 끊김으로 바꾸지 않는다', async () => {
+    const previous = connect();
+    previous.client.onConnect();
+    await previous.connection.stop();
+    const next = connect();
+    next.client.onConnect();
+    expect(isChatRealtimeConnected()).toBe(true);
+
+    previous.client.onWebSocketClose();
+
+    expect(isChatRealtimeConnected()).toBe(true);
+    await next.connection.stop();
+  });
+
   it('토큰을 받지 못하면 연결을 멈추고 30초 뒤 다시 시도한다', async () => {
     jest.useFakeTimers();
     const { client } = connect(async () => null);
