@@ -17,13 +17,18 @@ import {
 
 import type { ApiError } from '../client';
 import {
+  assignParcelDelegate,
   claimParcel,
   completeParcel,
+  declineParcelDelegate,
   fetchAllParcels,
+  fetchDelegatedParcels,
   fetchMyParcels,
+  fetchParcelDelegateCandidates,
   fetchUnclaimedRanking,
   issueParcelClaimQr,
   registerParcel,
+  revokeParcelDelegate,
 } from './parcel.api';
 import { parcelKeys } from './parcel.keys';
 
@@ -41,9 +46,22 @@ export function claimQrRefreshDelay({ expiresInSeconds }: Pick<ParcelClaimQr, 'e
   return seconds * 1000;
 }
 
+/** 대리 수령인 검색어 최소 길이(서버와 같은 규칙). */
+export const DELEGATE_KEYWORD_MIN_LENGTH = 2;
+
 export const parcelQueries = {
   mine: (params: MyParcelListParams = {}) =>
     queryOptions({ queryKey: parcelKeys.mine(params), queryFn: () => fetchMyParcels(params) }),
+  /** 내가 대리 수령을 부탁받은 택배 */
+  delegated: () =>
+    queryOptions({ queryKey: parcelKeys.delegated(), queryFn: fetchDelegatedParcels }),
+  /** 대리 수령인 검색. 검색어가 짧으면 서버가 400 을 주므로 요청하지 않는다. */
+  delegateCandidates: (keyword: string) =>
+    queryOptions({
+      queryKey: parcelKeys.delegateCandidates(keyword),
+      queryFn: () => fetchParcelDelegateCandidates(keyword),
+      enabled: keyword.length >= DELEGATE_KEYWORD_MIN_LENGTH,
+    }),
   unclaimedRanking: () =>
     queryOptions({ queryKey: parcelKeys.unclaimedRanking(), queryFn: fetchUnclaimedRanking }),
   /** 관리자 — 모든 사용자의 택배 */
@@ -114,4 +132,42 @@ export function useCompleteParcelMutation(): UseMutationResult<
       void queryClient.invalidateQueries({ queryKey: parcelKeys.all });
     },
   });
+}
+
+export interface AssignParcelDelegateVariables {
+  parcelId: number;
+  /** 대리 수령인의 사용자 id */
+  userId: number;
+}
+
+/**
+ * 대리 수령인 지정·해제·거절 공통. 그 사이 택배가 수령됐거나(409) 지정이 바뀌어(403) 실패한 경우에도
+ * 화면이 옛 상태로 남지 않게, 성공 여부와 관계없이 택배 목록을 다시 받는다.
+ */
+function useDelegateMutation<TData, TVariables>(
+  mutationFn: (variables: TVariables) => Promise<TData>,
+): UseMutationResult<TData, ApiError, TVariables> {
+  const queryClient = useQueryClient();
+  return useMutation<TData, ApiError, TVariables>({
+    mutationFn,
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: parcelKeys.all });
+    },
+  });
+}
+
+export function useAssignParcelDelegateMutation() {
+  return useDelegateMutation(({ parcelId, userId }: AssignParcelDelegateVariables) =>
+    assignParcelDelegate(parcelId, { userId }),
+  );
+}
+
+/** vars 는 택배 id. */
+export function useRevokeParcelDelegateMutation() {
+  return useDelegateMutation(revokeParcelDelegate);
+}
+
+/** vars 는 택배 id. */
+export function useDeclineParcelDelegateMutation() {
+  return useDelegateMutation(declineParcelDelegate);
 }

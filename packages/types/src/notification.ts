@@ -6,6 +6,8 @@ export const notificationTypeSchema = z.enum([
   'ARRIVED',
   'CLAIMED',
   'UNCLAIMED_REMINDER',
+  // 대리 수령인으로 지정됨. 받는 사람은 택배 주인이 아니라 대리 수령인이다.
+  'DELEGATED',
 ]);
 
 /**
