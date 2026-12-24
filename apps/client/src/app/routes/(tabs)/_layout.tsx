@@ -7,6 +7,7 @@ import { type ComponentRef, useCallback, useMemo, useRef } from 'react';
 import { StyleSheet, type View } from 'react-native';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { getNotificationHref } from '@/entities/notification';
 import { IncomingChatBanner, useIncomingChatAlert } from '@/features/incoming-chat-alert';
 import {
   type PushNotificationData,
@@ -35,16 +36,9 @@ export default function TabsLayout() {
   );
 
   // 탭 레이아웃은 로그인한 동안만 마운트된다. 그래서 로그인 전에 누른 알림은 로그인한 뒤 이동한다.
-  // 사용자용 택배 상세 화면이 없어, 택배 알림은 홈 목록에서 그 택배를 찾아 보여 준다(알림 화면에서 누를 때와 같다).
-  // 택배가 없는 알림은 알림 화면(탭 밖 스택 화면)으로 보낸다.
+  // 갈 곳은 알림 화면에서 누를 때와 같다.
   const openNotification = useCallback(
-    ({ parcelId }: PushNotificationData) => {
-      if (parcelId != null) {
-        router.navigate({ pathname: '/', params: { parcelId: String(parcelId) } });
-      } else {
-        router.navigate('/notifications');
-      }
-    },
+    (data: PushNotificationData) => router.navigate(getNotificationHref(data)),
     [router],
   );
   usePushNotificationHandling(openNotification);
