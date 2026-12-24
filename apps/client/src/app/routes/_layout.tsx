@@ -53,6 +53,8 @@ function RootNavigator() {
       <Stack.Protected guard={isSignedIn && hasAgreedTerms}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="report/[invoiceNumber]" options={{ headerShown: false }} />
+        <Stack.Screen name="delegate/[invoiceNumber]" options={{ headerShown: false }} />
+        <Stack.Screen name="delegated-parcels" options={{ headerShown: false }} />
         <Stack.Screen name="overdue-ranking" options={{ headerShown: false }} />
         {/* 하단 탭에서 빠져 홈 상단바 알림 아이콘으로만 들어온다. */}
         <Stack.Screen name="notifications" options={{ headerShown: false }} />
