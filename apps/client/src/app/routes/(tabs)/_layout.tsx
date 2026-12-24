@@ -7,6 +7,7 @@ import { type ComponentRef, useCallback, useMemo, useRef } from 'react';
 import { StyleSheet, type View } from 'react-native';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useChatRealtimeConnected } from '@/entities/chat';
 import { IncomingChatBanner, useIncomingChatAlert } from '@/features/incoming-chat-alert';
 import {
   type PushNotificationData,
@@ -21,9 +22,11 @@ import { MainTabBar, MainTabButton, useMainTabBarInset } from '@/widgets/main-ta
 export default function TabsLayout() {
   const router = useRouter();
   // 채팅 목록 화면과 같은 쿼리. 채팅 푸시가 없어, 다른 탭에 있어도 관리자 답장을 알 수 있게 폴링한다 (admin 과 동일).
+  // 실시간 연결이 끊겨 있을 때만 폴링한다.
+  const isRealtimeConnected = useChatRealtimeConnected();
   const { data: chatRooms } = useQuery({
     ...chatQueries.rooms(),
-    refetchInterval: CHAT_POLL_INTERVAL.rooms,
+    refetchInterval: isRealtimeConnected ? false : CHAT_POLL_INTERVAL.rooms,
   });
   // 채팅 목록에서는 새 메시지가 목록에 바로 보이므로 배너를 띄우지 않는다. 보고 있는 방은 훅이 거른다.
   const pathname = usePathname();

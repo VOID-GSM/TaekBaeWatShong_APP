@@ -7,6 +7,7 @@ import { type ComponentRef, useCallback, useMemo, useRef } from 'react';
 import { StyleSheet, type View } from 'react-native';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useChatRealtimeConnected } from '@/entities/chat';
 import { useOpenLostReportCount } from '@/entities/lost-report';
 import { useIsVoidTeamAdmin } from '@/features/auth';
 import { IncomingChatBanner, useIncomingChatAlert } from '@/features/incoming-chat-alert';
@@ -29,9 +30,11 @@ export default function TabsLayout() {
   // 빨간 점은 "확인하지 않은 신고"가 아니라 "아직 채팅을 시작하지 않은 신고가 있다"는 뜻이다(읽음 여부는 서버에 없다).
   const hasNewReports = (useOpenLostReportCount({ enabled: !isVoidTeam }) ?? 0) > 0;
   // 채팅 목록 화면과 같은 쿼리. 다른 탭에 있어도 새 메시지를 알 수 있게 폴링한다.
+  // 실시간 연결이 끊겨 있을 때만 폴링한다.
+  const isRealtimeConnected = useChatRealtimeConnected();
   const { data: chatRooms } = useQuery({
     ...chatQueries.rooms(),
-    refetchInterval: CHAT_POLL_INTERVAL.rooms,
+    refetchInterval: isRealtimeConnected ? false : CHAT_POLL_INTERVAL.rooms,
   });
 
   const router = useRouter();

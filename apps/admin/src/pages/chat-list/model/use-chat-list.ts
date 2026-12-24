@@ -2,7 +2,12 @@ import { CHAT_POLL_INTERVAL, chatQueries } from '@taekbae/api';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
-import { type ChatRoomSummary, splitChatRooms, toChatRoomSummary } from '@/entities/chat';
+import {
+  type ChatRoomSummary,
+  splitChatRooms,
+  toChatRoomSummary,
+  useChatRealtimeConnected,
+} from '@/entities/chat';
 
 export interface UseChatListResult {
   /** 안 읽은 메시지가 있는 방 — "채팅 요청" 섹션 */
@@ -17,9 +22,10 @@ export interface UseChatListResult {
 
 /** 관리자 1:1 채팅 목록. 웹소켓이 없어 화면이 열려 있는 동안 폴링한다. */
 export function useChatList(): UseChatListResult {
+  const isRealtimeConnected = useChatRealtimeConnected();
   const { data, isPending, error, refetch, dataUpdatedAt } = useQuery({
     ...chatQueries.rooms(),
-    refetchInterval: CHAT_POLL_INTERVAL.rooms,
+    refetchInterval: isRealtimeConnected ? false : CHAT_POLL_INTERVAL.rooms,
   });
 
   // 상대 시각(`12분 전`)은 데이터를 다시 받을 때(폴링 주기) 함께 갱신된다.

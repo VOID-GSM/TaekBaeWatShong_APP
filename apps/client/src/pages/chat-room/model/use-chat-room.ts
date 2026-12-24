@@ -9,7 +9,12 @@ import type { ChatRoom } from '@taekbae/types';
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 
-import { type ChatMessageSection, groupMessagesByDate, toChatMessages } from '@/entities/chat';
+import {
+  type ChatMessageSection,
+  groupMessagesByDate,
+  toChatMessages,
+  useChatRealtimeConnected,
+} from '@/entities/chat';
 
 const INVALID_ROOM_ERROR = new ApiError('채팅방을 찾을 수 없어요.', 404);
 
@@ -33,23 +38,29 @@ export interface UseChatRoomResult {
 }
 
 /**
- * 학생·선생님의 1:1 채팅방. 메시지는 폴링하고, 진입·새 메시지 수신 시 읽음 처리한다.
+ * 학생·선생님의 1:1 채팅방. 메시지는 실시간 이벤트로(끊겨 있으면 폴링으로) 받고, 진입·새 메시지 수신 시 읽음 처리한다.
  * `isFocused` 가 false(다른 탭으로 감)면 폴링과 읽음 처리를 멈춘다 — 보지 않은 메시지가 읽음이 되지 않게.
  */
 export function useChatRoom(roomId: number, isFocused = true): UseChatRoomResult {
   // 잘못된 roomId(라우트가 0 으로 넘김)는 요청하지 않는다.
   const isValidRoom = Number.isInteger(roomId) && roomId > 0;
+  // 실시간 연결이 있으면 이벤트로 받으므로 끊겨 있을 때만 폴링한다.
+  const isRealtimeConnected = useChatRealtimeConnected();
   const roomQuery = useQuery({
     ...chatQueries.room(roomId),
     enabled: isValidRoom,
     refetchInterval: (query) =>
-      !isFocused || isNotFound(query.state.error) ? false : CHAT_POLL_INTERVAL.rooms,
+      !isFocused || isRealtimeConnected || isNotFound(query.state.error)
+        ? false
+        : CHAT_POLL_INTERVAL.rooms,
   });
   const messagesQuery = useQuery({
     ...chatQueries.messages(roomId),
     enabled: isValidRoom,
     refetchInterval: (query) =>
-      !isFocused || isNotFound(query.state.error) ? false : CHAT_POLL_INTERVAL.messages,
+      !isFocused || isRealtimeConnected || isNotFound(query.state.error)
+        ? false
+        : CHAT_POLL_INTERVAL.messages,
     select: (data) => toChatMessages(data.messages),
   });
 
