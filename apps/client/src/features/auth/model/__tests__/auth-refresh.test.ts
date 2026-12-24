@@ -139,6 +139,7 @@ describe('email login and refresh token', () => {
       password: 'password1234',
       name: '선생님',
       role: 'TEACHER',
+      verificationToken: 'sign-up-token',
     });
 
     expect(bodyOf('/auth/email/signup')).toEqual({
@@ -146,6 +147,7 @@ describe('email login and refresh token', () => {
       password: 'password1234',
       name: '선생님',
       role: 'TEACHER',
+      verificationToken: 'sign-up-token',
     });
     expect(useAuthStore.getState().status).toBe('authenticated');
   });

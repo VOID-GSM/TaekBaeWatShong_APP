@@ -48,6 +48,8 @@ async function verifyEmail(rendered: Rendered) {
   await act(() => rendered.result.current.form.confirmCode());
 }
 
+const SIGN_UP_TOKEN = 'sign-up-token';
+
 describe('useEmailSignUpForm', () => {
   beforeEach(() => {
     jest.resetAllMocks();
@@ -55,7 +57,10 @@ describe('useEmailSignUpForm', () => {
       expiresInSeconds: 300,
       resendAvailableInSeconds: 60,
     });
-    jest.mocked(confirmSignUpCode).mockResolvedValue();
+    jest.mocked(confirmSignUpCode).mockResolvedValue({
+      signUpToken: SIGN_UP_TOKEN,
+      expiresInSeconds: 1800,
+    });
     jest.mocked(signUpWithEmail).mockResolvedValue();
   });
 
@@ -66,7 +71,11 @@ describe('useEmailSignUpForm', () => {
 
     expect(requestSignUpCode).toHaveBeenCalledWith(EMAIL);
     expect(confirmSignUpCode).toHaveBeenCalledWith(EMAIL, '042517');
-    expect(rendered.result.current.form.verification).toEqual({ step: 'verified', email: EMAIL });
+    expect(rendered.result.current.form.verification).toEqual({
+      step: 'verified',
+      email: EMAIL,
+      signUpToken: SIGN_UP_TOKEN,
+    });
   });
 
   it('does not send a code for an invalid email', async () => {
@@ -118,6 +127,7 @@ describe('useEmailSignUpForm', () => {
       name: '김선생',
       role: 'TEACHER',
       studentNumber: undefined,
+      verificationToken: SIGN_UP_TOKEN,
     });
   });
 

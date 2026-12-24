@@ -12,11 +12,14 @@ import {
 } from './email-auth-schema';
 import { confirmSignUpCode, requestSignUpCode } from './email-verification';
 
-/** 인증번호를 받은 이메일과 그 상태. 이메일을 바꾸면 처음(`idle`)으로 돌아간다. */
+/**
+ * 인증번호를 받은 이메일과 그 상태. 이메일을 바꾸면 처음(`idle`)으로 돌아간다.
+ * `signUpToken` 은 인증번호를 맞힌 사람만 받는 일회용 토큰으로, 가입할 때 서버에 낸다.
+ */
 export type EmailVerificationState =
   | { step: 'idle' }
   | { step: 'sent'; email: string; expiresAt: number; resendAvailableAt: number }
-  | { step: 'verified'; email: string };
+  | { step: 'verified'; email: string; signUpToken: string };
 
 const DEFAULT_VALUES: DefaultValues<EmailSignUpInput> = {
   email: '',
@@ -89,8 +92,12 @@ export function useEmailSignUpForm() {
       setVerificationError(null);
       setIsConfirmingCode(true);
       try {
-        await confirmSignUpCode(verification.email, code);
-        setVerification({ step: 'verified', email: verification.email });
+        const confirmed = await confirmSignUpCode(verification.email, code);
+        setVerification({
+          step: 'verified',
+          email: verification.email,
+          signUpToken: confirmed.signUpToken,
+        });
       } catch (error) {
         setVerificationError(toAuthErrorMessage(error));
       } finally {
@@ -123,6 +130,7 @@ export function useEmailSignUpForm() {
             name: values.name,
             role: values.role,
             studentNumber: values.role === 'STUDENT' ? values.studentNumber : undefined,
+            verificationToken: verification.signUpToken,
           });
         } catch (error) {
           setSubmitError(toAuthErrorMessage(error));
