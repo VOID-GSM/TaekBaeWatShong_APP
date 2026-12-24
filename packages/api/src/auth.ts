@@ -293,11 +293,8 @@ export async function fetchCurrentUser(baseUrl: string, accessToken: string): Pr
   return parsed.data;
 }
 
-/**
- * 백엔드는 만료 시각을 따로 내려주지 않으므로 JWT 의 `exp` 로 판단한다.
- * 서명은 서버만 검증할 수 있다 — 여기서 읽은 값은 만료된 토큰을 미리 버리는 용도로만 쓴다.
- */
-export function readTokenExpiresAt(token: string): number | null {
+/** JWT payload 의 숫자 클레임(초)을 ms 로 읽는다. 없거나 읽을 수 없으면 null. */
+function readNumericClaimMs(token: string, claim: 'exp' | 'iat'): number | null {
   const payload = token.split('.')[1];
 
   if (!payload) {
@@ -309,14 +306,37 @@ export function readTokenExpiresAt(token: string): number | null {
     const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=');
     const claims: unknown = JSON.parse(atob(padded));
 
-    if (typeof claims !== 'object' || claims === null || !('exp' in claims)) {
+    if (typeof claims !== 'object' || claims === null || !(claim in claims)) {
       return null;
     }
 
-    return typeof claims.exp === 'number' ? claims.exp * 1000 : null;
+    const value = (claims as Record<string, unknown>)[claim];
+    return typeof value === 'number' ? value * 1000 : null;
   } catch {
     return null;
   }
+}
+
+/**
+ * 백엔드는 만료 시각을 따로 내려주지 않으므로 JWT 의 `exp` 로 판단한다.
+ * 서명은 서버만 검증할 수 있다 — 여기서 읽은 값은 만료된 토큰을 미리 버리는 용도로만 쓴다.
+ */
+export function readTokenExpiresAt(token: string): number | null {
+  return readNumericClaimMs(token, 'exp');
+}
+
+/**
+ * 토큰 만료 시각을 이 기기 시계 기준으로 바꾼다. `exp` 는 서버 시계 기준이라, 기기 시계가 빠르면 방금 받은 토큰도
+ * 만료된 것으로 보인다. 그래서 받은 시각에 토큰 수명(`exp - iat`)을 더한다. `iat` 이 없으면 `exp` 를 그대로 쓴다.
+ *
+ * @param receivedAt 토큰을 받은 기기 시각(ms)
+ */
+export function readTokenLocalExpiresAt(token: string, receivedAt = Date.now()): number | null {
+  const expiresAt = readNumericClaimMs(token, 'exp');
+  if (expiresAt === null) return null;
+  const issuedAt = readNumericClaimMs(token, 'iat');
+  if (issuedAt === null || issuedAt > expiresAt) return expiresAt;
+  return receivedAt + (expiresAt - issuedAt);
 }
 
 // setTimeout 은 32비트 정수 밀리초까지만 받는다.
