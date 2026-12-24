@@ -79,6 +79,22 @@ export const chatMessageListSchema = z.object({
   nextCursor: z.number().nullish(),
 });
 
+/**
+ * STOMP `/user/queue/chat` 로 오는 실시간 이벤트(서버 `docs/CHAT-REALTIME.md`). 값은 받는 사람 기준이다.
+ * - `MESSAGE`: 메시지가 저장됐다(보낸 사람도 받는다). `message` 가 있다.
+ * - `READ`: `readerId` 가 그 방의 메시지를 읽었다.
+ * 안 읽은 수가 `null` 이면 이 이벤트로 내 안 읽은 수가 바뀌지 않았다는 뜻이다. 값은 근사값이라 목록은 다시 받아 맞춘다.
+ * 모르는 `type` 도 받는다 — 서버가 이벤트를 늘려도 연결이 끊기지 않게, 처리하는 쪽에서 무시한다.
+ */
+export const chatRealtimeEventSchema = z.object({
+  type: z.string(),
+  roomId: z.number(),
+  message: chatMessageSchema.nullish(),
+  readerId: z.number().nullish(),
+  unreadCount: z.number().nullish(),
+  totalUnreadCount: z.number().nullish(),
+});
+
 /** `GET /chat/partners` 응답. */
 export const chatPartnerListSchema = z.object({
   partners: z.array(chatPartnerSchema),
@@ -138,6 +154,7 @@ export type ChatRoomList = z.infer<typeof chatRoomListSchema>;
 export type ChatMessage = z.infer<typeof chatMessageSchema>;
 export type ChatMessageList = z.infer<typeof chatMessageListSchema>;
 export type ChatPartnerList = z.infer<typeof chatPartnerListSchema>;
+export type ChatRealtimeEvent = z.infer<typeof chatRealtimeEventSchema>;
 export type ChatReadResult = z.infer<typeof chatReadResultSchema>;
 export type SendChatMessageRequest = z.infer<typeof sendChatMessageRequestSchema>;
 export type ChatMessageReportReason = z.infer<typeof chatMessageReportReasonSchema>;
