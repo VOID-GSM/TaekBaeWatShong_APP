@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -13,7 +13,10 @@ export function EmailLoginPage() {
   const insets = useSafeAreaInsets();
   const goBack = useGoBack();
   const router = useRouter();
-  const form = useEmailLoginForm();
+  // 회원가입 화면이 "가입은 됐지만 로그인하지 못한" 경우 이메일과 함께 보낸다.
+  const params = useLocalSearchParams<{ email?: string; signedUp?: string }>();
+  const form = useEmailLoginForm({ initialEmail: params.email });
+  const signedUpNotice = params.signedUp === '1' && form.submitError === null;
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
@@ -29,6 +32,16 @@ export function EmailLoginPage() {
         </ScrollView>
 
         <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.lg) }]}>
+          {signedUpNotice && (
+            <Typography
+              variant="caption"
+              color="textSecondary"
+              align="center"
+              accessibilityRole="alert"
+            >
+              가입은 완료됐어요. 가입한 이메일과 비밀번호로 로그인해 주세요.
+            </Typography>
+          )}
           {form.submitError !== null && (
             <Typography
               variant="caption"

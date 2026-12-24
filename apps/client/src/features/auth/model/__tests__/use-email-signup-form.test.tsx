@@ -2,12 +2,15 @@ import { AuthError } from '@taekbae/api';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { useController } from 'react-hook-form';
 
-import { signUpWithEmail } from '../auth';
+import { SignUpCompletedError, signUpWithEmail } from '../auth';
 import type { EmailSignUpInput } from '../email-auth-schema';
 import { confirmSignUpCode, requestSignUpCode } from '../email-verification';
 import { useEmailSignUpForm } from '../use-email-signup-form';
 
-jest.mock('../auth', () => ({ signUpWithEmail: jest.fn() }));
+jest.mock('../auth', () => {
+  class MockSignUpCompletedError extends Error {}
+  return { signUpWithEmail: jest.fn(), SignUpCompletedError: MockSignUpCompletedError };
+});
 jest.mock('../email-verification', () => ({
   requestSignUpCode: jest.fn(),
   confirmSignUpCode: jest.fn(),
@@ -15,9 +18,9 @@ jest.mock('../email-verification', () => ({
 
 const EMAIL = 's25048@gsm.hs.kr';
 
-async function setup() {
+async function setup(onSignedUpWithoutLogin?: (email: string) => void) {
   return renderHook(() => {
-    const form = useEmailSignUpForm();
+    const form = useEmailSignUpForm({ onSignedUpWithoutLogin });
     const fields = {
       email: useController({ control: form.control, name: 'email' }),
       role: useController({ control: form.control, name: 'role' }),
@@ -49,6 +52,12 @@ async function verifyEmail(rendered: Rendered) {
 }
 
 const SIGN_UP_TOKEN = 'sign-up-token';
+const TEACHER_VALUES: Partial<EmailSignUpInput> = {
+  role: 'TEACHER',
+  name: '김선생',
+  password: 'password1234',
+  passwordConfirm: 'password1234',
+};
 
 describe('useEmailSignUpForm', () => {
   beforeEach(() => {
@@ -148,6 +157,19 @@ describe('useEmailSignUpForm', () => {
     await waitFor(() =>
       expect(rendered.result.current.studentNumberError).toBe('학번 4자리를 입력해 주세요.'),
     );
+  });
+
+  it('hands over to login when the account was created but the session was not', async () => {
+    jest.mocked(signUpWithEmail).mockRejectedValue(new SignUpCompletedError());
+    const onSignedUpWithoutLogin = jest.fn();
+    const rendered = await setup(onSignedUpWithoutLogin);
+    await verifyEmail(rendered);
+    await fill(rendered, TEACHER_VALUES);
+
+    await act(() => rendered.result.current.form.submit());
+
+    expect(onSignedUpWithoutLogin).toHaveBeenCalledWith(EMAIL);
+    expect(rendered.result.current.form.submitError).toBeNull();
   });
 
   it('refuses to sign up before the email is verified', async () => {

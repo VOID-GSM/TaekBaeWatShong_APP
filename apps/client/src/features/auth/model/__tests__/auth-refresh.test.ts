@@ -8,6 +8,7 @@ import {
   readAppAccessToken,
   REFRESH_MARGIN_MS,
   refreshAppAccessToken,
+  SignUpCompletedError,
   signUpWithEmail,
 } from '../auth';
 import { useAuthStore } from '../auth-store';
@@ -50,6 +51,13 @@ function jsonResponse(body: unknown, status = 200): Response {
 const fetchMock = jest.fn((_input: RequestInfo | URL, _init?: RequestInit) =>
   Promise.resolve(new Response(null, { status: 204 })),
 );
+
+async function waitForCall(path: string): Promise<void> {
+  for (let i = 0; i < 10 && !calledPaths().includes(path); i += 1) {
+    await Promise.resolve();
+  }
+  expect(calledPaths()).toContain(path);
+}
 
 function calledPaths(): string[] {
   return fetchMock.mock.calls.map(([input]) => String(input).replace(API, ''));
@@ -156,6 +164,28 @@ describe('email login and refresh token', () => {
       verificationToken: 'sign-up-token',
     });
     expect(useAuthStore.getState().status).toBe('authenticated');
+  });
+
+  it('tells the user to log in when the session cannot be created after signing up', async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse({ token: createJwt(Date.now() + 3_600_000), refreshToken: REFRESH_TOKEN }),
+      )
+      .mockResolvedValueOnce(jsonResponse({ message: '서버 오류' }, 500));
+
+    const error = await signUpWithEmail({
+      email: USER.email,
+      password: 'password1234',
+      name: '선생님',
+      role: 'TEACHER',
+      verificationToken: 'sign-up-token',
+    }).catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(SignUpCompletedError);
+    expect(useAuthStore.getState().status).toBe('unauthenticated');
+    // 쓰지 못한 refresh token 은 서버에서 폐기한다.
+    await waitForCall('/auth/logout');
+    expect(bodyOf('/auth/logout')).toEqual({ refreshToken: REFRESH_TOKEN });
   });
 
   it('uses the current token while it is not close to expiry', async () => {

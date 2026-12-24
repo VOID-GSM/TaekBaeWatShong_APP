@@ -307,11 +307,31 @@ export async function loginWithEmail(email: string, password: string): Promise<v
   startSession(await createSessionFromTokens(baseUrl, tokens));
 }
 
-/** 이메일 회원가입. 이메일 인증을 마친 뒤에 부른다. 가입되면 바로 로그인 상태가 된다. */
+/**
+ * 서버에는 가입됐지만 이 기기에서 로그인 상태를 만들지 못했다(사용자 정보 조회·저장 실패 등).
+ * 다시 가입하면 409 만 돌아오므로, 화면은 가입 실패가 아니라 로그인하라고 안내해야 한다.
+ */
+export class SignUpCompletedError extends AuthError {
+  constructor() {
+    super('가입은 완료됐어요. 가입한 이메일로 로그인해 주세요.');
+    this.name = 'SignUpCompletedError';
+  }
+}
+
+/**
+ * 이메일 회원가입. 이메일 인증을 마친 뒤에 부른다. 가입되면 바로 로그인 상태가 된다.
+ * 가입한 뒤 로그인 상태를 만들지 못하면 받은 refresh token 을 폐기하고 `SignUpCompletedError` 를 던진다.
+ */
 export async function signUpWithEmail(request: EmailSignUpRequest): Promise<void> {
   const baseUrl = resolveApiBaseUrl(process.env.EXPO_PUBLIC_API_URL);
   const tokens = await requestEmailSignUp(baseUrl, request);
-  startSession(await createSessionFromTokens(baseUrl, tokens));
+  try {
+    startSession(await createSessionFromTokens(baseUrl, tokens));
+  } catch {
+    // 쓰지 못한 refresh token 이 서버에 30일 동안 살아 있지 않게 폐기한다. 실패해도 안내는 같다.
+    if (tokens.refreshToken) revokeRefreshToken(baseUrl, tokens.refreshToken).catch(() => {});
+    throw new SignUpCompletedError();
+  }
 }
 
 export async function initializeAuthSession(): Promise<void> {

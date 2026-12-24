@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,7 +12,12 @@ export function EmailSignUpPage() {
   const { spacing } = useTheme();
   const insets = useSafeAreaInsets();
   const goBack = useGoBack();
-  const form = useEmailSignUpForm();
+  const router = useRouter();
+  // 가입은 됐는데 로그인 상태를 만들지 못하면, 다시 가입하지 않게 이메일 로그인 화면으로 보낸다.
+  const form = useEmailSignUpForm({
+    onSignedUpWithoutLogin: (email) =>
+      router.replace({ pathname: '/email-login', params: { email, signedUp: '1' } }),
+  });
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>

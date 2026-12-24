@@ -6,11 +6,16 @@ import { loginWithEmail } from './auth';
 import { toAuthErrorMessage } from './auth-error-message';
 import { type EmailLoginInput, emailLoginSchema, type EmailLoginValues } from './email-auth-schema';
 
+export interface UseEmailLoginFormOptions {
+  /** 미리 채울 이메일(가입 직후 로그인하게 보낸 경우 등) */
+  initialEmail?: string;
+}
+
 /** 이메일·비밀번호 로그인 폼. 성공하면 세션이 생겨 라우트 가드가 다음 화면으로 보낸다. */
-export function useEmailLoginForm() {
+export function useEmailLoginForm({ initialEmail = '' }: UseEmailLoginFormOptions = {}) {
   const form = useForm<EmailLoginInput, unknown, EmailLoginValues>({
     resolver: zodResolver(emailLoginSchema),
-    defaultValues: { email: '', password: '' },
+    defaultValues: { email: initialEmail, password: '' },
     mode: 'onSubmit',
   });
   const [submitError, setSubmitError] = useState<string | null>(null);

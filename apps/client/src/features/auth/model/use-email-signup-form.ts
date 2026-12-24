@@ -3,7 +3,7 @@ import { EMAIL_VERIFICATION_CODE_LENGTH } from '@taekbae/types';
 import { useRef, useState } from 'react';
 import { type DefaultValues, useForm } from 'react-hook-form';
 
-import { signUpWithEmail } from './auth';
+import { SignUpCompletedError, signUpWithEmail } from './auth';
 import { toAuthErrorMessage } from './auth-error-message';
 import {
   type EmailSignUpInput,
@@ -30,11 +30,16 @@ const DEFAULT_VALUES: DefaultValues<EmailSignUpInput> = {
   passwordConfirm: '',
 };
 
+export interface UseEmailSignUpFormOptions {
+  /** 서버에는 가입됐지만 로그인 상태를 만들지 못했을 때. 화면은 이 이메일로 로그인하게 안내한다. */
+  onSignedUpWithoutLogin?: (email: string) => void;
+}
+
 /**
  * 이메일 회원가입 폼. 인증번호를 받아 확인한 이메일로만 가입할 수 있다.
  * 가입에 성공하면 바로 로그인되어 라우트 가드가 다음 화면(약관 동의)으로 보낸다.
  */
-export function useEmailSignUpForm() {
+export function useEmailSignUpForm({ onSignedUpWithoutLogin }: UseEmailSignUpFormOptions = {}) {
   const form = useForm<EmailSignUpInput, unknown, EmailSignUpValues>({
     resolver: zodResolver(emailSignUpSchema),
     defaultValues: DEFAULT_VALUES,
@@ -133,6 +138,10 @@ export function useEmailSignUpForm() {
             verificationToken: verification.signUpToken,
           });
         } catch (error) {
+          if (error instanceof SignUpCompletedError && onSignedUpWithoutLogin) {
+            onSignedUpWithoutLogin(values.email);
+            return;
+          }
           setSubmitError(toAuthErrorMessage(error));
         }
       })();

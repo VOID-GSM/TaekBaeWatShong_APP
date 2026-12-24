@@ -8,6 +8,7 @@ export {
   readAppAccessToken,
   refreshAppAccessToken,
   setLogoutCleanup,
+  SignUpCompletedError,
   signUpWithEmail,
   withdraw,
 } from './model/auth';
