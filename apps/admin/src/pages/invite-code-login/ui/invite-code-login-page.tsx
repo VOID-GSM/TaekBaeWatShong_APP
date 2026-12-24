@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -85,6 +85,29 @@ export function InviteCodeLoginPage() {
               disabled={isLoading || !input.isComplete}
               pendingProvider={pendingProvider}
               error={error}
+              footer={
+                // 소셜 계정 대신 이메일·비밀번호로 등록한다. 입력한 코드를 그대로 넘긴다.
+                <Pressable
+                  accessibilityRole="link"
+                  accessibilityState={{ disabled: isLoading }}
+                  disabled={isLoading}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/email-signup',
+                      params: { inviteCode: input.normalizedCode },
+                    })
+                  }
+                  style={({ pressed }) => [
+                    styles.link,
+                    pressed && styles.pressed,
+                    isLoading && styles.disabled,
+                  ]}
+                >
+                  <Typography variant="bodyMStrong" color="textBrand">
+                    이메일로 등록하기
+                  </Typography>
+                </Pressable>
+              }
             />
           </View>
         </ScrollView>
@@ -93,7 +116,7 @@ export function InviteCodeLoginPage() {
   );
 }
 
-const useStyles = makeStyles(({ colors, spacing }) => ({
+const useStyles = makeStyles(({ colors, opacity, size, spacing }) => ({
   screen: { flex: 1, backgroundColor: colors.bgApp },
   flex: { flex: 1 },
   content: {
@@ -105,4 +128,12 @@ const useStyles = makeStyles(({ colors, spacing }) => ({
   },
   intro: { gap: spacing.sm },
   actions: { paddingTop: spacing.sm },
+  link: {
+    alignSelf: 'center',
+    justifyContent: 'center',
+    minHeight: size.touchTarget,
+    paddingHorizontal: spacing.md,
+  },
+  pressed: { opacity: opacity.pressed },
+  disabled: { opacity: opacity.disabled },
 }));

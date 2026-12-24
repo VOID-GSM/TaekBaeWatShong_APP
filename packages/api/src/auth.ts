@@ -1,4 +1,5 @@
 import {
+  type AdminEmailSignUpRequest,
   type EmailLoginRequest,
   type EmailSignUpRequest,
   type EmailVerificationConfirmResponse,
@@ -237,6 +238,53 @@ export async function loginWithEmailPassword(
       400: '올바른 이메일 형식이 아닙니다.',
       401: '이메일 또는 비밀번호가 올바르지 않습니다. DataGSM으로 가입했다면 DataGSM으로 로그인해 주세요.',
       default: `로그인에 실패했습니다. (HTTP ${response.status})`,
+    });
+  }
+
+  return parseTokenResponse(response);
+}
+
+/**
+ * `POST /auth/email/admin/login` — 관리자 앱 이메일 로그인. 이미 관리자인 이메일 가입 계정만 로그인된다.
+ * 초대 코드는 받지 않는다 — 처음 등록은 `signUpAdminWithEmail` 로 한다.
+ */
+export async function loginAdminWithEmailPassword(
+  baseUrl: string,
+  request: EmailLoginRequest,
+): Promise<TokenResponse> {
+  const response = await postJson(baseUrl, '/auth/email/admin/login', request);
+
+  if (!response.ok) {
+    // 서버가 사유 문구를 보내지 않는다. 소셜 가입 계정도 같은 401 이다.
+    throw await toAuthError(response, {
+      400: '올바른 이메일 형식이 아닙니다.',
+      401: '이메일 또는 비밀번호가 올바르지 않습니다. 소셜 계정으로 가입했다면 그 방법으로 로그인해 주세요.',
+      403: '관리자 계정이 아닙니다.',
+      default: `로그인에 실패했습니다. (HTTP ${response.status})`,
+    });
+  }
+
+  return parseTokenResponse(response);
+}
+
+/**
+ * `POST /auth/email/admin/signup` — 초대 코드로 이메일 관리자 계정을 만들거나, 이미 이메일로 가입한 계정을 관리자로 올린다.
+ * 이미 관리자인 계정은 비밀번호만 맞으면 토큰을 받는다(초대 코드는 쓰이지 않는다).
+ */
+export async function signUpAdminWithEmail(
+  baseUrl: string,
+  request: AdminEmailSignUpRequest,
+): Promise<TokenResponse> {
+  const response = await postJson(baseUrl, '/auth/email/admin/signup', request);
+
+  if (!response.ok) {
+    // 초대 코드 오류(400)만 서버가 `message` 를 보낸다. 나머지는 상태 코드로 사유를 고른다.
+    throw await toAuthError(response, {
+      400: '입력한 내용을 다시 확인해 주세요.',
+      401: '이미 이메일로 가입한 계정입니다. 그 계정의 비밀번호를 입력해 주세요.',
+      403: '초대 코드를 입력해 주세요.',
+      409: '소셜 계정으로 가입한 이메일입니다. 초대 코드 화면에서 그 소셜 로그인으로 등록해 주세요.',
+      default: `관리자 등록에 실패했습니다. (HTTP ${response.status})`,
     });
   }
 

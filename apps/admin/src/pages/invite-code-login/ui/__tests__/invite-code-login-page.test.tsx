@@ -16,13 +16,18 @@ jest.mock('@/features/auth/model/auth', () => ({
 }));
 
 jest.mock('expo-router', () => {
-  const router = { back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) };
+  const router = {
+    back: jest.fn(),
+    push: jest.fn(),
+    replace: jest.fn(),
+    canGoBack: jest.fn(() => true),
+  };
   const navigation = { setOptions: jest.fn() };
   return { router, navigation, useRouter: () => router, useNavigation: () => navigation };
 });
 
 const { router, navigation } = jest.requireMock<{
-  router: { back: jest.Mock; replace: jest.Mock; canGoBack: jest.Mock };
+  router: { back: jest.Mock; push: jest.Mock; replace: jest.Mock; canGoBack: jest.Mock };
   navigation: { setOptions: jest.Mock };
 }>('expo-router');
 
@@ -181,5 +186,17 @@ describe('InviteCodeLoginPage', () => {
     router.canGoBack.mockReturnValue(false);
     await fireEvent.press(screen.getByRole('button', { name: '뒤로가기' }));
     expect(router.replace).toHaveBeenCalledWith('/login');
+  });
+
+  it('"이메일로 등록하기"를 누르면 입력한 코드를 넘겨 이메일 등록 화면으로 간다', async () => {
+    await render(<InviteCodeLoginPage />);
+
+    await fireEvent.changeText(codeInput(), 'k7q2-m9xa');
+    await fireEvent.press(screen.getByRole('link', { name: '이메일로 등록하기' }));
+
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/email-signup',
+      params: { inviteCode: 'K7Q2M9XA' },
+    });
   });
 });

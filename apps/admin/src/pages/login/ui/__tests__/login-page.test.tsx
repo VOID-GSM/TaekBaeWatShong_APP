@@ -110,4 +110,12 @@ describe('LoginPage', () => {
 
     expect(router.push).toHaveBeenCalledWith('/invite-code-login');
   });
+
+  it('"이메일로 로그인"을 누르면 이메일 로그인 화면으로 이동한다', async () => {
+    await render(<LoginPage />);
+
+    await fireEvent.press(screen.getByRole('button', { name: '이메일로 로그인' }));
+
+    expect(router.push).toHaveBeenCalledWith('/email-login');
+  });
 });

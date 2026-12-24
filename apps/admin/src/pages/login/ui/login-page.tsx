@@ -4,7 +4,7 @@ import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { OAuthLoginButtons, useAdminLogin } from '@/features/auth';
-import { BrandSurface, makeStyles, Mascot, motion, size, Typography } from '@/shared/ui';
+import { BrandSurface, Button, makeStyles, Mascot, motion, size, Typography } from '@/shared/ui';
 
 export function LoginPage() {
   const styles = useStyles();
@@ -35,22 +35,33 @@ export function LoginPage() {
             pendingProvider={pendingProvider}
             error={error}
             footer={
-              // 관리자로 처음 등록하는 사람은 초대 코드가 있어야 한다.
-              <Pressable
-                accessibilityRole="link"
-                accessibilityState={{ disabled: isLoading }}
-                disabled={isLoading}
-                onPress={() => router.push('/invite-code-login')}
-                style={({ pressed }) => [
-                  styles.inviteLink,
-                  pressed && styles.pressed,
-                  isLoading && styles.disabled,
-                ]}
-              >
-                <Typography variant="bodyMStrong" color="textBrand">
-                  초대 코드로 처음 등록하기
-                </Typography>
-              </Pressable>
+              <>
+                {/* 소셜 계정 없이 이메일로 가입한 관리자. */}
+                <Button
+                  label="이메일로 로그인"
+                  variant="outline"
+                  labelVariant="buttonL"
+                  disabled={isLoading}
+                  onPress={() => router.push('/email-login')}
+                  style={styles.emailButton}
+                />
+                {/* 관리자로 처음 등록하는 사람은 초대 코드가 있어야 한다. */}
+                <Pressable
+                  accessibilityRole="link"
+                  accessibilityState={{ disabled: isLoading }}
+                  disabled={isLoading}
+                  onPress={() => router.push('/invite-code-login')}
+                  style={({ pressed }) => [
+                    styles.inviteLink,
+                    pressed && styles.pressed,
+                    isLoading && styles.disabled,
+                  ]}
+                >
+                  <Typography variant="bodyMStrong" color="textBrand">
+                    초대 코드로 처음 등록하기
+                  </Typography>
+                </Pressable>
+              </>
             }
           />
         </Animated.View>
@@ -69,6 +80,7 @@ const useStyles = makeStyles(({ opacity, size, spacing }) => ({
     paddingHorizontal: spacing['2xl'],
   },
   titles: { alignItems: 'center', gap: spacing.sm },
+  emailButton: { height: size.buttonL },
   mascot: { alignItems: 'center', gap: spacing.sm },
   inviteLink: {
     alignSelf: 'center',
