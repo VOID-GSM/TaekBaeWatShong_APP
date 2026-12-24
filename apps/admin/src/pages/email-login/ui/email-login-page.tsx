@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'rea
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AdminEmailLoginForm, useAdminEmailLoginForm } from '@/features/auth';
+import { useBlockLeave } from '@/shared/hooks';
 import { Button, makeStyles, TopBar, Typography } from '@/shared/ui';
 
 /**
@@ -14,7 +15,11 @@ export function EmailLoginPage() {
   const router = useRouter();
   const form = useAdminEmailLoginForm();
 
+  // 로그인 중에는 화면을 벗어나지 못하게 한다 — 로그인 화면으로 돌아가 다른 로그인을 겹쳐 시작하지 않게.
+  useBlockLeave(form.isSubmitting);
+
   const handleBack = () => {
+    if (form.isSubmitting) return;
     if (router.canGoBack()) {
       router.back();
     } else {

@@ -40,7 +40,7 @@ function RootNavigator() {
         <Stack.Screen name="login" options={{ headerShown: false }} />
         {/* 초대 코드로 처음 관리자 등록. 로그인 중에는 화면이 직접 스와이프 뒤로가기를 막는다. */}
         <Stack.Screen name="invite-code-login" options={{ headerShown: false }} />
-        {/* 이메일 로그인과 초대 코드 이메일 등록. 등록 중에는 화면이 직접 스와이프 뒤로가기를 막는다. */}
+        {/* 이메일 로그인과 초대 코드 이메일 등록. 로그인·등록 중에는 화면이 직접 스와이프 뒤로가기를 막는다. */}
         <Stack.Screen name="email-login" options={{ headerShown: false }} />
         <Stack.Screen name="email-signup" options={{ headerShown: false }} />
       </Stack.Protected>

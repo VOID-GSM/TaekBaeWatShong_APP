@@ -13,10 +13,14 @@ jest.mock('@/features/auth/model/auth', () => ({
 
 jest.mock('expo-router', () => {
   const router = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn() };
-  return { useRouter: () => router, router };
+  const navigation = { setOptions: jest.fn() };
+  return { useRouter: () => router, useNavigation: () => navigation, router, navigation };
 });
 
-const { router } = jest.requireMock<{ router: { push: jest.Mock } }>('expo-router');
+const { router, navigation } = jest.requireMock<{
+  router: { push: jest.Mock; back: jest.Mock; canGoBack: jest.Mock };
+  navigation: { setOptions: jest.Mock };
+}>('expo-router');
 
 jest.setTimeout(10_000);
 
@@ -30,6 +34,9 @@ describe('EmailLoginPage', () => {
   beforeEach(() => {
     jest.mocked(loginAdminWithEmail).mockReset();
     router.push.mockClear();
+    router.back.mockClear();
+    router.canGoBack.mockReturnValue(true);
+    navigation.setOptions.mockClear();
   });
 
   it('이메일·비밀번호로 로그인한다', async () => {
@@ -64,6 +71,17 @@ describe('EmailLoginPage', () => {
         "관리자로 등록되지 않은 계정이에요. 처음이라면 '초대 코드로 이메일 등록하기'를 눌러 주세요.",
       ),
     ).toBeOnTheScreen();
+  });
+
+  it('로그인 중에는 화면을 벗어나지 못한다', async () => {
+    jest.mocked(loginAdminWithEmail).mockReturnValue(new Promise(() => {}));
+    await render(<EmailLoginPage />);
+
+    await fillAndSubmit('staff@gsm.hs.kr', 'password1234');
+    await fireEvent.press(screen.getByRole('button', { name: '뒤로가기' }));
+
+    expect(navigation.setOptions).toHaveBeenLastCalledWith({ gestureEnabled: false });
+    expect(router.back).not.toHaveBeenCalled();
   });
 
   it('초대 코드 이메일 등록 화면으로 간다', async () => {

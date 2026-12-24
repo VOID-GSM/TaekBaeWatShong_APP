@@ -1,7 +1,9 @@
 import { AuthError } from '@taekbae/api';
 import * as SecureStore from 'expo-secure-store';
 
+import { requestOAuthCode } from '../../api/oauth-login';
 import {
+  loginAdmin,
   loginAdminWithEmail,
   logoutAdmin,
   readAdminAccessToken,
@@ -23,6 +25,7 @@ jest.mock('expo-secure-store', () => ({
 
 jest.mock('expo-linking', () => ({ parse: jest.fn() }));
 jest.mock('expo-web-browser', () => ({ openAuthSessionAsync: jest.fn() }));
+jest.mock('../../api/oauth-login', () => ({ requestOAuthCode: jest.fn() }));
 
 const API = 'https://api.example.test';
 const staff = {
@@ -100,6 +103,56 @@ describe('관리자 이메일 로그인·등록', () => {
     expect(error).toBeInstanceOf(AuthError);
     expect((error as AuthError).message).toBe('관리자 계정이 아닙니다.');
     expect(useAdminAuthStore.getState()).toMatchObject({ status: 'unauthenticated', error: null });
+  });
+
+  it('로그인하는 동안 스토어를 loading 으로 두고 남아 있던 오류를 지운다', async () => {
+    useAdminAuthStore.setState({ error: '이전 소셜 로그인 오류' });
+    let respond: (response: Response) => void = () => {};
+    fetchMock.mockReturnValueOnce(
+      new Promise<Response>((resolve) => {
+        respond = resolve;
+      }),
+    );
+
+    const pending = loginAdminWithEmail(staff.email, 'password1234').catch((e: unknown) => e);
+
+    expect(useAdminAuthStore.getState()).toMatchObject({ status: 'loading', error: null });
+    respond(jsonResponse({}, 401));
+    await expect(pending).resolves.toBeInstanceOf(AuthError);
+    expect(useAdminAuthStore.getState()).toMatchObject({
+      status: 'unauthenticated',
+      user: null,
+      error: null,
+    });
+  });
+
+  it('이메일 로그인 중에는 소셜 로그인을 시작하지 않는다', async () => {
+    fetchMock.mockReturnValueOnce(new Promise<Response>(() => {}));
+    void loginAdminWithEmail(staff.email, 'password1234');
+
+    await expect(loginAdmin('google')).resolves.toBe(false);
+
+    expect(requestOAuthCode).not.toHaveBeenCalled();
+    expect(useAdminAuthStore.getState().status).toBe('loading');
+  });
+
+  it('다른 로그인이 진행 중이면 이메일 로그인·등록을 요청하지 않는다', async () => {
+    useAdminAuthStore.setState({ status: 'loading' });
+
+    await expect(loginAdminWithEmail(staff.email, 'password1234')).rejects.toThrow(
+      '다른 로그인이 진행 중이에요. 잠시 후 다시 시도해 주세요.',
+    );
+    await expect(
+      registerAdminWithEmail({
+        inviteCode: 'K7Q2M9XA',
+        name: '김선생',
+        email: staff.email,
+        password: 'password1234',
+      }),
+    ).rejects.toBeInstanceOf(AuthError);
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(useAdminAuthStore.getState().status).toBe('loading');
   });
 
   it('학생생활안전부가 아닌 관리자는 막고 받은 refresh token 을 폐기한다', async () => {
