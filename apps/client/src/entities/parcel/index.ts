@@ -9,7 +9,11 @@ export {
   type ParcelStatus,
   type ParcelSummary,
 } from './model/parcel';
-export { useDelegatedParcels, type UseDelegatedParcelsResult } from './model/use-delegated-parcels';
+export {
+  useDelegatedParcels,
+  type UseDelegatedParcelsOptions,
+  type UseDelegatedParcelsResult,
+} from './model/use-delegated-parcels';
 export { useMyParcel, type UseMyParcelResult } from './model/use-my-parcel';
 export { useMyParcels, type UseMyParcelsResult } from './model/use-my-parcels';
 export { useOverdueRanking, type UseOverdueRankingResult } from './model/use-overdue-ranking';
