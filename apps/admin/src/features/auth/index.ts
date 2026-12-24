@@ -5,6 +5,7 @@ export {
   loginAdmin,
   logoutAdmin,
   readAdminAccessToken,
+  refreshAdminAccessToken,
   STAFF_ONLY_LOGIN_MESSAGE,
   withdrawAdmin,
 } from './model/auth';
