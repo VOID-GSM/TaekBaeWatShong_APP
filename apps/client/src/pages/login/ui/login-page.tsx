@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 import Animated, {
@@ -33,6 +34,8 @@ export function LoginPage() {
   const status = useAuthStore((state) => state.status);
   const error = useAuthStore((state) => state.error);
   const reduceMotion = useReducedMotion();
+  const router = useRouter();
+  const isLoading = status === 'loading';
 
   const float = useSharedValue(0);
   useEffect(() => {
@@ -87,8 +90,22 @@ export function LoginPage() {
             label="DataGSM으로 시작하기"
             variant="dark"
             leftIcon={<DataGsmIcon />}
-            loading={status === 'loading'}
+            loading={isLoading}
             onPress={handleLogin}
+          />
+          {/* Expo Go 등 DataGSM 로그인 콜백을 받을 수 없는 환경에서도 쓸 수 있는 로그인 방법 */}
+          <Button
+            label="이메일로 로그인"
+            variant="outline"
+            disabled={isLoading}
+            onPress={() => router.push('/email-login')}
+          />
+          <Button
+            label="이메일로 회원가입"
+            variant="neutral"
+            size="m"
+            disabled={isLoading}
+            onPress={() => router.push('/email-signup')}
           />
         </Animated.View>
       </SafeAreaView>

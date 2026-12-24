@@ -69,6 +69,8 @@ function RootNavigator() {
       </Stack.Protected>
       <Stack.Protected guard={!isSignedIn}>
         <Stack.Screen name="login" options={{ headerShown: false }} />
+        <Stack.Screen name="email-login" options={{ headerShown: false }} />
+        <Stack.Screen name="email-signup" options={{ headerShown: false }} />
       </Stack.Protected>
     </Stack>
   );

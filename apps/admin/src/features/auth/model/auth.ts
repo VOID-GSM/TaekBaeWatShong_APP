@@ -39,7 +39,7 @@ export const STAFF_ONLY_LOGIN_MESSAGE = '학생생활안전부 관리자 계정�
 
 const LOGOUT_ERROR_MESSAGE = '로그아웃 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.';
 
-// 백엔드에 토큰 갱신 API 가 없어, 만료 시각에 로그아웃해 가드가 로그인 화면으로 보내게 한다.
+// 관리자 앱은 아직 refresh token 재발급을 쓰지 않아, 만료 시각에 로그아웃해 가드가 로그인 화면으로 보내게 한다.
 // 저장소를 다시 읽지 않고 메모리의 만료 시각만 보므로 로그아웃과 경합하지 않는다.
 const sessionExpiry = createExpiryTimer(() => void logoutAdmin().catch(() => {}));
 
