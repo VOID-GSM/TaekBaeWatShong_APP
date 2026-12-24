@@ -43,10 +43,22 @@ const LOGOUT_ERROR_MESSAGE = '로그아웃 중 문제가 발생했습니다. 잠
 
 /** 액세스 토큰이 이만큼 남으면 미리 재발급한다. 요청 도중 만료되지 않게. */
 export const REFRESH_MARGIN_MS = 60_000;
-/** 네트워크 오류로 재발급하지 못했을 때 다시 시도하기까지의 시간 */
-const REFRESH_RETRY_MS = 30_000;
+/**
+ * 네트워크 오류로 재발급하지 못했을 때 다시 시도하기까지의 간격. 서버는 회전된 refresh token 을 30초 안에 다시 낼 때만
+ * 받아 준다 — 서버는 회전했는데 응답만 잃은 경우 첫 재시도가 그 안에 끝나도록(요청 제한 10초 + 5초) 짧게 시작해 늘린다.
+ */
+const REFRESH_RETRY_DELAYS_MS = [5_000, 15_000, 30_000, 60_000] as const;
 /** 재발급 예약의 최소 간격. 수명이 아주 짧은 토큰을 받아도 재발급을 쉬지 않고 되풀이하지 않게. */
 const MIN_REFRESH_DELAY_MS = 5_000;
+/** 연달아 실패한 재발급 횟수. 성공하거나 세션이 바뀌면 0 으로 되돌린다. */
+let refreshFailures = 0;
+
+function nextRefreshRetryDelay(): number {
+  const delay =
+    REFRESH_RETRY_DELAYS_MS[Math.min(refreshFailures, REFRESH_RETRY_DELAYS_MS.length - 1)];
+  refreshFailures += 1;
+  return delay ?? REFRESH_RETRY_DELAYS_MS[0];
+}
 
 // refresh token 이 있으면 만료 직전에 재발급하고, 없으면(예전 세션) 만료 시각에 로그아웃해 가드가 로그인 화면으로 보내게 한다.
 // 저장소를 다시 읽지 않고 메모리의 세션만 보므로 로그아웃과 경합하지 않는다.
@@ -105,6 +117,7 @@ function refreshSession(session: AdminSession): Promise<AdminSession> {
       refreshToken: tokens.refreshToken ?? refreshToken,
     };
     currentSession = next;
+    refreshFailures = 0;
     scheduleExpiry(next);
     try {
       await storeAdminSession(next);
@@ -135,7 +148,7 @@ async function handleSessionExpiry(): Promise<void> {
       await logoutAdmin().catch(() => {});
     } else if (currentSession === session) {
       // 오프라인 등 일시적인 실패. 세션은 두고 잠시 뒤 다시 시도한다. 그사이 요청은 readAdminAccessToken 이 재발급을 시도한다.
-      sessionExpiry.schedule(Date.now() + REFRESH_RETRY_MS);
+      sessionExpiry.schedule(Date.now() + nextRefreshRetryDelay());
     }
   }
 }
@@ -250,6 +263,7 @@ async function restoreSession(): Promise<AdminSession | null> {
     }
 
     currentSession = session;
+    refreshFailures = 0;
     scheduleExpiry(session);
     return startRestoredSession(session);
   } catch {
@@ -272,7 +286,7 @@ async function restoreExpiredSession(session: AdminSession): Promise<AdminSessio
     return startRestoredSession(await refreshSession(session));
   } catch (error) {
     if (!isRefreshRejected(error)) {
-      sessionExpiry.schedule(Date.now() + REFRESH_RETRY_MS);
+      sessionExpiry.schedule(Date.now() + nextRefreshRetryDelay());
       return startRestoredSession(session);
     }
     try {
@@ -308,6 +322,7 @@ export async function loginAdmin(
 
     const session = await createSession(code);
     useAdminAuthStore.getState().setUser(session.user);
+    refreshFailures = 0;
     scheduleExpiry(session);
     return true;
   } catch (error) {

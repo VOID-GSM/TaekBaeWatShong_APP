@@ -164,6 +164,27 @@ describe('관리자 refresh token 재발급', () => {
     await expect(readAdminAccessToken()).resolves.toBe(fresh);
   });
 
+  it('타이머 재발급이 네트워크 오류로 실패하면 5초 뒤 다시 시도하고 간격을 늘린다', async () => {
+    jest.useFakeTimers({ now: Date.now() });
+    await login(createJwt(Date.now()));
+    fetchMock.mockRejectedValue(new TypeError('Network request failed'));
+
+    await jest.advanceTimersByTimeAsync(HOUR_MS - 60_000);
+    expect(callsTo('/auth/refresh')).toHaveLength(1);
+
+    await jest.advanceTimersByTimeAsync(4_999);
+    expect(callsTo('/auth/refresh')).toHaveLength(1);
+    await jest.advanceTimersByTimeAsync(1);
+    expect(callsTo('/auth/refresh')).toHaveLength(2);
+
+    // 두 번째 실패 뒤에는 15초를 기다린다.
+    await jest.advanceTimersByTimeAsync(14_999);
+    expect(callsTo('/auth/refresh')).toHaveLength(2);
+    await jest.advanceTimersByTimeAsync(1);
+    expect(callsTo('/auth/refresh')).toHaveLength(3);
+    expect(useAdminAuthStore.getState().status).toBe('authenticated');
+  });
+
   it('refresh token 이 없는 예전 세션은 만료되면 그대로 로그아웃한다', async () => {
     jest.useFakeTimers({ now: Date.now() });
     await login(createJwt(Date.now()), null);
