@@ -24,6 +24,8 @@ import {
   unregisterPushToken,
 } from '@/features/push-notification';
 
+import { ChatRealtimeConnector } from './chat-realtime-connector';
+
 let isApiConfigured = false;
 
 /**
@@ -125,7 +127,10 @@ export function AppProviders({ children }: PropsWithChildren) {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+        <QueryClientProvider client={queryClient}>
+          <ChatRealtimeConnector />
+          {children}
+        </QueryClientProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

@@ -34,10 +34,11 @@ import {
 import { chatKeys } from './chat.keys';
 
 /**
- * 서버의 STOMP 웹소켓(`/user/queue`) 연동 전까지 화면이 열려 있는 동안 주기적으로 다시 받는다(ms).
- * 웹소켓 연동은 후속 작업으로 남겨 둔다.
+ * 화면이 열려 있는 동안 주기적으로 다시 받는 간격(ms). 실시간 연결이 끊겨 있으면 `rooms`·`messages` 로 자주 받는다.
+ * 연결돼 있으면 새 메시지·읽음은 이벤트로 받지만, 이벤트가 없는 변경(관리자가 메시지 숨김 등)과 놓친 이벤트를 위해
+ * `connected` 간격으로 느리게 계속 받는다 — `useChatRealtimeConnected()` 로 고른다.
  */
-export const CHAT_POLL_INTERVAL = { rooms: 10_000, messages: 5_000 } as const;
+export const CHAT_POLL_INTERVAL = { rooms: 10_000, messages: 5_000, connected: 60_000 } as const;
 
 /** 한 번에 받는 메시지 수(서버 최대값). 더 오래된 메시지 불러오기는 아직 없다. */
 const MESSAGE_PAGE_SIZE = 100;
@@ -94,6 +95,7 @@ export function useSendChatMessageMutation(): UseMutationResult<
     mutationFn: ({ roomId, content }) => sendChatMessage(roomId, content),
     // 보낸 메시지는 응답으로 바로 목록 맨 앞(최신)에 넣고, 재조회는 기다리지 않는다 — 기다리면 재조회가
     // 끝날(실패 시 재시도까지) 때까지 입력이 막힌다. 진행 중인 폴링이 덮어쓰지 않게 먼저 취소한다.
+    // 실시간 이벤트로 같은 메시지가 와도 id 로 합쳐진다.
     onSuccess: async (message, { roomId }) => {
       const messagesKey = chatQueries.messages(roomId).queryKey;
       await queryClient.cancelQueries({ queryKey: messagesKey, exact: true });

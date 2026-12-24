@@ -129,6 +129,32 @@ describe('useChatList', () => {
     await unmount();
   });
 
+  it('다시 받지 않아도 상대 시각을 1분마다 갱신한다', async () => {
+    // 실시간 연결 중에는 재조회가 드물어, 데이터 시각만 쓰면 '방금 전' 이 그대로 남는다.
+    jest.useFakeTimers({ now: new Date('2026-07-06T15:31:30') });
+    try {
+      // 처음만 받고 이후 재조회는 실패시켜, 데이터 시각이 그대로인 상태를 만든다.
+      let served = 0;
+      serve({
+        'GET /chat/rooms': () =>
+          served++ === 0
+            ? { data: { totalUnreadCount: 0, rooms: [room()] } }
+            : { status: 500, data: {} },
+      });
+      const { result, unmount } = await setup();
+      await waitFor(() => expect(result.current.rooms[0]?.lastMessageAt).toBe('방금 전'));
+
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(5 * 60_000);
+      });
+
+      expect(result.current.rooms[0]?.lastMessageAt).toBe('5분 전');
+      await unmount();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('학생생활안전부와의 방이 없으면 관리자를 찾아 방을 만든다', async () => {
     serve({
       'GET /chat/rooms': () => ({ data: { totalUnreadCount: 0, rooms: [] } }),
