@@ -22,6 +22,10 @@ export interface Parcel {
   timeLabel?: string;
   /** 수령 완료 시각. 예: '07.06 12:00' */
   claimedAt?: string;
+  /** 택배 주인 이름. 부탁받은 택배에서 누구 것인지 보여 준다. */
+  ownerName?: string;
+  /** 지정한 대리 수령인 이름 */
+  delegateName?: string;
 }
 
 /** 홈 '내 택배' 목록 필터. 최신순은 전체, 나머지는 카드 상태 배지와 같은 이름이다. */

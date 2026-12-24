@@ -9,6 +9,11 @@ export {
   type ParcelStatus,
   type ParcelSummary,
 } from './model/parcel';
+export {
+  useDelegatedParcels,
+  type UseDelegatedParcelsOptions,
+  type UseDelegatedParcelsResult,
+} from './model/use-delegated-parcels';
 export { useMyParcel, type UseMyParcelResult } from './model/use-my-parcel';
 export { useMyParcels, type UseMyParcelsResult } from './model/use-my-parcels';
 export { useOverdueRanking, type UseOverdueRankingResult } from './model/use-overdue-ranking';
@@ -19,6 +24,7 @@ export {
   type UseRecentlyClaimedParcelsResult,
 } from './model/use-recently-claimed-parcels';
 export { ClaimedParcelRow, type ClaimedParcelRowProps } from './ui/claimed-parcel-row';
+export { DelegatedParcelCard, type DelegatedParcelCardProps } from './ui/delegated-parcel-card';
 export { DeliveryStepper } from './ui/delivery-stepper';
 export { OverdueRankRow } from './ui/overdue-rank-row';
 export { ParcelCard, type ParcelCardProps } from './ui/parcel-card';

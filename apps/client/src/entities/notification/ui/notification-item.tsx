@@ -36,6 +36,7 @@ const kindVisuals: Record<NotificationKind, { icon: IconName; tone: KindTone }> 
   arrived: { icon: 'bell', tone: 'brand' },
   claimed: { icon: 'check', tone: 'success' },
   unclaimedReminder: { icon: 'info', tone: 'warning' },
+  delegated: { icon: 'package', tone: 'brand' },
   unknown: { icon: 'bell', tone: 'neutral' },
 };
 

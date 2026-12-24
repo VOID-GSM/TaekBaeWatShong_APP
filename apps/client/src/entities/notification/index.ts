@@ -1,5 +1,6 @@
 export {
   formatNotificationTime,
+  getNotificationHref,
   getNotificationKind,
   type NotificationKind,
 } from './model/notification';

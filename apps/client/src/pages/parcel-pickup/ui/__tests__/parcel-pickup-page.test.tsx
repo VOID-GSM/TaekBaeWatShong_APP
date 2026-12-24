@@ -4,7 +4,7 @@ import { ApiError, parcelKeys } from '@taekbae/api';
 import type { MyParcelListParams, Parcel, ParcelClaimQr } from '@taekbae/types';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import type { useEffect as ReactUseEffect } from 'react';
+import type * as React from 'react';
 
 import { useAuthStore } from '@/features/auth';
 
@@ -12,6 +12,8 @@ import { ParcelPickupPage } from '../parcel-pickup-page';
 
 /** `GET /parcel/me` 대신 불리는 요청 */
 const mockFetchMine = jest.fn<Promise<Parcel[]>, [MyParcelListParams]>();
+/** `GET /parcel/delegated` 대신 불리는 요청 */
+const mockFetchDelegated = jest.fn<Promise<Parcel[]>, []>();
 /** `POST /parcel/claim-qr` 대신 불리는 요청 */
 const mockIssueQr = jest.fn<Promise<ParcelClaimQr>, []>();
 
@@ -25,19 +27,34 @@ jest.mock('@taekbae/api', () => {
         queryKey: actual.parcelKeys.mine(params),
         queryFn: () => mockFetchMine(params),
       }),
+      delegated: () => ({
+        queryKey: actual.parcelKeys.delegated(),
+        queryFn: () => mockFetchDelegated(),
+      }),
       // 만료·재발급 간격 같은 옵션은 실제 값을 쓰고 요청만 바꾼다.
       claimQr: () => ({ ...actual.parcelQueries.claimQr(), queryFn: () => mockIssueQr() }),
     },
   };
 });
 
-// 화면 포커스는 내비게이터 없이 렌더하므로 마운트 시 한 번 들어온 것으로 본다.
+// 내비게이터 없이 렌더하므로 마운트하면 화면에 들어온 것으로 보고, 다른 탭으로 가는 것은 setFocused 로 흉내 낸다.
+const mockFocus: { set?: (focused: boolean) => void } = {};
 jest.mock('expo-router', () => {
-  const { useEffect } = jest.requireActual<{ useEffect: typeof ReactUseEffect }>('react');
-  return { useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]) };
+  const { useEffect, useState } = jest.requireActual<typeof React>('react');
+  return {
+    useFocusEffect: (effect: () => void | (() => void)) => {
+      const [focused, setFocused] = useState(true);
+      useEffect(() => {
+        mockFocus.set = setFocused;
+      }, []);
+      useEffect(() => (focused ? effect() : undefined), [effect, focused]);
+    },
+  };
 });
 
 jest.setTimeout(10_000);
+
+const setFocused = (focused: boolean) => act(async () => mockFocus.set?.(focused));
 
 const pad = (value: number) => String(value).padStart(2, '0');
 /** 기기 로컬 시각을 서버 LocalDateTime 문자열로 */
@@ -73,6 +90,15 @@ function claimedToday(id: number): Parcel {
   };
 }
 
+const delegatedParcel: Parcel = {
+  id: 9,
+  deliveryCompany: 'CJ대한통운',
+  invoiceNumber: '604122378890',
+  alias: '겨울 패딩',
+  ownerName: '홍길동',
+  status: 'ARRIVED',
+};
+
 async function renderPage(claimed: Parcel[] = []) {
   const queryClient = new QueryClient({
     defaultOptions: {
@@ -100,6 +126,8 @@ describe('ParcelPickupPage', () => {
     mockIssueQr.mockResolvedValue(qrA);
     mockFetchMine.mockReset();
     mockFetchMine.mockResolvedValue([]);
+    mockFetchDelegated.mockReset();
+    mockFetchDelegated.mockResolvedValue([]);
     useAuthStore.setState({
       status: 'authenticated',
       user: { id: USER_ID, email: 's@gsm.hs.kr', name: '김학생', role: 'STUDENT' },
@@ -142,6 +170,64 @@ describe('ParcelPickupPage', () => {
 
       expect(await screen.findByText('5567 3388 1101')).toBeOnTheScreen();
       expect(mockIssueQr).toHaveBeenCalledTimes(2);
+    });
+
+    it('부탁받은 택배를 회수해 목록에서 빠지면 새 QR 을 받는다', async () => {
+      mockIssueQr.mockResolvedValueOnce(qrA).mockResolvedValueOnce(qrB);
+      mockFetchDelegated.mockResolvedValue([delegatedParcel]);
+      const queryClient = await renderPage();
+      await screen.findByLabelText(QR_IMAGE);
+      await waitFor(() =>
+        expect(queryClient.getQueryData(parcelKeys.delegated())).toEqual([delegatedParcel]),
+      );
+      // 목록을 처음 받은 것은 회수가 아니다.
+      expect(mockIssueQr).toHaveBeenCalledTimes(1);
+
+      await act(async () => {
+        queryClient.setQueryData(parcelKeys.delegated(), []);
+      });
+
+      await waitFor(() => expect(shownQrUri()).toBe(qrB.qrImageUrl));
+      expect(mockIssueQr).toHaveBeenCalledTimes(2);
+    });
+
+    it('다른 화면을 보는 동안 목록에서 빠졌으면 돌아왔을 때 새 QR 을 받는다', async () => {
+      mockIssueQr.mockResolvedValueOnce(qrA).mockResolvedValue(qrB);
+      mockFetchDelegated.mockResolvedValue([delegatedParcel]);
+      const queryClient = await renderPage();
+      await screen.findByLabelText(QR_IMAGE);
+
+      await setFocused(false);
+      await act(async () => {
+        queryClient.setQueryData(parcelKeys.delegated(), []);
+      });
+      expect(mockIssueQr).toHaveBeenCalledTimes(1);
+      await setFocused(true);
+
+      await waitFor(() => expect(shownQrUri()).toBe(qrB.qrImageUrl));
+    });
+
+    it('화면을 보는 동안 부탁받은 택배 목록을 다시 불러온다', async () => {
+      mockIssueQr.mockResolvedValueOnce(qrA).mockResolvedValue(qrB);
+      mockFetchDelegated.mockResolvedValueOnce([delegatedParcel]).mockResolvedValue([]);
+      await renderPage();
+      await screen.findByLabelText(QR_IMAGE);
+
+      // 폴링 간격 5초를 실제로 기다린다.
+      await waitFor(() => expect(shownQrUri()).toBe(qrB.qrImageUrl), { timeout: 8000 });
+    });
+
+    it('부탁받은 택배를 불러오지 못해도 내 택배를 회수하면 새 QR 을 받는다', async () => {
+      mockIssueQr.mockResolvedValueOnce(qrA).mockResolvedValueOnce(qrB);
+      mockFetchDelegated.mockRejectedValue(new ApiError('서버 오류', 500));
+      const queryClient = await renderPage();
+      await screen.findByLabelText(QR_IMAGE);
+
+      await act(async () => {
+        queryClient.setQueryData(parcelKeys.mine({ status: 'CLAIMED' }), [claimedToday(1)]);
+      });
+
+      await waitFor(() => expect(shownQrUri()).toBe(qrB.qrImageUrl));
     });
 
     it('받지 못하면 서버 사유를 알리고 다시 받을 수 있게 둔다', async () => {

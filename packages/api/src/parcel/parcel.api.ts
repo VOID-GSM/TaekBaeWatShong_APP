@@ -8,6 +8,9 @@ import {
   type ParcelClaimResponse,
   parcelClaimResponseSchema,
   type ParcelCompleteRequest,
+  type ParcelDelegateCandidate,
+  parcelDelegateCandidateListSchema,
+  type ParcelDelegateRequest,
   parcelListResponseSchema,
   type ParcelRegisterRequest,
   parcelSchema,
@@ -51,6 +54,39 @@ export async function claimParcel(request: ParcelClaimRequest): Promise<ParcelCl
 export async function issueParcelClaimQr(): Promise<ParcelClaimQr> {
   const { data } = await api().post('/parcel/claim-qr');
   return parseResponse(parcelClaimQrSchema, data);
+}
+
+/** `GET /parcel/delegated` — 다른 사람이 나를 대리 수령인으로 지정한 택배(수령 전만, 등록 최신순). */
+export async function fetchDelegatedParcels(): Promise<Parcel[]> {
+  const { data } = await api().get('/parcel/delegated');
+  return parseResponse(parcelListResponseSchema, data).parcels;
+}
+
+/** `GET /parcel/delegate/candidates` — 이름 일부나 학번 전체로 대리 수령인을 찾는다. 두 글자 미만이면 400. */
+export async function fetchParcelDelegateCandidates(
+  keyword: string,
+): Promise<ParcelDelegateCandidate[]> {
+  const { data } = await api().get('/parcel/delegate/candidates', { params: { keyword } });
+  return parseResponse(parcelDelegateCandidateListSchema, data).candidates;
+}
+
+/** `PATCH /parcel/{parcelId}/delegate` — 내 택배의 대리 수령인을 지정한다. 이미 있으면 바뀐다. */
+export async function assignParcelDelegate(
+  parcelId: number,
+  request: ParcelDelegateRequest,
+): Promise<Parcel> {
+  const { data } = await api().patch(`/parcel/${parcelId}/delegate`, request);
+  return parseResponse(parcelSchema, data);
+}
+
+/** `DELETE /parcel/{parcelId}/delegate` — 내 택배의 대리 수령인을 해제한다. */
+export async function revokeParcelDelegate(parcelId: number): Promise<void> {
+  await api().delete(`/parcel/${parcelId}/delegate`);
+}
+
+/** `DELETE /parcel/{parcelId}/delegate/me` — 부탁받은 대리 수령을 거절한다. */
+export async function declineParcelDelegate(parcelId: number): Promise<void> {
+  await api().delete(`/parcel/${parcelId}/delegate/me`);
 }
 
 /** `GET /parcel` — 모든 사용자의 택배 (관리자). `status` 를 생략하면 PENDING·ARRIVED 전체 + 3일 이내 CLAIMED. */
