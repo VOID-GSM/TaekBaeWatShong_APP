@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import * as Clipboard from 'expo-clipboard';
 
 import { logoutAdmin, useAdminAuthStore, useWithdrawAccount } from '@/features/auth';
-import { confirmAsync, openMail } from '@/shared/lib';
+import { confirmAsync, openLink, openMail } from '@/shared/lib';
 
 import { SettingsPage } from '../settings-page';
 
@@ -17,6 +17,7 @@ jest.mock('@/features/auth', () => ({
 jest.mock('@/shared/lib', () => ({
   ...jest.requireActual('@/shared/lib'),
   confirmAsync: jest.fn(),
+  openLink: jest.fn(),
   openMail: jest.fn(),
   getAppVersion: () => '1.2.3',
 }));
@@ -41,6 +42,7 @@ describe('SettingsPage', () => {
   beforeEach(() => {
     jest.mocked(logoutAdmin).mockReset().mockResolvedValue(undefined);
     jest.mocked(confirmAsync).mockReset();
+    jest.mocked(openLink).mockReset().mockResolvedValue(true);
     jest.mocked(openMail).mockReset().mockResolvedValue(true);
     jest.mocked(Clipboard.setStringAsync).mockClear();
     withdraw.mockReset().mockResolvedValue(true);
@@ -248,5 +250,27 @@ describe('SettingsPage', () => {
     await render(<SettingsPage />);
 
     expect(screen.getByRole('button', { name: '회원 탈퇴' })).toBeBusy();
+  });
+
+  it('"개인정보 처리방침"을 누르면 처리방침 웹 페이지를 연다', async () => {
+    await render(<SettingsPage />);
+
+    await fireEvent.press(screen.getByRole('link', { name: '개인정보 처리방침' }));
+
+    expect(openLink).toHaveBeenCalledWith(
+      'https://void-gsm.github.io/TaekBaeWatShong_APP/privacy/',
+    );
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('처리방침을 열 수 없으면 주소를 안내한다', async () => {
+    jest.mocked(openLink).mockResolvedValue(false);
+    await render(<SettingsPage />);
+
+    await fireEvent.press(screen.getByRole('link', { name: '개인정보 처리방침' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      '개인정보 처리방침을 열 수 없어요. https://void-gsm.github.io/TaekBaeWatShong_APP/privacy/ 로 접속해 주세요.',
+    );
   });
 });

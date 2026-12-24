@@ -26,12 +26,14 @@ export const parcelSchema = z.object({
   status: z.string(),
   arrivedAt: z.string().nullish(),
   claimedAt: z.string().nullish(),
+  /** 주인이 지정한 대리 수령인 이름. 없으면 null. */
+  delegateName: z.string().nullish(),
   unclaimedDays: z.number().nullish(),
   ...serverElapsedShape,
   createdAt: z.string().nullish(),
 });
 
-/** `GET /parcel/me` 응답. */
+/** `GET /parcel/me`, `GET /parcel/delegated` 응답. */
 export const parcelListResponseSchema = z.object({
   parcels: z.array(parcelSchema),
 });
@@ -99,6 +101,33 @@ export const parcelClaimQrSchema = z.object({
 });
 
 export type ParcelClaimQr = z.infer<typeof parcelClaimQrSchema>;
+
+/**
+ * `GET /parcel/delegate/candidates` 응답 — 대리 수령인으로 지정할 수 있는 사람(이름순, 최대 20명).
+ * 학번은 오지 않고 학년·반만 온다. 선생님이거나 학번이 없으면 null.
+ */
+export const parcelDelegateCandidateListSchema = z.object({
+  candidates: z.array(
+    z.object({
+      id: z.number(),
+      name: z.string(),
+      /** 알려진 값은 `STUDENT`·`TEACHER`. */
+      role: z.string(),
+      grade: z.number().nullish(),
+      classNumber: z.number().nullish(),
+    }),
+  ),
+});
+
+export type ParcelDelegateCandidate = z.infer<
+  typeof parcelDelegateCandidateListSchema
+>['candidates'][number];
+
+/** `PATCH /parcel/{parcelId}/delegate` 요청. */
+export interface ParcelDelegateRequest {
+  /** 대리 수령인의 사용자 id */
+  userId: number;
+}
 
 /** `GET /parcel` (관리자) 쿼리. 생략하면 PENDING·ARRIVED 전체 + 3일 이내 CLAIMED. */
 export type AdminParcelListParams = { status?: ParcelStatus };

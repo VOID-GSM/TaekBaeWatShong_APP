@@ -180,4 +180,27 @@ describe('ParcelRegisterPage', () => {
     expect(screen.getByRole('radio', { name: '한진' })).toBeChecked();
     expect(screen.getByRole('radio', { name: 'CJ대한통운' })).not.toBeChecked();
   });
+
+  it('서버가 인식하는 택배사 7개를 모두 고를 수 있다', async () => {
+    await renderPage();
+
+    for (const name of ['CJ대한통운', '한진', '롯데', '우체국', '로젠', 'GS25편의점', 'CU편의점']) {
+      expect(screen.getByRole('radio', { name })).toBeOnTheScreen();
+    }
+  });
+
+  it('편의점 택배를 고르면 그 이름으로 등록을 요청한다', async () => {
+    registerParcel.mockResolvedValue({ ...parcel, deliveryCompany: 'CU편의점' });
+    await renderPage();
+
+    await fireEvent.changeText(screen.getByLabelText(INVOICE), '6041 2237 8890');
+    await fireEvent.press(screen.getByRole('radio', { name: 'CU편의점' }));
+    await fireEvent.press(screen.getByRole('button', SUBMIT));
+
+    await waitFor(() =>
+      expect(registerParcel).toHaveBeenCalledWith(
+        expect.objectContaining({ invoiceNumber: '604122378890', deliveryCompany: 'CU편의점' }),
+      ),
+    );
+  });
 });

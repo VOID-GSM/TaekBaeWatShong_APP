@@ -1,7 +1,9 @@
 import { useMemo } from 'react';
-import { ActivityIndicator, SectionList, View } from 'react-native';
+import { ActivityIndicator, Pressable, SectionList, View } from 'react-native';
+import { SvgXml } from 'react-native-svg';
 
 import { ChatListItem, type ChatRoomSummary } from '@/entities/chat';
+import { chevronRightXml } from '@/shared/assets/chevron-right';
 import { useBottomScrollInset } from '@/shared/hooks';
 import {
   Badge,
@@ -19,6 +21,10 @@ import { useChatList } from '../model/use-chat-list';
 
 export interface ChatListPageProps {
   onOpenRoom: (roomId: number) => void;
+  /** 채팅 신고 화면으로 간다. 없으면(학생생활안전부가 아닌 계정) 들어가는 줄을 숨긴다. */
+  onOpenReports?: () => void;
+  /** 처리 전 채팅 신고 수. 아직 모르면 undefined. */
+  receivedReportCount?: number;
 }
 
 interface ChatSection {
@@ -28,11 +34,15 @@ interface ChatSection {
 }
 
 /** 관리자 1:1 채팅 목록 (시안 A8). */
-export function ChatListPage({ onOpenRoom }: ChatListPageProps) {
+export function ChatListPage({
+  onOpenRoom,
+  onOpenReports,
+  receivedReportCount = 0,
+}: ChatListPageProps) {
   const styles = useStyles();
   const glass = useGlassHeader();
   const bottomInset = useBottomScrollInset();
-  const { colors } = useTheme();
+  const { colors, size } = useTheme();
   const { requested, active, isPending, error, refetch } = useChatList();
 
   // 빈 섹션은 머리글까지 숨긴다.
@@ -106,16 +116,54 @@ export function ChatListPage({ onOpenRoom }: ChatListPageProps) {
     <GlassScreen
       style={styles.screen}
       glass={glass}
-      header={<TopBar variant="title" title="1:1 채팅" />}
+      header={
+        <View>
+          <TopBar variant="title" title="1:1 채팅" />
+          {/* 목록을 불러오지 못해도 신고는 확인할 수 있게 목록이 아니라 헤더에 둔다. */}
+          {onOpenReports && (
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel={
+                receivedReportCount > 0
+                  ? `채팅 신고, 처리 전 ${receivedReportCount}건`
+                  : '채팅 신고'
+              }
+              onPress={onOpenReports}
+              style={({ pressed }) => [styles.reports, pressed && styles.pressed]}
+            >
+              <Typography variant="bodyMStrong" style={styles.flex}>
+                채팅 신고
+              </Typography>
+              {receivedReportCount > 0 && (
+                <Badge tone="danger" label={`처리 전 ${receivedReportCount}`} />
+              )}
+              <SvgXml
+                xml={chevronRightXml}
+                width={size.iconXs}
+                height={size.iconXs}
+                color={colors.textTertiary}
+              />
+            </Pressable>
+          )}
+        </View>
+      }
     >
       {renderBody()}
     </GlassScreen>
   );
 }
 
-const useStyles = makeStyles(({ colors, spacing }) => ({
+const useStyles = makeStyles(({ colors, opacity, size, spacing }) => ({
   screen: { flex: 1, backgroundColor: colors.bgApp },
   flex: { flex: 1 },
+  reports: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    minHeight: size.touchTarget,
+    paddingHorizontal: spacing.xl,
+  },
+  pressed: { opacity: opacity.pressed },
   content: {
     flexGrow: 1,
     gap: spacing.smPlus,

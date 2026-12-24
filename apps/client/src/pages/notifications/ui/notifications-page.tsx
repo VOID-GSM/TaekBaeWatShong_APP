@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 
 import {
+  getNotificationHref,
   NotificationItem,
   type ParcelNotification,
   useNotificationList,
@@ -30,7 +31,7 @@ import {
 
 /**
  * 택배 상태 알림 목록. 시안이 없어 기존 토큰·컴포넌트로 구성했다 — 디자인 미대조.
- * 알림을 누르면 읽음 처리하고, 사용자용 택배 상세 화면이 없어 홈 목록에서 그 택배를 찾아 보여 준다.
+ * 알림을 누르면 읽음 처리하고 알림에 맞는 화면으로 간다(`getNotificationHref`).
  * 길게 누르면 그 알림을 지운다. 목록 위에 모두 읽음·전체 삭제 버튼을 둔다.
  */
 export function NotificationsPage() {
@@ -64,7 +65,7 @@ export function NotificationsPage() {
   const onPressItem = useCallback(
     (notification: ParcelNotification) => {
       readNotification(notification);
-      router.navigate({ pathname: '/', params: { parcelId: String(notification.parcelId) } });
+      router.navigate(getNotificationHref(notification));
     },
     [readNotification, router],
   );

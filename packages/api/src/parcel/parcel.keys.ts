@@ -3,6 +3,10 @@ import type { AdminParcelListParams, MyParcelListParams } from '@taekbae/types';
 export const parcelKeys = {
   all: ['parcel'] as const,
   mine: (params: MyParcelListParams) => [...parcelKeys.all, 'mine', params] as const,
+  /** 내가 대리 수령을 부탁받은 택배 */
+  delegated: () => [...parcelKeys.all, 'delegated'] as const,
+  /** 대리 수령인 검색. 택배가 바뀌어도 결과가 같아 `parcelKeys.all` 아래에 두지 않는다. */
+  delegateCandidates: (keyword: string) => ['parcel-delegate-candidates', keyword] as const,
   unclaimedRanking: () => [...parcelKeys.all, 'unclaimed-ranking'] as const,
   adminList: (params: AdminParcelListParams) => [...parcelKeys.all, 'admin-list', params] as const,
   /**

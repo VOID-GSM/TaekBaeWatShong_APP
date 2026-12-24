@@ -7,8 +7,11 @@ const SESSION_STORAGE_KEY = 'taekbaewatshong.admin.auth.session';
 
 const adminSessionSchema = z.object({
   accessToken: z.string().min(1),
+  /** 액세스 토큰 만료 시각(ms, 이 기기 시계 기준). */
   expiresAt: z.number(),
   user: adminUserSchema,
+  /** 액세스 토큰 재발급용. refresh token 을 쓰기 전에 저장된 세션에는 없다. */
+  refreshToken: z.string().min(1).optional(),
 });
 
 export type AdminSession = z.infer<typeof adminSessionSchema>;

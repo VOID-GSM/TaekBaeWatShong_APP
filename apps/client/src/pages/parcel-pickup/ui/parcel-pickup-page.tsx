@@ -3,7 +3,12 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 
-import { type ClaimedParcel, ClaimedParcelRow, useRecentlyClaimedParcels } from '@/entities/parcel';
+import {
+  type ClaimedParcel,
+  ClaimedParcelRow,
+  useDelegatedParcels,
+  useRecentlyClaimedParcels,
+} from '@/entities/parcel';
 import { useAuthStore } from '@/features/auth';
 import { PickupQrPanel } from '@/features/issue-pickup-qr';
 import { useBottomScrollInset } from '@/shared/hooks';
@@ -37,13 +42,20 @@ export function ParcelPickupPage() {
       return () => setScreenFocused(false);
     }, []),
   );
-  const recent = useRecentlyClaimedParcels({
-    pollInterval: isScreenFocused ? RECENT_POLL_INTERVAL_MS : false,
-  });
-  // 키오스크가 찍은 QR 은 바로 폐기된다. 회수 목록이 바뀌면(= 방금 찍혀 회수됨) 새 QR 을 받게 한다.
-  const claimedKey = recent.isPending
-    ? undefined
-    : recent.parcels.map(({ parcel }) => parcel.id).join(',');
+  const pollInterval = isScreenFocused ? RECENT_POLL_INTERVAL_MS : false;
+  const recent = useRecentlyClaimedParcels({ pollInterval });
+  // 부탁받은 택배는 회수해도 내 회수 목록에 오지 않고, 부탁받은 목록에서 빠지기만 한다.
+  const delegated = useDelegatedParcels({ pollInterval });
+  // 키오스크가 찍은 QR 은 바로 폐기된다. 두 목록이 바뀌면(= 방금 찍혀 회수됨) 새 QR 을 받게 한다.
+  // 첫 로딩으로 값이 채워지는 것을 회수로 보지 않게, 두 목록의 첫 요청이 모두 끝난 뒤부터 비교한다.
+  const isDelegatedPending = delegated.parcels === undefined && delegated.error === null;
+  const refreshKey =
+    recent.isPending || isDelegatedPending
+      ? undefined
+      : [
+          recent.parcels.map(({ parcel }) => parcel.id).join(','),
+          (delegated.parcels ?? []).map(({ id }) => id).join(','),
+        ].join('|');
 
   const header = (
     <View style={styles.header}>
@@ -53,7 +65,7 @@ export function ParcelPickupPage() {
           userId={user.id}
           name={user.name}
           enabled={isScreenFocused}
-          refreshKey={claimedKey}
+          refreshKey={refreshKey}
         />
       )}
       <View style={styles.sectionHeader}>

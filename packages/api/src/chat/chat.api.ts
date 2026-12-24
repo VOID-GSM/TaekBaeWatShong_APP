@@ -7,6 +7,11 @@ import {
   type ChatPartnerListParams,
   chatPartnerListSchema,
   chatReadResultSchema,
+  type ChatReport,
+  type ChatReportListParams,
+  chatReportListSchema,
+  type ChatReportProcessRequest,
+  chatReportSchema,
   chatRoomListSchema,
   chatRoomSchema,
   reportChatMessageRequestSchema,
@@ -64,6 +69,27 @@ export async function blockChatUser(userId: number) {
 
 export async function unblockChatUser(userId: number) {
   await api().delete(`/chat/blocks/${userId}`);
+}
+
+/** `GET /chat/reports` — 접수된 채팅 신고(학생생활안전부 전용, 그 밖의 계정은 403). 최근에 접수된 순. */
+export async function fetchChatReports(params: ChatReportListParams = {}): Promise<ChatReport[]> {
+  const { data } = await api().get('/chat/reports', { params });
+  return parseResponse(chatReportListSchema, data).reports;
+}
+
+/** `GET /chat/reports/{reportId}` — 채팅 신고 상세. 목록의 한 건과 같은 형태다. */
+export async function fetchChatReport(reportId: number): Promise<ChatReport> {
+  const { data } = await api().get(`/chat/reports/${reportId}`);
+  return parseResponse(chatReportSchema, data);
+}
+
+/** `PATCH /chat/reports/{reportId}` — 신고를 처리하고, 필요하면 신고된 메시지를 숨긴다. */
+export async function processChatReport(
+  reportId: number,
+  request: ChatReportProcessRequest,
+): Promise<ChatReport> {
+  const { data } = await api().patch(`/chat/reports/${reportId}`, request);
+  return parseResponse(chatReportSchema, data);
 }
 
 export async function fetchChatPartners(params: ChatPartnerListParams = {}) {

@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { logout, useAuthStore, useWithdrawAccount } from '@/features/auth';
 import { type PushPreference, usePushPreference } from '@/features/push-notification';
-import { confirmAsync, openMail } from '@/shared/lib';
+import { confirmAsync, openLink, openMail } from '@/shared/lib';
 
 import { SettingsPage } from '../settings-page';
 
@@ -17,6 +17,7 @@ jest.mock('@/features/push-notification', () => ({ usePushPreference: jest.fn() 
 jest.mock('@/shared/lib', () => ({
   ...jest.requireActual('@/shared/lib'),
   confirmAsync: jest.fn(),
+  openLink: jest.fn(),
   openMail: jest.fn(),
   getAppVersion: () => '1.2.3',
 }));
@@ -65,6 +66,7 @@ describe('SettingsPage (client)', () => {
   beforeEach(() => {
     jest.mocked(logout).mockReset().mockResolvedValue(undefined);
     jest.mocked(confirmAsync).mockReset();
+    jest.mocked(openLink).mockReset().mockResolvedValue(true);
     jest.mocked(openMail).mockReset().mockResolvedValue(true);
     jest.mocked(usePushPreference).mockReturnValue(pushPreference());
     withdraw.mockReset().mockResolvedValue(true);
@@ -276,5 +278,27 @@ describe('SettingsPage (client)', () => {
     await fireEvent.press(screen.getByRole('button', { name: '뒤로 가기' }));
 
     expect(router.back).toHaveBeenCalledTimes(1);
+  });
+
+  it('"개인정보 처리방침"을 누르면 처리방침 웹 페이지를 연다', async () => {
+    await render(<SettingsPage />);
+
+    await fireEvent.press(screen.getByRole('link', { name: '개인정보 처리방침' }));
+
+    expect(openLink).toHaveBeenCalledWith(
+      'https://void-gsm.github.io/TaekBaeWatShong_APP/privacy/',
+    );
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('처리방침을 열 수 없으면 주소를 안내한다', async () => {
+    jest.mocked(openLink).mockResolvedValue(false);
+    await render(<SettingsPage />);
+
+    await fireEvent.press(screen.getByRole('link', { name: '개인정보 처리방침' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      '개인정보 처리방침을 열 수 없어요. https://void-gsm.github.io/TaekBaeWatShong_APP/privacy/ 로 접속해 주세요.',
+    );
   });
 });

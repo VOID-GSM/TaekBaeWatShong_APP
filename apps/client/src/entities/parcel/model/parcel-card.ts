@@ -62,6 +62,8 @@ export function toParcelCards(
         arrivedAt: arrivedAt ? formatMonthDayTime(arrivedAt) : undefined,
         timeLabel: elapsedMs !== null ? formatOverdueFor(elapsedMs) : undefined,
         claimedAt: claimedAt ? formatMonthDayTime(claimedAt) : undefined,
+        ownerName: parcel.ownerName ?? undefined,
+        delegateName: parcel.delegateName ?? undefined,
       },
     ];
   });
