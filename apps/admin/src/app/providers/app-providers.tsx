@@ -9,8 +9,11 @@ import {
   initializeAdminAuthSession,
   logoutAdmin,
   readAdminAccessToken,
+  refreshAdminAccessToken,
   useAdminAuthStore,
 } from '@/features/auth';
+
+import { ChatRealtimeConnector } from './chat-realtime-connector';
 
 let isApiConfigured = false;
 
@@ -32,6 +35,8 @@ function setupApi() {
   configureApi({
     baseURL,
     getAccessToken: readAdminAccessToken,
+    // 401 을 받으면 먼저 재발급해 다시 보내고, 재발급할 수 없을 때만 로그아웃한다.
+    refreshAccessToken: refreshAdminAccessToken,
     onUnauthorized: () => void logoutAdmin().catch(() => {}),
   });
   isApiConfigured = true;
@@ -82,7 +87,10 @@ export function AppProviders({ children }: PropsWithChildren) {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+        <QueryClientProvider client={queryClient}>
+          <ChatRealtimeConnector />
+          {children}
+        </QueryClientProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

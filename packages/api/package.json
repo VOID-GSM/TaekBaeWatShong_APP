@@ -14,6 +14,7 @@
     "clean": "rimraf .turbo node_modules"
   },
   "dependencies": {
+    "@stomp/stompjs": "^7.5.0",
     "@taekbae/types": "workspace:*",
     "axios": "^1.20.0"
   },

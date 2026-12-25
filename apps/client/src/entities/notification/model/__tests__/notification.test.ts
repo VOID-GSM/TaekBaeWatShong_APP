@@ -1,12 +1,12 @@
-import { formatNotificationTime, getNotificationKind } from '../notification';
+import { formatNotificationTime, getNotificationHref, getNotificationKind } from '../notification';
 
 describe('getNotificationKind', () => {
   it.each([
     ['REGISTERED', 'registered'],
     ['ARRIVED', 'arrived'],
-    ['ZONE_ASSIGNED', 'zoneAssigned'],
     ['CLAIMED', 'claimed'],
     ['UNCLAIMED_REMINDER', 'unclaimedReminder'],
+    ['DELEGATED', 'delegated'],
   ])('%s → %s', (type, kind) => {
     expect(getNotificationKind(type)).toBe(kind);
   });
@@ -15,6 +15,17 @@ describe('getNotificationKind', () => {
     expect(getNotificationKind('PARCEL_LOST')).toBe('unknown');
     expect(getNotificationKind('')).toBe('unknown');
     expect(getNotificationKind('toString')).toBe('unknown');
+  });
+});
+
+describe('getNotificationHref', () => {
+  it('대리 수령 부탁은 부탁받은 택배, 그 밖의 택배 알림은 홈, 택배가 없으면 알림 화면', () => {
+    expect(getNotificationHref({ type: 'DELEGATED', parcelId: 3 })).toBe('/delegated-parcels');
+    expect(getNotificationHref({ type: 'ARRIVED', parcelId: 3 })).toEqual({
+      pathname: '/',
+      params: { parcelId: '3' },
+    });
+    expect(getNotificationHref({ type: 'ARRIVED', parcelId: null })).toBe('/notifications');
   });
 });
 

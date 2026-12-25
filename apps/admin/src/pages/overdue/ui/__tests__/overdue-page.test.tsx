@@ -1,20 +1,20 @@
 import { ApiError } from '@taekbae/api';
-import type { ParcelZoneGroup } from '@taekbae/types';
+import type { AdminParcelListParams, Parcel } from '@taekbae/types';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { OverduePage } from '../overdue-page';
 
-const mockFetchParcelsByZone = jest.fn<Promise<ParcelZoneGroup[]>, []>();
+const mockFetchAllParcels = jest.fn<Promise<Parcel[]>, [AdminParcelListParams]>();
 jest.mock('@taekbae/api', () => {
   const actual = jest.requireActual('@taekbae/api');
   return {
     ...actual,
     parcelQueries: {
       ...actual.parcelQueries,
-      adminZones: () => ({
-        queryKey: ['parcel', 'admin-zones'],
-        queryFn: () => mockFetchParcelsByZone(),
+      adminList: (params: AdminParcelListParams = {}) => ({
+        queryKey: ['parcel', 'admin-list', params],
+        queryFn: () => mockFetchAllParcels(params),
       }),
     },
   };
@@ -32,19 +32,22 @@ function hoursAgo(hours: number): string {
   )}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 }
 
-const parcel = (id: number, ownerName: string, alias: string, hours: number) => ({
+const parcel = (id: number, ownerName: string, alias: string, hours: number): Parcel => ({
   id,
+  deliveryCompany: 'CJ대한통운',
   invoiceNumber: '604122378890',
+  status: 'ARRIVED',
   alias,
   ownerName,
   arrivedAt: hoursAgo(hours),
   unclaimedDays: 0,
 });
 
-const groups: ParcelZoneGroup[] = [
-  { zone: 'A', count: 2, parcels: [parcel(1, '이도윤', '신발', 30), parcel(2, '최서준', '컵', 2)] },
-  { zone: 'C', count: 1, parcels: [parcel(3, '박서연', '겨울 패딩', 79)] },
-  { zone: null, count: 1, parcels: [parcel(4, '김민준', '문제집', 49)] },
+const parcels: Parcel[] = [
+  parcel(1, '이도윤', '신발', 30),
+  parcel(2, '최서준', '컵', 2),
+  parcel(3, '박서연', '겨울 패딩', 79),
+  parcel(4, '김민준', '문제집', 49),
 ];
 
 const clients: QueryClient[] = [];
@@ -66,50 +69,45 @@ async function renderPage() {
 
 describe('OverduePage', () => {
   beforeEach(() => {
-    mockFetchParcelsByZone.mockReset().mockResolvedValue(groups);
+    mockFetchAllParcels.mockReset().mockResolvedValue(parcels);
   });
 
   it('방치된 택배 전체를 오래된 순으로 보여준다 (24시간이 안 지난 택배는 뺀다)', async () => {
     await renderPage();
 
     expect(await screen.findByText('방치된 택배 3개')).toBeOnTheScreen();
-    expect(screen.getByText('겨울 패딩 · C구역')).toBeOnTheScreen();
-    expect(screen.getByText('문제집 · 구역 미배정')).toBeOnTheScreen();
+    expect(mockFetchAllParcels).toHaveBeenCalledWith({ status: 'ARRIVED' });
+    expect(screen.getByText('겨울 패딩')).toBeOnTheScreen();
+    expect(screen.queryByText(/구역/)).toBeNull();
     const names = screen.getAllByText(/^(박서연|김민준|이도윤|최서준)$/);
     expect(names.map((node) => node.props.children)).toEqual(['박서연', '김민준', '이도윤']);
   });
 
   it('TOP 3 로 자르지 않고 모두 보여준다', async () => {
-    mockFetchParcelsByZone.mockResolvedValue([
-      {
-        zone: 'B',
-        count: 4,
-        parcels: [
-          parcel(11, '가', '하나', 30),
-          parcel(12, '나', '둘', 40),
-          parcel(13, '다', '셋', 50),
-          parcel(14, '라', '넷', 60),
-        ],
-      },
+    mockFetchAllParcels.mockResolvedValue([
+      parcel(11, '가', '하나', 30),
+      parcel(12, '나', '둘', 40),
+      parcel(13, '다', '셋', 50),
+      parcel(14, '라', '넷', 60),
     ]);
     await renderPage();
 
     expect(await screen.findByText('방치된 택배 4개')).toBeOnTheScreen();
-    expect(screen.getByText('넷 · B구역')).toBeOnTheScreen();
-    expect(screen.getByText('하나 · B구역')).toBeOnTheScreen();
+    expect(screen.getByText('넷')).toBeOnTheScreen();
+    expect(screen.getByText('하나')).toBeOnTheScreen();
   });
 
   it('방치된 택배가 없으면 안내를 보여준다', async () => {
-    mockFetchParcelsByZone.mockResolvedValue([]);
+    mockFetchAllParcels.mockResolvedValue([]);
     await renderPage();
 
     expect(await screen.findByText('방치된 택배가 없어요.')).toBeOnTheScreen();
   });
 
   it('불러오지 못하면 에러를 보여주고 다시 시도할 수 있다', async () => {
-    mockFetchParcelsByZone.mockReset();
-    mockFetchParcelsByZone.mockRejectedValueOnce(new ApiError('네트워크 오류가 발생했습니다.'));
-    mockFetchParcelsByZone.mockResolvedValueOnce(groups);
+    mockFetchAllParcels.mockReset();
+    mockFetchAllParcels.mockRejectedValueOnce(new ApiError('네트워크 오류가 발생했습니다.'));
+    mockFetchAllParcels.mockResolvedValueOnce(parcels);
     await renderPage();
 
     await fireEvent.press(await screen.findByRole('button', { name: '방치된 택배 다시 시도' }));

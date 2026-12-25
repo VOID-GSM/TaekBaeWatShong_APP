@@ -3,6 +3,7 @@ export * from './chat';
 export * from './chatbot';
 export * from './device-token';
 export * from './driver';
+export * from './email-auth';
 export * from './notification';
 export * from './parcel';
 export * from './report';

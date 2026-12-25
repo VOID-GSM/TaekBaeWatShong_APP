@@ -79,6 +79,22 @@ export const chatMessageListSchema = z.object({
   nextCursor: z.number().nullish(),
 });
 
+/**
+ * STOMP `/user/queue/chat` 로 오는 실시간 이벤트(서버 `docs/CHAT-REALTIME.md`). 값은 받는 사람 기준이다.
+ * - `MESSAGE`: 메시지가 저장됐다(보낸 사람도 받는다). `message` 가 있다.
+ * - `READ`: `readerId` 가 그 방의 메시지를 읽었다.
+ * 안 읽은 수가 `null` 이면 이 이벤트로 내 안 읽은 수가 바뀌지 않았다는 뜻이다. 값은 근사값이라 목록은 다시 받아 맞춘다.
+ * 모르는 `type` 도 받는다 — 서버가 이벤트를 늘려도 연결이 끊기지 않게, 처리하는 쪽에서 무시한다.
+ */
+export const chatRealtimeEventSchema = z.object({
+  type: z.string(),
+  roomId: z.number(),
+  message: chatMessageSchema.nullish(),
+  readerId: z.number().nullish(),
+  unreadCount: z.number().nullish(),
+  totalUnreadCount: z.number().nullish(),
+});
+
 /** `GET /chat/partners` 응답. */
 export const chatPartnerListSchema = z.object({
   partners: z.array(chatPartnerSchema),
@@ -115,6 +131,43 @@ export const reportChatMessageRequestSchema = z.object({
   reason: chatMessageReportReasonSchema,
 });
 
+/** 채팅 신고 처리 상태. RECEIVED: 접수(처리 전), RESOLVED: 처리 완료, REJECTED: 기각 */
+export const chatReportStatusSchema = z.enum(['RECEIVED', 'RESOLVED', 'REJECTED']);
+
+/**
+ * 서버 `ChatReportResponse` — 관리자가 보는 채팅 신고 한 건(학생생활안전부 전용).
+ * 목록은 한 건만 형식이 달라도 전체가 실패하므로 `reason`·`status`·시각은 문자열로 받는다.
+ */
+export const chatReportSchema = z.object({
+  id: z.number(),
+  /** 신고 사유. 화면에는 서버가 함께 주는 `reasonDescription` 을 보여 준다. */
+  reason: z.string(),
+  reasonDescription: z.string(),
+  /** 신고자가 적은 추가 설명 */
+  detail: z.string().nullish(),
+  /** 알려진 값은 `chatReportStatusSchema`. */
+  status: z.string(),
+  reporter: chatPartnerSchema,
+  message: z.object({
+    id: z.number(),
+    roomId: z.number(),
+    sender: chatPartnerSchema,
+    /** 숨긴 뒤에도 관리자에게는 원래 내용이 온다. */
+    content: z.string(),
+    hidden: z.boolean(),
+    createdAt: z.string(),
+  }),
+  /** 마지막으로 처리한 관리자 이름·시각. 처리 전이면 null. */
+  processedByName: z.string().nullish(),
+  processedAt: z.string().nullish(),
+  createdAt: z.string(),
+});
+
+/** `GET /chat/reports` 응답. 최근에 접수된 순. */
+export const chatReportListSchema = z.object({
+  reports: z.array(chatReportSchema),
+});
+
 /** `POST /chat/blocks` 요청(서버 API 확정 전 가정). */
 export const blockChatUserRequestSchema = z.object({
   userId: z.number(),
@@ -138,8 +191,23 @@ export type ChatRoomList = z.infer<typeof chatRoomListSchema>;
 export type ChatMessage = z.infer<typeof chatMessageSchema>;
 export type ChatMessageList = z.infer<typeof chatMessageListSchema>;
 export type ChatPartnerList = z.infer<typeof chatPartnerListSchema>;
+export type ChatRealtimeEvent = z.infer<typeof chatRealtimeEventSchema>;
 export type ChatReadResult = z.infer<typeof chatReadResultSchema>;
 export type SendChatMessageRequest = z.infer<typeof sendChatMessageRequestSchema>;
 export type ChatMessageReportReason = z.infer<typeof chatMessageReportReasonSchema>;
 export type ReportChatMessageRequest = z.infer<typeof reportChatMessageRequestSchema>;
 export type BlockChatUserRequest = z.infer<typeof blockChatUserRequestSchema>;
+export type ChatReportStatus = z.infer<typeof chatReportStatusSchema>;
+export type ChatReport = z.infer<typeof chatReportSchema>;
+
+/** `GET /chat/reports` 쿼리. 생략하면 전체. */
+export type ChatReportListParams = { status?: ChatReportStatus };
+
+/**
+ * `PATCH /chat/reports/{reportId}` 요청. `hideMessage` 는 `status` 가 RESOLVED 일 때만 true 로 보낼 수 있고,
+ * 한 번 숨긴 메시지는 되돌릴 수 없다.
+ */
+export interface ChatReportProcessRequest {
+  status: ChatReportStatus;
+  hideMessage: boolean;
+}

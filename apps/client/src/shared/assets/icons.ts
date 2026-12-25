@@ -35,14 +35,13 @@ export const icons = {
 </g>
 </svg>`,
   },
-  map: {
+  // 보관 중인 택배. 시안 없음 — Lucide `package` 모양.
+  package: {
     color: 'iconBrand',
     width: 20,
     height: 20,
-    xml: `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-<g id="icon/map">
-<path id="Vector" d="M12.5 5L7.5 2.5L2.5 5V17.5L7.5 15M7.5 2.5V15M7.5 15L12.5 17.5L17.5 15V2.5L12.5 5M12.5 5V17.5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>
-</g>
+    xml: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73zM12 22V12M3.29 7 12 12l8.71-5M7.5 4.27l9 5.15" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>
 </svg>`,
   },
   alert: {

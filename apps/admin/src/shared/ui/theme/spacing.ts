@@ -66,8 +66,6 @@ export const size = {
   iconHeading: 20,
   /** 홈 택배 행 높이 (Figma `ParcelRow`) */
   parcelRow: 80,
-  /** 구역 문자 상자 */
-  zoneLetter: 40,
   /** 방치 순위 숫자 원 */
   rankBadge: 28,
   /** 목록·상태 카드(로딩·에러·빈 상태)의 최소 높이. 시안 없음 — 임의 값. */

@@ -8,18 +8,14 @@ import {
   type ParcelClaimResponse,
   parcelClaimResponseSchema,
   type ParcelCompleteRequest,
+  type ParcelDelegateCandidate,
+  parcelDelegateCandidateListSchema,
+  type ParcelDelegateRequest,
   parcelListResponseSchema,
   type ParcelRegisterRequest,
   parcelSchema,
-  type ParcelZoneAssignRequest,
-  type ParcelZoneAssignResponse,
-  parcelZoneAssignResponseSchema,
-  type ParcelZoneGroup,
-  parcelZoneGroupResponseSchema,
   type UnclaimedRank,
   unclaimedRankingResponseSchema,
-  type ZoneSummaryResponse,
-  zoneSummaryResponseSchema,
 } from '@taekbae/types';
 
 import { api, parseResponse } from '../client';
@@ -34,12 +30,6 @@ export async function fetchMyParcels(params: MyParcelListParams = {}): Promise<P
 export async function registerParcel(request: ParcelRegisterRequest): Promise<Parcel> {
   const { data } = await api().post('/parcel', request);
   return parseResponse(parcelSchema, data);
-}
-
-/** `GET /parcel/zone/summary` — 구역별 보관 중인 택배 수. */
-export async function fetchZoneSummary(): Promise<ZoneSummaryResponse['zones']> {
-  const { data } = await api().get('/parcel/zone/summary');
-  return parseResponse(zoneSummaryResponseSchema, data).zones;
 }
 
 /** `GET /parcel/unclaimed/ranking` — 도착 후 24시간 넘게 찾아가지 않은 택배 TOP3. */
@@ -66,25 +56,43 @@ export async function issueParcelClaimQr(): Promise<ParcelClaimQr> {
   return parseResponse(parcelClaimQrSchema, data);
 }
 
+/** `GET /parcel/delegated` — 다른 사람이 나를 대리 수령인으로 지정한 택배(수령 전만, 등록 최신순). */
+export async function fetchDelegatedParcels(): Promise<Parcel[]> {
+  const { data } = await api().get('/parcel/delegated');
+  return parseResponse(parcelListResponseSchema, data).parcels;
+}
+
+/** `GET /parcel/delegate/candidates` — 이름 일부나 학번 전체로 대리 수령인을 찾는다. 두 글자 미만이면 400. */
+export async function fetchParcelDelegateCandidates(
+  keyword: string,
+): Promise<ParcelDelegateCandidate[]> {
+  const { data } = await api().get('/parcel/delegate/candidates', { params: { keyword } });
+  return parseResponse(parcelDelegateCandidateListSchema, data).candidates;
+}
+
+/** `PATCH /parcel/{parcelId}/delegate` — 내 택배의 대리 수령인을 지정한다. 이미 있으면 바뀐다. */
+export async function assignParcelDelegate(
+  parcelId: number,
+  request: ParcelDelegateRequest,
+): Promise<Parcel> {
+  const { data } = await api().patch(`/parcel/${parcelId}/delegate`, request);
+  return parseResponse(parcelSchema, data);
+}
+
+/** `DELETE /parcel/{parcelId}/delegate` — 내 택배의 대리 수령인을 해제한다. */
+export async function revokeParcelDelegate(parcelId: number): Promise<void> {
+  await api().delete(`/parcel/${parcelId}/delegate`);
+}
+
+/** `DELETE /parcel/{parcelId}/delegate/me` — 부탁받은 대리 수령을 거절한다. */
+export async function declineParcelDelegate(parcelId: number): Promise<void> {
+  await api().delete(`/parcel/${parcelId}/delegate/me`);
+}
+
 /** `GET /parcel` — 모든 사용자의 택배 (관리자). `status` 를 생략하면 PENDING·ARRIVED 전체 + 3일 이내 CLAIMED. */
 export async function fetchAllParcels(params: AdminParcelListParams = {}): Promise<Parcel[]> {
   const { data } = await api().get('/parcel', { params });
   return parseResponse(parcelListResponseSchema, data).parcels;
-}
-
-/** `GET /parcel/zone` — 보관 중인 택배를 구역별로 (관리자). A~F 다음에 미배정(`zone: null`) 그룹이 온다. */
-export async function fetchParcelsByZone(): Promise<ParcelZoneGroup[]> {
-  const { data } = await api().get('/parcel/zone');
-  return parseResponse(parcelZoneGroupResponseSchema, data).zones;
-}
-
-/** `PATCH /parcel/{parcelId}/zone` — 택배의 보관 구역을 배정하거나 옮긴다 (관리자). */
-export async function assignParcelZone({
-  parcelId,
-  zone,
-}: ParcelZoneAssignRequest): Promise<ParcelZoneAssignResponse> {
-  const { data } = await api().patch(`/parcel/${parcelId}/zone`, { zone });
-  return parseResponse(parcelZoneAssignResponseSchema, data);
 }
 
 /**

@@ -3,7 +3,7 @@ import { localDateTimeToDate } from '@taekbae/utils';
 
 /** 화면이 아이콘·색을 고르는 알림 종류. 서버가 새 종류를 보내면 `unknown` 으로 기본 모양을 쓴다. */
 export type NotificationKind =
-  'registered' | 'arrived' | 'zoneAssigned' | 'claimed' | 'unclaimedReminder' | 'unknown';
+  'registered' | 'arrived' | 'claimed' | 'unclaimedReminder' | 'delegated' | 'unknown';
 
 // Map 으로 둔다 — 객체 조회는 'toString' 같은 문자열에 프로토타입 값을 돌려준다.
 const kindByType: ReadonlyMap<string, NotificationKind> = new Map<
@@ -12,14 +12,32 @@ const kindByType: ReadonlyMap<string, NotificationKind> = new Map<
 >([
   ['REGISTERED', 'registered'],
   ['ARRIVED', 'arrived'],
-  ['ZONE_ASSIGNED', 'zoneAssigned'],
   ['CLAIMED', 'claimed'],
   ['UNCLAIMED_REMINDER', 'unclaimedReminder'],
+  ['DELEGATED', 'delegated'],
 ]);
 
 /** 스키마가 `type` 을 문자열로 받으므로(목록 한 건 때문에 전체가 실패하지 않게) 여기서 종류를 가린다. */
 export function getNotificationKind(type: string): NotificationKind {
   return kindByType.get(type) ?? 'unknown';
+}
+
+/**
+ * 알림(목록·푸시)을 눌렀을 때 갈 곳.
+ * - 대리 수령 부탁: 내 택배가 아니라 홈 목록에 없으므로 부탁받은 택배 화면
+ * - 그 밖의 택배 알림: 사용자용 택배 상세 화면이 없어, 홈 목록에서 그 택배를 찾아 보여 준다
+ * - 택배가 없는 알림: 알림 화면
+ */
+export function getNotificationHref({
+  type,
+  parcelId,
+}: {
+  type: string;
+  parcelId?: number | null;
+}) {
+  if (getNotificationKind(type) === 'delegated') return '/delegated-parcels' as const;
+  if (parcelId == null) return '/notifications' as const;
+  return { pathname: '/', params: { parcelId: String(parcelId) } } as const;
 }
 
 const MINUTE = 60_000;

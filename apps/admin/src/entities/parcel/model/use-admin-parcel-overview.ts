@@ -20,11 +20,14 @@ export interface UseAdminParcelOverviewResult {
   refetch: () => Promise<unknown>;
 }
 
-/** 관리자 홈 보관 현황 — `GET /parcel/zone` 을 구역별 현황·요약 수로 바꿔 돌려준다. */
+/** 관리자 홈 보관 현황 — `GET /parcel?status=ARRIVED` 를 보관 목록·요약 수로 바꿔 돌려준다. */
 export function useAdminParcelOverview(): UseAdminParcelOverviewResult {
   const now = useNow(NOW_INTERVAL_MS);
   // 켜 둔 채로 기기 시계를 바꿔도 앱에 돌아오면 서버 경과 시간으로 다시 맞춘다.
-  const query = useQuery({ ...parcelQueries.adminZones(), refetchOnWindowFocus: 'always' });
+  const query = useQuery({
+    ...parcelQueries.adminList({ status: 'ARRIVED' }),
+    refetchOnWindowFocus: 'always',
+  });
   const { data, dataUpdatedAt } = query;
   // 경과 시간은 응답을 받은 시각부터 세야 해서 select 대신 여기서 바꾼다 (select 는 받은 시각을 모른다).
   const overview = useMemo(

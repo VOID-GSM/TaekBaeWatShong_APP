@@ -28,9 +28,11 @@ export const userSchema = z.object({
   canIssueAdminInviteCode: z.boolean().nullish(),
 });
 
-/** `GET /auth/token` 응답. */
+/** `GET /auth/token`·이메일 로그인·회원가입·`POST /auth/refresh` 응답. */
 export const tokenResponseSchema = z.object({
   token: z.string().min(1),
+  /** 액세스 토큰 재발급용. refresh token 을 도입하기 전 서버는 보내지 않았다. */
+  refreshToken: z.string().min(1).optional(),
 });
 
 export type UserRole = z.infer<typeof userRoleSchema>;

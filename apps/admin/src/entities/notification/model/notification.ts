@@ -3,7 +3,7 @@ import { localDateTimeToDate } from '@taekbae/utils';
 
 /** 화면이 아이콘·색을 고르는 알림 종류. 서버가 새 종류를 보내면 `unknown` 으로 기본 모양을 쓴다. */
 export type NotificationKind =
-  'registered' | 'arrived' | 'zoneAssigned' | 'claimed' | 'unclaimedReminder' | 'unknown';
+  'registered' | 'arrived' | 'claimed' | 'unclaimedReminder' | 'unknown';
 
 // Map 으로 둔다 — 객체 조회는 'toString' 같은 문자열에 프로토타입 값을 돌려준다.
 const kindByType: ReadonlyMap<string, NotificationKind> = new Map<
@@ -12,7 +12,6 @@ const kindByType: ReadonlyMap<string, NotificationKind> = new Map<
 >([
   ['REGISTERED', 'registered'],
   ['ARRIVED', 'arrived'],
-  ['ZONE_ASSIGNED', 'zoneAssigned'],
   ['CLAIMED', 'claimed'],
   ['UNCLAIMED_REMINDER', 'unclaimedReminder'],
 ]);

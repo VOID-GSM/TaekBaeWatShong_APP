@@ -16,14 +16,16 @@ export interface Parcel {
   status: ParcelStatus;
   /** 등록 시각. 최신순 정렬 기준. 서버가 주지 않으면 null. */
   createdAt: Date | null;
-  /** 보관 구역 문자 (A~F). 도착 전이거나 미배정이면 없다. */
-  zone?: string;
   /** 예: '07.06 16:40' */
   arrivedAt?: string;
   /** 도착 후 지난 시간. 예: '1일 03:24' */
   timeLabel?: string;
   /** 수령 완료 시각. 예: '07.06 12:00' */
   claimedAt?: string;
+  /** 택배 주인 이름. 부탁받은 택배에서 누구 것인지 보여 준다. */
+  ownerName?: string;
+  /** 지정한 대리 수령인 이름 */
+  delegateName?: string;
 }
 
 /** 홈 '내 택배' 목록 필터. 최신순은 전체, 나머지는 카드 상태 배지와 같은 이름이다. */
@@ -43,7 +45,13 @@ const filterStatuses: Record<Exclude<ParcelFilter, 'latest'>, readonly ParcelSta
   pending: ['inTransit'],
 };
 
-/** 필터에 맞는 택배를 등록일 최신순으로 돌려준다. 등록일이 없으면 id 가 큰(나중에 등록된) 순. */
+/** 회수(수령 완료)한 택배는 1, 아직 찾아가지 않은 택배는 0 — 찾아갈 택배가 목록 위에 오게 한다. */
+const claimedLast = (parcel: Parcel) => (parcel.status === 'claimed' ? 1 : 0);
+
+/**
+ * 필터에 맞는 택배를 돌려준다. 아직 찾아가지 않은 택배(배송중·도착·방치)를 위에, 회수한 택배를 아래에 두고,
+ * 각각은 등록일 최신순이다. 등록일이 없으면 id 가 큰(나중에 등록된) 순.
+ */
 export function filterParcels(parcels: readonly Parcel[], filter: ParcelFilter): Parcel[] {
   const matched =
     filter === 'latest'
@@ -51,7 +59,10 @@ export function filterParcels(parcels: readonly Parcel[], filter: ParcelFilter):
       : parcels.filter((parcel) => filterStatuses[filter].includes(parcel.status));
 
   return [...matched].sort(
-    (a, b) => (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0) || b.id - a.id,
+    (a, b) =>
+      claimedLast(a) - claimedLast(b) ||
+      (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0) ||
+      b.id - a.id,
   );
 }
 
@@ -66,8 +77,6 @@ export interface ParcelSummary {
 export interface OverdueRank {
   rank: number;
   ownerName: string;
-  /** 보관 구역 문자. 구역 미배정이면 null. */
-  zone: string | null;
   /** 예: '3일 07:12' */
   overdueFor: string;
 }

@@ -53,9 +53,11 @@ export function usePickupQr({
 
   const previousKey = useRef(refreshKey);
   useEffect(() => {
+    // 화면이 가려진 동안의 변화는 기억하지 않고 뒀다가, 다시 보일 때 비교해 새로 받는다.
+    if (!enabled) return;
     const previous = previousKey.current;
     previousKey.current = refreshKey;
-    if (previous === undefined || previous === refreshKey || !enabled) return;
+    if (previous === undefined || previous === refreshKey) return;
     void refetch();
   }, [enabled, refetch, refreshKey]);
 

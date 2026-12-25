@@ -4,7 +4,7 @@ import { makeStyles, Typography } from '@/shared/ui';
 
 import type { OverdueRank } from '../model/parcel';
 
-/** 방치 순위 한 줄 — 순위 숫자 · 이름/구역 · 방치 시간. 1위만 강조한다. */
+/** 방치 순위 한 줄 — 순위 숫자 · 이름 · 방치 시간. 1위만 강조한다. */
 export function OverdueRankRow({ item }: { item: OverdueRank }) {
   const styles = useStyles();
   const isTop = item.rank === 1;
@@ -16,14 +16,9 @@ export function OverdueRankRow({ item }: { item: OverdueRank }) {
           {item.rank}
         </Typography>
       </View>
-      <View style={styles.col}>
-        <Typography variant="bodyMStrong" numberOfLines={1}>
-          {item.ownerName}
-        </Typography>
-        <Typography variant="caption" color="textSecondary" numberOfLines={1}>
-          {item.zone === null ? '구역 미배정' : `${item.zone}구역`}
-        </Typography>
-      </View>
+      <Typography variant="bodyMStrong" numberOfLines={1} style={styles.name}>
+        {item.ownerName}
+      </Typography>
       <View style={styles.timeCol}>
         <Typography variant="bodyMStrong" color="textDanger">
           {item.overdueFor}
@@ -52,6 +47,6 @@ const useStyles = makeStyles(({ colors, radius, size, spacing }) => ({
   },
   rankTop: { backgroundColor: colors.bgDark },
   rankOther: { backgroundColor: colors.bgNeutralSoft },
-  col: { flex: 1, gap: spacing['2xs'] },
+  name: { flex: 1 },
   timeCol: { alignItems: 'flex-end', gap: spacing['2xs'] },
 }));

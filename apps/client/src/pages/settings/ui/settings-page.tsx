@@ -5,9 +5,9 @@ import { ScrollView, View } from 'react-native';
 import { USER_ROLE_LABEL } from '@/entities/user';
 import { logout, useAuthStore, useWithdrawAccount } from '@/features/auth';
 import { usePushPreference } from '@/features/push-notification';
-import { SUPPORT_EMAIL } from '@/shared/constants';
+import { PRIVACY_POLICY_URL, SUPPORT_EMAIL } from '@/shared/constants';
 import { useBottomScrollInset, useGoBack } from '@/shared/hooks';
-import { confirmAsync, getAppVersion, openMail } from '@/shared/lib';
+import { confirmAsync, getAppVersion, openLink, openMail } from '@/shared/lib';
 import {
   Badge,
   Card,
@@ -25,6 +25,7 @@ import {
 import { SettingsSection } from './settings-section';
 
 const MAIL_ERROR_MESSAGE = `메일 앱을 열 수 없어요. ${SUPPORT_EMAIL} 으로 보내 주세요.`;
+const PRIVACY_POLICY_ERROR_MESSAGE = `개인정보 처리방침을 열 수 없어요. ${PRIVACY_POLICY_URL} 로 접속해 주세요.`;
 
 /** 설정 — 홈 오른쪽 위 톱니 버튼으로 들어온다. 시안 없음 — admin 설정 화면 기준, 디자인 미대조. */
 export function SettingsPage() {
@@ -38,6 +39,7 @@ export function SettingsPage() {
   const push = usePushPreference();
   const withdrawal = useWithdrawAccount();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [privacyPolicyError, setPrivacyPolicyError] = useState(false);
   const [mailError, setMailError] = useState<string | null>(null);
 
   // 이 화면의 문구는 여기서 누른 로그아웃의 결과만 보여 준다. 들어올 때·떠날 때 지워
@@ -46,6 +48,10 @@ export function SettingsPage() {
     useAuthStore.getState().setError(null);
     return () => useAuthStore.getState().setError(null);
   }, []);
+
+  const handleOpenPrivacyPolicy = async () => {
+    setPrivacyPolicyError(!(await openLink(PRIVACY_POLICY_URL)));
+  };
 
   const handleContact = async () => {
     const opened = await openMail({ to: SUPPORT_EMAIL, subject: '[택배왔숑] 문의' });
@@ -189,6 +195,12 @@ export function SettingsPage() {
             }
           />
           <ListRow
+            title="개인정보 처리방침"
+            showChevron
+            accessibilityRole="link"
+            onPress={() => void handleOpenPrivacyPolicy()}
+          />
+          <ListRow
             title="오픈소스 라이선스"
             showChevron
             accessibilityRole="link"
@@ -196,6 +208,17 @@ export function SettingsPage() {
           />
           <ListRow title="앱 버전" value={getAppVersion()} />
         </SettingsSection>
+        {privacyPolicyError && (
+          <Typography
+            variant="caption"
+            color="textDanger"
+            align="center"
+            accessibilityRole="alert"
+            selectable
+          >
+            {PRIVACY_POLICY_ERROR_MESSAGE}
+          </Typography>
+        )}
 
         <SettingsSection title="계정 관리">
           <ListRow

@@ -29,8 +29,8 @@ export interface InviteCodeInput {
  * 초대 코드 입력창 상태. 대문자·자동 하이픈으로 맞추고, 하이픈을 지울 수 있게 한다.
  * 반환값을 TextField 의 value·onChangeText·onSelectionChange 에 그대로 넘긴다.
  */
-export function useInviteCodeInput(): InviteCodeInput {
-  const [code, setCode] = useState('');
+export function useInviteCodeInput(initialCode = ''): InviteCodeInput {
+  const [code, setCode] = useState(() => formatInviteCodeInput(initialCode));
   // 바뀌기 직전의 커서 위치. 하이픈을 지운 것인지, 하이픈 없는 코드를 붙여넣은 것인지 텍스트만으로는 구분할 수 없다.
   const selectionRef = useRef({ start: 0, end: 0 });
 

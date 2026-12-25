@@ -54,7 +54,6 @@ const PARCELS: Parcel[] = [
     trackingNumber: '604122378890',
     status: 'overdue',
     createdAt: new Date(2026, 6, 4, 10),
-    zone: 'C',
     arrivedAt: '07.06 16:40',
     timeLabel: '1일 03:24',
   },
@@ -65,7 +64,6 @@ const PARCELS: Parcel[] = [
     trackingNumber: '338811025567',
     status: 'arrived',
     createdAt: new Date(2026, 6, 5, 9),
-    zone: 'A',
     arrivedAt: '07.07 07:30',
     timeLabel: '0일 02:11',
   },
@@ -180,12 +178,12 @@ describe('HomePage', () => {
     });
   });
 
-  it('인사말 옆 "택배 약도 확인하기"를 누르면 약도·방치자 화면으로 이동한다', async () => {
+  it('요약 카드 아래 "방치 택배 순위 보기"를 누르면 방치 택배 순위 화면으로 이동한다', async () => {
     await render(<HomePage />);
 
-    await fireEvent.press(screen.getByRole('link', { name: '택배 약도 확인하기' }));
+    await fireEvent.press(screen.getByRole('link', { name: '방치 택배 순위 보기' }));
 
-    expect(router.push).toHaveBeenCalledWith('/zone');
+    expect(router.push).toHaveBeenCalledWith('/overdue-ranking');
   });
 
   it('알림 버튼을 누르면 알림 화면으로 이동한다', async () => {
@@ -233,6 +231,36 @@ describe('HomePage', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent('로그아웃 중 문제가 발생했습니다', {
       exact: false,
+    });
+  });
+
+  it('"부탁받은 택배 보기"를 누르면 부탁받은 택배 화면으로 이동한다', async () => {
+    await render(<HomePage />);
+
+    await fireEvent.press(screen.getByRole('link', { name: '부탁받은 택배 보기' }));
+
+    expect(router.push).toHaveBeenCalledWith('/delegated-parcels');
+  });
+
+  it('택배 카드에서 대리 수령인 화면으로 이동하고, 수령한 택배에는 링크가 없다', async () => {
+    jest.mocked(useMyParcels).mockReturnValue(
+      parcelsResult({
+        parcels: [
+          { ...PARCELS[0]!, delegateName: '김철수' },
+          PARCELS[1]!,
+          { ...PARCELS[1]!, id: 3, name: '교재', status: 'claimed', delegateName: '김철수' },
+        ],
+      }),
+    );
+    await render(<HomePage />);
+
+    expect(screen.getByRole('link', { name: '무선 이어폰, 대리 수령인 지정' })).toBeOnTheScreen();
+    expect(screen.queryByRole('link', { name: /^교재/ })).toBeNull();
+    await fireEvent.press(screen.getByRole('link', { name: '겨울 패딩, 대리 수령인 김철수' }));
+
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/delegate/[invoiceNumber]',
+      params: { invoiceNumber: '604122378890' },
     });
   });
 });

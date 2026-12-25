@@ -30,7 +30,8 @@ const googleServicesFile = process.env.GOOGLE_SERVICES_JSON || undefined;
  */
 const scheme = IS_DEV || IS_PREVIEW ? 'taekbaewatshong-dev' : 'taekbaewatshong';
 
-const appName = IS_DEV ? '택배왔숑 (dev)' : IS_PREVIEW ? '택배왔숑 (preview)' : '택배왔숑';
+/** development 는 Expo Go·로컬 실행에서도 쓰여 정식 이름으로 보이게 둔다. 설치는 번들 ID 로 따로 된다. */
+const appName = IS_PREVIEW ? '택배왔숑 (preview)' : '택배왔숑';
 
 const config: ExpoConfig = {
   name: appName,

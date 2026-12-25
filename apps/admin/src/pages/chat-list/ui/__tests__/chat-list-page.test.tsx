@@ -115,4 +115,24 @@ describe('ChatListPage', () => {
 
     expect(refetch).toHaveBeenCalledTimes(1);
   });
+
+  it('채팅 신고 줄에 처리 전 건수를 보여 주고, 누르면 onOpenReports 를 부른다', async () => {
+    const onOpenReports = jest.fn();
+    // 채팅 목록을 불러오지 못해도 신고는 확인할 수 있다.
+    mockUseChatList.mockReturnValue(result({ error: new Error('서버 점검 중입니다.') }));
+    await render(
+      <ChatListPage onOpenRoom={jest.fn()} onOpenReports={onOpenReports} receivedReportCount={2} />,
+    );
+
+    await fireEvent.press(screen.getByRole('link', { name: '채팅 신고, 처리 전 2건' }));
+
+    expect(onOpenReports).toHaveBeenCalledTimes(1);
+  });
+
+  it('onOpenReports 가 없으면 채팅 신고 줄을 숨긴다', async () => {
+    mockUseChatList.mockReturnValue(result({ active: [teacher] }));
+    await render(<ChatListPage onOpenRoom={jest.fn()} />);
+
+    expect(screen.queryByRole('link', { name: /채팅 신고/ })).toBeNull();
+  });
 });

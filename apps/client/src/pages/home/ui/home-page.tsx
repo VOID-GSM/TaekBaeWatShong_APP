@@ -64,6 +64,9 @@ export function HomePage() {
       params: { invoiceNumber: normalizeInvoiceNumber(trackingNumber) },
     });
 
+  const openDelegate = (invoiceNumber: string) =>
+    router.push({ pathname: '/delegate/[invoiceNumber]', params: { invoiceNumber } });
+
   const header = (
     <View style={styles.header}>
       <View style={styles.flex}>
@@ -144,18 +147,31 @@ export function HomePage() {
           <ParcelSummaryCard
             summary={myParcels.summary}
             footer={
-              // 약도·방치자 화면은 탭이 없어 요약 카드 아래 링크로 들어간다.
-              <Pressable
-                accessibilityRole="link"
-                accessibilityLabel="택배 약도 확인하기"
-                onPress={() => router.push('/zone')}
-                hitSlop={8}
-                style={({ pressed }) => [styles.zoneLink, pressed && styles.pressed]}
-              >
-                <Icon name="map" color="iconDefault" size={size.iconS} />
-                <Typography color="textSecondary">보관 구역 약도 보기</Typography>
-                <Icon name="chevronRight" color="iconDefault" size={size.iconS} />
-              </Pressable>
+              // 방치 택배 순위·부탁받은 택배 화면은 탭이 없어 요약 카드 아래 링크로 들어간다.
+              <View style={styles.links}>
+                <Pressable
+                  accessibilityRole="link"
+                  accessibilityLabel="방치 택배 순위 보기"
+                  onPress={() => router.push('/overdue-ranking')}
+                  hitSlop={8}
+                  style={({ pressed }) => [styles.rankingLink, pressed && styles.pressed]}
+                >
+                  <Icon name="alert" color="iconDefault" size={size.iconS} />
+                  <Typography color="textSecondary">방치 택배 순위 보기</Typography>
+                  <Icon name="chevronRight" color="iconDefault" size={size.iconS} />
+                </Pressable>
+                <Pressable
+                  accessibilityRole="link"
+                  accessibilityLabel="부탁받은 택배 보기"
+                  onPress={() => router.push('/delegated-parcels')}
+                  hitSlop={8}
+                  style={({ pressed }) => [styles.rankingLink, pressed && styles.pressed]}
+                >
+                  <Icon name="package" color="iconDefault" size={size.iconS} />
+                  <Typography color="textSecondary">부탁받은 택배 보기</Typography>
+                  <Icon name="chevronRight" color="iconDefault" size={size.iconS} />
+                </Pressable>
+              </View>
             }
           />
         )}
@@ -225,6 +241,7 @@ export function HomePage() {
                 // 회수 탭으로 이동한다. 탭이라 push 로 쌓지 않는다.
                 onRetrieve={() => router.navigate('/pickup')}
                 onReportLost={() => openReportLost(parcel.trackingNumber)}
+                onManageDelegate={() => openDelegate(parcel.trackingNumber)}
               />
             </View>
           ))
@@ -259,7 +276,9 @@ const useStyles = makeStyles(({ colors, opacity, size, spacing }) => ({
   },
   nameRow: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
   name: { flexShrink: 1 },
-  zoneLink: {
+  // 링크마다 hitSlop 이 8 이라, 누르는 영역이 겹치지 않게 그 두 배를 띄운다.
+  links: { gap: spacing.lg },
+  rankingLink: {
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',

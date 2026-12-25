@@ -19,9 +19,7 @@ const toCards = (parcels: ServerParcel[]) => toParcelCards(parcels, now, now.get
 
 describe('toParcelCards', () => {
   it('서버 필드를 카드 모델로 옮긴다', () => {
-    const [card] = toCards([
-      serverParcel({ status: 'ARRIVED', zone: 'A', arrivedAt: '2026-07-07T09:48:00' }),
-    ]);
+    const [card] = toCards([serverParcel({ status: 'ARRIVED', arrivedAt: '2026-07-07T09:48:00' })]);
 
     expect(card).toEqual({
       id: 1,
@@ -30,7 +28,6 @@ describe('toParcelCards', () => {
       trackingNumber: '604122378890',
       status: 'arrived',
       createdAt: new Date(2026, 6, 1, 10),
-      zone: 'A',
       arrivedAt: '07.07 09:48',
       timeLabel: '0일 02:12',
       claimedAt: undefined,

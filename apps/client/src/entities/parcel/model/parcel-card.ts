@@ -59,10 +59,11 @@ export function toParcelCards(
         trackingNumber: parcel.invoiceNumber,
         status,
         createdAt: toDate(parcel.createdAt),
-        zone: parcel.zone ?? undefined,
         arrivedAt: arrivedAt ? formatMonthDayTime(arrivedAt) : undefined,
         timeLabel: elapsedMs !== null ? formatOverdueFor(elapsedMs) : undefined,
         claimedAt: claimedAt ? formatMonthDayTime(claimedAt) : undefined,
+        ownerName: parcel.ownerName ?? undefined,
+        delegateName: parcel.delegateName ?? undefined,
       },
     ];
   });

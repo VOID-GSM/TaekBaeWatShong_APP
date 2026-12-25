@@ -1,14 +1,16 @@
 export {
-  assignParcelZone,
+  assignParcelDelegate,
   claimParcel,
   completeParcel,
+  declineParcelDelegate,
   fetchAllParcels,
+  fetchDelegatedParcels,
   fetchMyParcels,
-  fetchParcelsByZone,
+  fetchParcelDelegateCandidates,
   fetchUnclaimedRanking,
-  fetchZoneSummary,
   issueParcelClaimQr,
   registerParcel,
+  revokeParcelDelegate,
 } from './parcel.api';
 export * from './parcel.keys';
 export * from './parcel.queries';
